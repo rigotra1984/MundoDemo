@@ -45,6 +45,18 @@ const JUMP_SPEED := 8.4   # prueba 14
 
 La altura del salto es `JUMP_SPEED² / (2 × GRAVITY)`: con 8,4 son 1,6 m; con 14, unos 4,5 m. Si corres mucho más rápido, ajusta también la velocidad del clip `Anim.RUN` en `CharacterVisual.CLIPS` o los pies patinarán.
 
+## Cambiar los empujones
+
+En `src/Shared/PlayerMotor.gd`, bajo *Empujar y esquivar*:
+
+```gdscript
+const SHOVE_FAR := Vector2(6.0, 13.0)  # velocidad del empujado: de un toque y a tope
+const PUSH_EVERY := 60                 # ticks entre empujones
+const DODGE_EVERY := 180
+```
+
+El alcance y el ángulo están en `src/Server/Combat.gd` (`REACH`, `CONE`) y los niveles de los bots, en `FightBrain.LEVELS`. Los tiempos en ticks viajan en un byte: 255 como mucho. Sube `Protocol.VERSION`.
+
 ## Cambiar una tecla
 
 En `src/Client/Controls.gd`, dentro de `register`:
@@ -99,14 +111,14 @@ Pruébalo offline contra bots difíciles. Si uno se queda siempre en el mismo si
 
 1. Arrastra `escenas/props/Portal.tscn` al nodo `Portales` de `Mundo.tscn`. El frente, -Z, tiene que dar a un sitio llano: por ahí se vuelve.
 2. Rellena en el inspector `id` (no lo cambies después: con él se guarda como descubierto), `title`, `color`, `map` y el grupo *Pantalla de carga*.
-3. `mode` es el tipo de partida. `carrera` ya existe; uno nuevo es una clase que extiende `Match`, apuntada en `MatchMaker.MODES`.
+3. `mode` es el tipo de partida. `carrera` y `arena` ya existen; uno nuevo es una clase que extiende `Match`, apuntada en `MatchMaker.MODES`.
 4. Pon algún `Poste.tscn` en los cruces, del mismo color.
 5. Sube `Protocol.VERSION` y reinicia el servidor.
 
 ## Hacer una pantalla de carga
 
 1. Duplica `escenas/cargas/Circuito.tscn`: es una escena normal con personajes, decorado, luz y un nodo `Camara`.
-2. Colócalo todo a tu gusto y deja libre el tercio de abajo, donde va el texto. `instant` elige el segundo en que se congelan balsas y mazos.
+2. Colócalo todo a tu gusto y deja libre el tercio de abajo, donde va el texto. `instant` elige el segundo en que se congelan balsas y mazos; en una arena, con `bout` a 1, también qué suelo se ha hundido.
 3. Escribe en `output` el archivo, dentro de `assets/cargas`, y ejecuta la escena con **F6**. Guarda la imagen a 1920 × 1080.
 4. Elige esa imagen en el campo `image` del portal.
 
@@ -124,7 +136,7 @@ Ejemplo: asentir con la cabeza. Son cuatro archivos.
 **1.** `src/Shared/PlayerMotor.gd`: añádelo **al final** del enum.
 
 ```gdscript
-WAVE, DANCE, SCRATCH, CHEER, SIT, STRETCH, BOW, CLAP, NOD }
+CHARGE, PUSH, HIT, DODGE, DODGE_BACK, DODGE_LEFT, DODGE_RIGHT, NOD }
 ```
 
 **2.** `src/Shared/Emotes.gd`: nombre, animación y segundos (0 = hasta que te muevas).

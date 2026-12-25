@@ -68,6 +68,19 @@ Una plataforma móvil tiene que estar en el mismo sitio para el input 512 en el 
 - `Obstacle` es un `StaticBody3D` que se mueve por fórmula y llama a `force_update_transform()`. Con `AnimatableBody3D`, repetir inputs da otro resultado.
 - La balsa no arrastra sola: `carry` dice cuánto te lleva en ese tick. El tronco y el mazo no tienen colisión: `push` calcula el golpe, así que no pueden aplastarte.
 
+### Empujar: lo que se predice y lo que no
+
+| Qué | Quién lo calcula |
+|---|---|
+| Cargar, soltar, esquivar, las recargas y el aturdimiento | Los dos: van en `MotorState` y `simulate` los avanza |
+| A quién le das | Solo el servidor (`Combat`) |
+
+- **El golpe que recibes no se puede predecir.** El servidor llama a `PlayerMotor.shove`, que cambia tu velocidad y suma uno a `MotorState.pushes`. Tu cliente ve cambiar ese número, rehace el movimiento y lo cuenta como *empujón*, no como corrección. Así "Correcciones" sigue sirviendo de alarma.
+- **Justo con latencia:** cada paquete de inputs dice en qué tick estabas viendo a los demás. `Combat` guarda 300 ms de posiciones y mira dónde estaba el rival entonces. El servidor recorta ese dato, porque un tramposo puede mentir. Si el otro ya ha esquivado, el golpe no le da: la duda es para quien recibe.
+- **`MotorState.bout`** es el número de ronda. Con 0, como en el valle, no se puede empujar ni esquivar.
+- **El suelo de la arena** se hunde según `bout` y los ticks desde `hold`, que es cuando arranca la ronda en tu reloj. No viaja ningún mensaje.
+- Quien deja de mandar inputs 2 segundos queda fuera de la ronda: sin inputs no se le mueve, y sería invulnerable.
+
 **Compruébalo tú:** arranca un servidor, cambia después `RUN_SPEED` y conecta el juego sin reiniciar el servidor. Cada uno calcula una velocidad y las correcciones se disparan. Al reiniciar el servidor, vuelven a cero.
 
 ## La física por dentro
@@ -107,7 +120,7 @@ Todos están en `src/Shared/NetApi.gd`. Hay dos clases:
 
 | Clase | Para qué | Mensajes |
 |---|---|---|
-| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores, carrera (estado, punto, puesto, resultado, tabla, cartel; volver), partidas (puerta, espera, aviso, viaje, quién falta, portales; apuntarse, aceptar, mapa cargado, revancha, salir) |
+| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores, carrera (estado, punto, puesto, resultado, tabla, cartel; volver), partidas (puerta, espera, aviso, viaje, quién falta, portales, arena, empujón acertado; apuntarse, aceptar, mapa cargado, revancha, salir) |
 | **Sin garantía** (`unreliable`) | Lo que se repite: si uno se pierde, ya viene otro | Inputs (60/s), fotos (20/s), animales (10/s), ping (1/s) |
 
 La entrada al mundo:
@@ -166,7 +179,8 @@ Los datos frecuentes viajan como bytes para ocupar poco. Por eso `pack`/`unpack`
 
 - El cliente no manda posiciones: no puede teletransportarse.
 - Cada tick da permiso para **un** movimiento, acumulable hasta 20 (`credits`). Mandar inputs más rápido no te hace correr más, y un tirón de red se puede recuperar.
-- En una partida, el cliente solo puede pedir: apuntarse (y solo si está en la puerta), aceptar, revancha, volver al punto y salir. Los puntos y el tiempo los decide `RaceMode` con los ticks del servidor.
+- En una partida, el cliente solo puede pedir: apuntarse (y solo si está en la puerta), aceptar, revancha, volver al punto y salir. Los puntos y el tiempo los decide `RaceMode` con los ticks del servidor; los golpes y las caídas, `ArenaMode`.
+- La recarga del empujón va dentro de `simulate`: pedirlo 60 veces por segundo da uno por segundo.
 - Todo lo que llega se valida: `PlayerInput.unpack`, `CharacterData.from_dict` y `validate_name`.
 
 Regla para lo que añadas: **trata cada dato del cliente como si lo hubiera escrito un tramposo.**

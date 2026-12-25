@@ -11,7 +11,7 @@ flowchart TB
         GC["GameClient<br/>coordina"] --> LP["LocalPlayer"]
         GC --> RP["RemotePlayer"]
         GC --> AV["AnimalVisual"]
-        GC --> RV["RaceView y Ghost"]
+        GC --> RV["RaceView, Ghost y ArenaView"]
         GC --> JO["Journey<br/>viaje y pantalla de carga"]
         GC --> UI["UI: pantallas"]
         LP --> CV["CharacterVisual"]
@@ -23,12 +23,13 @@ flowchart TB
         GS --> MM["MatchMaker<br/>puertas, esperas, bots, mapas"]
         MM --> MA["Match<br/>una partida"]
         MA --> RM["RaceMode<br/>carrera"]
+        MA --> AR["ArenaMode y Combat<br/>empujones"]
     end
     subgraph Shared["src/Shared: las reglas comunes"]
         NA["NetApi<br/>mensajes"]
         PM["PlayerMotor<br/>física"]
-        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack, Portal, Door: mapa"]
-        BO["BotBrain, RaceBrain<br/>lo que pulsa un bot"]
+        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack, Arena, Portal, Door: mapa"]
+        BO["BotBrain, RaceBrain, FightBrain<br/>lo que pulsa un bot"]
         DA["PlayerInput, Snapshot, Fauna, CharacterData<br/>datos que viajan"]
     end
     Main --> GC
@@ -114,9 +115,11 @@ stateDiagram-v2
 | `MatchMaker` | Quién está en cada puerta, quién espera, los avisos, los bots y las copias de los mapas. **No sabe de qué va cada modo** |
 | `Match` | Una partida cualquiera: jugadores, estado y plazos. No sabe nada de carreras |
 | `RaceMode` | Extiende `Match`: parrilla, puntos, puestos y tabla |
+| `ArenaMode` | Extiende `Match`: rondas, equipos, quién ha caído y oleadas. Cada ronda pasa otra vez por `COUNTDOWN` |
+| `Combat` | A quién alcanza un empujón. No sabe de rondas: vale para otros modos |
 | `ServerPlayer` | Alguien en el mundo, persona o bot. La conexión es aparte: `GameServer.Session` |
 
-Un modo nuevo extiende `Match`, rellena las funciones `_on_...` y se apunta en `MatchMaker.MODES`.
+Un modo nuevo extiende `Match`, rellena las funciones `_on_...` y se apunta en `MatchMaker.MODES`. Si no caben 8 o admite equipos, dilo en `Door.most` y `Door.has_teams`; los textos de su panel van en `MatchPanel.TEXTS`.
 
 - **El circuito del valle** admite una carrera a la vez; las contrarreloj no estorban. Quien llega tarde espera turno.
 - **Un mapa aparte** se carga al entrar y se quita al salir, en los dos lados. Cada partida tiene su copia a más de 1500 m del valle y a 600 m de las demás (`Protocol.MAPS_AT`), así que nadie ve ni oye a los de otra.
@@ -153,14 +156,15 @@ flowchart TD
 | Posición de un jugador | El servidor | Su cliente la predice; los otros la interpolan |
 | Qué hace un animal | El servidor (`FaunaSim`) | El cliente elige clip y sonido |
 | Puntos, tiempo, puesto y récord de una carrera | El servidor (`RaceMode`) | El cliente enseña el cronómetro y lo ajusta en cada punto |
+| A quién alcanza un empujón, quién ha caído y quién gana | El servidor (`Combat`, `ArenaMode`) | Tu cliente predice tu golpe y tu esquiva, no el resultado |
 | Si has cruzado un portal y cuándo empieza la partida | El servidor (`MatchMaker`) | El cliente abre el panel y pide |
-| Lo que hace un bot | El servidor (`RaceBrain`) | Lo ven como a cualquier jugador |
+| Lo que hace un bot | El servidor (`RaceBrain`, `FightBrain`) | Lo ven como a cualquier jugador |
 | Tu fantasma | Cada cliente, en su equipo (`Ghost`) | Nadie más se entera |
 | Personajes guardados | El servidor (`CharacterStore`) | El cliente recibe la lista |
 | Cámara, aves, sonido, gestos espontáneos | Cada cliente | Nadie más se entera |
 
 ## Guardado
 
-`CharacterStore` guarda un JSON: cuenta → lista de personajes. Se escribe al crear o borrar un personaje, cuando alguien sale, al batir un récord y cada 10 segundos si hay gente jugando. Escribe en un archivo temporal y lo renombra, para no dejarlo a medias. Con el personaje van también sus récords y los portales que ha descubierto.
+`CharacterStore` guarda un JSON: cuenta → lista de personajes. Se escribe al crear o borrar un personaje, cuando alguien sale, al batir un récord y cada 10 segundos si hay gente jugando. Escribe en un archivo temporal y lo renombra, para no dejarlo a medias. Con el personaje van también sus récords, de tiempo y de oleadas, y los portales que ha descubierto.
 
 La cuenta es una clave aleatoria de `cliente.cfg`; el servidor solo guarda su huella. No hay contraseña ni cifrado: vale para casa, **no para internet**.

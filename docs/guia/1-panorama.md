@@ -27,7 +27,7 @@ flowchart TD
 
   Luego, en el juego, escribe la IP y pulsa *Jugar online*.
 - **Con gente de mentira:** `godot --headless --path . -- --bot` conecta un jugador automático. Si abres varios, deja un segundo entre uno y otro: arrancados a la vez pueden elegir el mismo nombre, y el segundo se queda fuera.
-- **Comprobar que nada se ha roto:** `./scripts/probar.sh`. Tarda menos de un minuto.
+- **Comprobar que nada se ha roto:** `./scripts/probar.sh`. Tarda minuto y medio como mucho.
 
 `godot` es la ruta de tu ejecutable. Las demás opciones están en el [README](../../README.md#servidor-aparte).
 

@@ -34,6 +34,8 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | Espacio | Saltar; en el agua, subir; en la superficie, salir de un salto |
 | X o C | Bucear |
 | G | Entrar a tu partida cuando está lista |
+| F | En la arena, empujar. Mantener carga el golpe: lanza más lejos, pero te frena y se ve venir |
+| R | En la arena, esquivar hacia donde te mueves |
 | Shift | Caminar despacio (y no asustar a los animales) |
 | Tab (mantener) + ratón | Rueda de acciones: señala una y suelta Tab para hacerla; Esc cancela |
 | 1 a 8 | Atajos de las acciones: saludar, bailar, rascarse, celebrar, sentarse, estirarse, reverencia, aplaudir |
@@ -51,7 +53,8 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | Stick derecho | Cámara (y apuntar hacia dónde nadas); en los menús, girar al personaje |
 | Cruz | Saltar; en el agua, subir; en la superficie, salir de un salto. En los menús, aceptar |
 | Círculo | Bucear. En los menús, volver |
-| Triángulo | Entrar a tu partida cuando está lista |
+| Cuadrado | En la arena, empujar; mantener carga el golpe |
+| Triángulo | En la arena, esquivar; en el valle, entrar a tu partida cuando está lista |
 | L1 (mantener) + stick derecho | Rueda de acciones: señala una y suelta L1 para hacerla; Círculo cancela |
 | L2 / R2 | Alejar / acercar la cámara |
 | R3 | Poner la cámara a la espalda |
@@ -91,7 +94,12 @@ Detalles y resultados: `docs/ps4-viabilidad.md`.
 
 Sigue el haz de luz por las cajas, el muelle, la balsa del barquero y las plataformas del lago hasta la bandera de la isla. Si caes al agua, sube por una rampa. El cartel de la salida enseña tu récord y los cinco mejores tiempos.
 
-**Los portales:** cada competición con mapa propio tiene uno escondido en el valle. De momento hay uno, el del **gran circuito**: ocho tramos sobre el agua, dos atajos y unos dos o tres minutos. Los postes de los caminos llevan hasta él, y los que descubres quedan apuntados en el menú.
+**Los portales:** cada competición con mapa propio tiene uno escondido en el valle. De momento hay dos:
+
+- **Gran circuito** (dorado): ocho tramos sobre el agua, dos atajos y unos dos o tres minutos.
+- **Arena del Lago** (azul): tira a los demás al agua a empujones, de 2 a 6 jugadores, todos contra todos o por equipos, al mejor de 5 rondas. Desde el segundo 20 el suelo se hunde de fuera a dentro. Si caes, miras el resto desde la cámara de otro; saltar cambia de persona. Tú solo juegas a **supervivencia**: oleadas de bots, con récord.
+
+Los postes de los caminos llevan hasta él, y los que descubres quedan apuntados en el menú.
 
 Los animales notan cómo te mueves: corriendo los asustas de lejos; con Shift, o quieto, te dejan acercarte más.
 
@@ -110,8 +118,9 @@ Opciones, siempre después de `--`:
 | `--port=7777` | Cambiar el puerto (también en el cliente) |
 | `--data=RUTA` | Carpeta donde se guardan los personajes |
 | `--bot` | Cliente que juega solo. Abre varios para llenar el mundo |
-| `--race` | Con `--bot`: corre la carrera una y otra vez. `--race=viajera` se queda en la balsa y `--race=tronco` se deja golpear; `bots` y `gente` compiten en el valle, `grande` y `grande-gente` en el gran circuito, y `viajes` entra y sale de él sin parar |
-| `--espera=20` | Con `--server`: segundos que se espera a más gente antes de una carrera |
+| `--race` | Con `--bot`: corre la carrera una y otra vez. `--race=viajera` se queda en la balsa y `--race=tronco` se deja golpear; `bots` y `gente` compiten en el valle, `grande` y `grande-gente` en el gran circuito, y `viajes` entra y sale de él sin parar. Para la arena: `arena`, `arena-gente`, `arena-equipos`, `arena-oleadas`, `arena-tramposo` (intenta empujar en todos los ticks) y `arena-vuelve` (se va en plena pelea y entra otra vez) |
+| `--bots=4`, `--nivel=2` | Con `--race`: cuántos rivales pide el bot y de qué nivel, de 0 a 2 |
+| `--espera=20` | Con `--server`: segundos que se espera a más gente antes de una partida |
 | `--connect=IP` | Servidor para el bot |
 | `--console` | Prueba en PC el modo consola: 60 FPS, sin MSAA, sombras más ligeras y servidor dentro del propio juego |
 | `--lag=150` | Latencia artificial en el cliente, para probar como en internet |
@@ -122,7 +131,7 @@ Para probar el renderer Compatibility (OpenGL): `godot --path . --rendering-meth
 
 El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en el acto, así que puede perder hasta 10 segundos de recorrido, nunca personajes. Los personajes están en `personajes.json`; el servidor imprime la ruta al arrancar.
 
-**Comprobar que todo sigue bien** después de un cambio, con un servidor y bots, en cerca de un minuto: `./scripts/probar.sh`
+**Comprobar que todo sigue bien** después de un cambio, con un servidor y bots, en minuto y medio como mucho: `./scripts/probar.sh`
 
 ## Cómo funciona
 
@@ -145,7 +154,7 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 |---|---|
 | `src/Main.gd` | Decide si arranca como cliente o servidor |
 | `src/Shared/NetApi.gd` | Todos los mensajes de red |
-| `src/Shared/PlayerMotor.gd` | Caminar, saltar y nadar. **Aquí se ajustan velocidades y salto** |
+| `src/Shared/PlayerMotor.gd` | Caminar, saltar, nadar, empujar y esquivar. **Aquí se ajustan velocidades, salto y fuerza de los empujones** |
 | `src/Shared/CharacterData.gd` | Clases, colores y validación del personaje |
 | `src/Shared/Terrain.gd` | Forma del terreno |
 | `src/Shared/Cave.gd` | Forma de la cueva |
@@ -153,12 +162,15 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Shared/RaceTrack.gd`, `RaceZone.gd`, `Deck.gd` | El circuito, sus puntos y sus tarimas |
 | `src/Shared/Portal.gd`, `Door.gd`, `Signpost.gd` | Los portales, las puertas a una partida y los postes |
 | `src/Shared/RaceBrain.gd` | Los bots que corren. **Aquí se ajustan sus niveles** |
+| `src/Shared/Arena.gd`, `Slab.gd` | La plataforma de la arena y sus trozos que se hunden |
+| `src/Shared/FightBrain.gd` | Los bots que pelean. **Aquí se ajustan sus niveles** |
 | `src/Shared/RouteStep.gd`, `RouteShortcut.gd` | El camino de los bots, colocado en cada circuito |
 | `src/Shared/Emotes.gd` | Lista de gestos |
 | `src/Server/FaunaSim.gd` | Rutinas y reacciones de los animales. **Aquí se decide cuántos hay y dónde** |
 | `src/Server/GameServer.gd` | Sesiones, simulación y envío del mundo |
 | `src/Server/MatchMaker.gd` | Puertas, esperas, avisos, bots y mapas aparte |
 | `src/Server/Match.gd`, `RaceMode.gd` | Una partida cualquiera, y la carrera: salida, puntos, puestos y récords |
+| `src/Server/ArenaMode.gd`, `Combat.gd` | La arena: rondas, caídas y puntos; y a quién alcanza un empujón |
 | `src/Server/ServerPlayer.gd` | Alguien en el mundo, persona o bot |
 | `src/Server/CharacterStore.gd` | Guardado de personajes |
 | `src/Client/Controls.gd`, `Gamepad.gd` | Teclas y botones. **Aquí se cambian los controles** |
@@ -171,6 +183,7 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Client/PortalView.gd` | Luz, motas, sonido y nombre de los portales |
 | `src/Client/Ghost.gd` | El fantasma de tu mejor vuelta |
 | `src/Client/RaceView.gd` | Haz de luz, cartel y cronómetro de la carrera |
+| `src/Client/ArenaView.gd` | La ronda, a quién miras si has caído y el crujido del suelo |
 | `src/Client/RemotePlayer.gd` | Cómo se dibuja a los demás |
 | `src/Client/CharacterVisual.gd` | Animaciones del personaje, gestos espontáneos y pasos |
 | `src/Client/GestureAnimations.gd` | Los gestos hechos por código |
