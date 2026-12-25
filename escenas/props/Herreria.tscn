@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_kyip7"]
+[ext_resource type="PackedScene" path="res://assets/escenario/building_blacksmith_blue.gltf" id="2_l1erp"]
+
+[node name="Herreria" type="StaticBody3D" unique_id=1993541722]
+script = ExtResource("1_kyip7")
+Model = ExtResource("2_l1erp")
+ModelScale = 6.5

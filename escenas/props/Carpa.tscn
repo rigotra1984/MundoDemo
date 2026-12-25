@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_ght5v"]
+[ext_resource type="PackedScene" path="res://assets/escenario/tent.gltf" id="2_lob6c"]
+
+[node name="Carpa" type="StaticBody3D" unique_id=1699411416]
+script = ExtResource("1_ght5v")
+Model = ExtResource("2_lob6c")
+ModelScale = 6.0

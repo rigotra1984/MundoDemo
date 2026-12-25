@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_qwenp"]
+[ext_resource type="PackedScene" path="res://assets/escenario/tree_single_B.gltf" id="2_aisfr"]
+
+[node name="Arbol" type="StaticBody3D" unique_id=1447996424]
+script = ExtResource("1_qwenp")
+Model = ExtResource("2_aisfr")
+ModelScale = 5.0
+Collision = 1
+TrunkRadius = 0.5

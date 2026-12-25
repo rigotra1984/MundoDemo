@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_m08l7"]
+[ext_resource type="PackedScene" path="res://assets/escenario/cloud_small.gltf" id="2_jevdq"]
+
+[node name="NubeChica" type="StaticBody3D" unique_id=574514025]
+script = ExtResource("1_m08l7")
+Model = ExtResource("2_jevdq")
+ModelScale = 7.0
+Collision = 0

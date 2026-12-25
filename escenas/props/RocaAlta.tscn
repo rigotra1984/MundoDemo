@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_2xhq5"]
+[ext_resource type="PackedScene" path="res://assets/escenario/rock_single_D.gltf" id="2_mih8t"]
+
+[node name="RocaAlta" type="StaticBody3D" unique_id=1646822603]
+script = ExtResource("1_2xhq5")
+Model = ExtResource("2_mih8t")
+ModelScale = 11.0

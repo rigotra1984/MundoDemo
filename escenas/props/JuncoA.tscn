@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_yrgrw"]
+[ext_resource type="PackedScene" path="res://assets/escenario/waterplant_A.gltf" id="2_w8y0j"]
+
+[node name="JuncoA" type="StaticBody3D" unique_id=223771497]
+script = ExtResource("1_yrgrw")
+Model = ExtResource("2_w8y0j")
+ModelScale = 6.0
+Collision = 0

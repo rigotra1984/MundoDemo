@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_7kqhe"]
+[ext_resource type="PackedScene" path="res://assets/escenario/tree_single_A.gltf" id="2_2yj2m"]
+
+[node name="Pino" type="StaticBody3D" unique_id=1627736109]
+script = ExtResource("1_7kqhe")
+Model = ExtResource("2_2yj2m")
+ModelScale = 5.5
+Collision = 1
+TrunkRadius = 0.45

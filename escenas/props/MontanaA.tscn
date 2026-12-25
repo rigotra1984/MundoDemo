@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_3tg6a"]
+[ext_resource type="PackedScene" path="res://assets/escenario/mountain_A_grass_trees.gltf" id="2_47g6y"]
+
+[node name="MontanaA" type="StaticBody3D" unique_id=2062307827]
+script = ExtResource("1_3tg6a")
+Model = ExtResource("2_47g6y")
+ModelScale = 20.0
+Collision = 0

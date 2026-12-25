@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_sugey"]
+[ext_resource type="PackedScene" path="res://assets/escenario/mountain_B_grass.gltf" id="2_ehft4"]
+
+[node name="MontanaB" type="StaticBody3D" unique_id=1667347979]
+script = ExtResource("1_sugey")
+Model = ExtResource("2_ehft4")
+ModelScale = 22.0
+Collision = 0

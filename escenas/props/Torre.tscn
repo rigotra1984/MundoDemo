@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_boqam"]
+[ext_resource type="PackedScene" path="res://assets/escenario/building_tower_A_blue.gltf" id="2_71wu8"]
+
+[node name="Torre" type="StaticBody3D" unique_id=780108883]
+script = ExtResource("1_boqam")
+Model = ExtResource("2_71wu8")
+ModelScale = 6.5

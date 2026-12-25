@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_n63t4"]
+[ext_resource type="PackedScene" path="res://assets/escenario/building_well_blue.gltf" id="2_05gd2"]
+
+[node name="Pozo" type="StaticBody3D" unique_id=1564280312]
+script = ExtResource("1_n63t4")
+Model = ExtResource("2_05gd2")
+ModelScale = 4.0

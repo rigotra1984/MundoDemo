@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_if0lj"]
+[ext_resource type="PackedScene" path="res://assets/escenario/resource_lumber.gltf" id="2_n1v64"]
+
+[node name="Troncos" type="StaticBody3D" unique_id=1176036941]
+script = ExtResource("1_if0lj")
+Model = ExtResource("2_n1v64")
+ModelScale = 5.0

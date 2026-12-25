@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_5unnq"]
+[ext_resource type="PackedScene" path="res://assets/escenario/target.gltf" id="2_8otdj"]
+
+[node name="Diana" type="StaticBody3D" unique_id=2976663]
+script = ExtResource("1_5unnq")
+Model = ExtResource("2_8otdj")
+ModelScale = 6.0
+Collision = 2

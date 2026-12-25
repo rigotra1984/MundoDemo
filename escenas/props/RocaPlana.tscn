@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_v76ye"]
+[ext_resource type="PackedScene" path="res://assets/escenario/rock_single_A.gltf" id="2_ktu0d"]
+
+[node name="RocaPlana" type="StaticBody3D" unique_id=788464381]
+script = ExtResource("1_v76ye")
+Model = ExtResource("2_ktu0d")
+ModelScale = 9.0
