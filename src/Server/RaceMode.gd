@@ -179,5 +179,5 @@ func rescue(p: ServerPlayer) -> void:
 		_net.send_turned(p.id, p.motor.yaw)
 
 
-func make_brain() -> RaceBrain:
+func make_brain() -> BotBrain:
 	return RaceBrain.new()

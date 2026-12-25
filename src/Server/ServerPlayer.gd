@@ -6,13 +6,14 @@ class_name ServerPlayer
 var id := 0
 var character: CharacterData
 var motor: PlayerMotor
-var brain: RaceBrain # solo los bots
+var brain: BotBrain # solo los bots
 
 # Inputs recibidos que aun no se han simulado
 var pending: Array[PlayerInput] = []
 var last_received := 0
 var last_processed := 0
 var credits := 0
+var seen := 0 # el tick en el que dice que ve a los demas; sin comprobar
 
 # Partidas
 var game: Match
@@ -26,9 +27,12 @@ func is_bot() -> bool:
 
 
 ## Lo cambia de sitio, parado. El cliente lo nota por MotorState.trips y no lo cuenta como correccion.
-func place(spot: Transform3D, hold := 0) -> void:
+## bout: la ronda de arena que va a jugar; fuera de ella no se puede empujar.
+func place(spot: Transform3D, hold := 0, bout := 0) -> void:
 	var s := MotorState.at(spot.origin + Vector3.UP * 0.05, motor.clock)
 	s.trips = (motor.trips + 1) & 0xFF
 	s.hold = hold
+	s.bout = bout
+	s.pushes = motor.pushes
 	motor.restore(s)
 	motor.yaw = spot.basis.get_euler().y

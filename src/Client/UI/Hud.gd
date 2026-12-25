@@ -12,14 +12,14 @@ signal race_return
 signal race_quit
 signal rematch
 signal queue_left
-signal match_chosen(door: String, kind: NetApi.Join, bots: int, level: int)
+signal match_chosen(door: String, kind: NetApi.Join, bots: int, level: int, teams: bool)
 signal match_cancelled
 
 const Anim := PlayerMotor.Anim
 
 const HELP_MSEC := 10000 # la ayuda se ve al entrar y, despues, solo con el menu abierto
-const HELP_PAD := "Stick izquierdo moverse   Stick derecho cámara   Cruz saltar o subir   Círculo bucear   Triángulo entrar a tu partida   L1 acciones   L2 R2 zoom   R3 centrar cámara   Options menú"
-const HELP_KEYS := "W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   G entrar a tu partida   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   Tab acciones   Esc menú"
+const HELP_PAD := "Stick izquierdo moverse   Stick derecho cámara   Cruz saltar o subir   Círculo bucear   Triángulo entrar a tu partida   En la arena: Cuadrado empujar (mantener carga), Triángulo esquivar   L1 acciones   L2 R2 zoom   R3 centrar cámara   Options menú"
+const HELP_KEYS := "W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   G entrar a tu partida   En la arena: F empujar (mantener carga), R esquivar   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   Tab acciones   Esc menú"
 
 var _me: CharacterData
 var _state := Ui.label("", 15, Ui.MUTED)
@@ -36,6 +36,9 @@ var _place := Ui.label("", 26, Ui.TEXT, true)
 var _hint := Ui.label("", 18, Ui.TEXT)
 var _countdown := Ui.label("", 120, Ui.GOLD, true)
 var _go_until := 0
+var _moves := HBoxContainer.new() # recargas de empujar y esquivar
+var _push_bar: ProgressBar
+var _dodge_bar: ProgressBar
 var _race_buttons: Array[Button] = [] # en el menu, solo corriendo
 var _result: Control
 var _again: Button
@@ -105,10 +108,10 @@ func _ready() -> void:
 	_menu = menu.get_parent()
 	_resume = Ui.button("Seguir jugando", resume.emit, true)
 	menu.add_child(_resume)
-	_leave_queue = Ui.button("Dejar de esperar la carrera", queue_left.emit)
+	_leave_queue = Ui.button("Dejar de esperar la partida", queue_left.emit)
 	_leave_queue.visible = false
 	menu.add_child(_leave_queue)
-	_race_buttons = [Ui.button("Volver al punto de control", race_return.emit), Ui.button("Abandonar la carrera", race_quit.emit)]
+	_race_buttons = [Ui.button("Volver al punto de control", race_return.emit), Ui.button("Abandonar la partida", race_quit.emit)]
 	for b in _race_buttons:
 		b.visible = false
 		menu.add_child(b)
@@ -148,6 +151,7 @@ func _build_race() -> void:
 			messages.add_child(l)
 	_race.visible = false
 	_countdown.visible = false
+	_build_moves()
 
 	var box := Ui.panel(self, PRESET_CENTER, 320)
 	_result = box.get_parent()
@@ -163,6 +167,114 @@ func _build_race() -> void:
 	box.add_child(_again)
 	box.add_child(Ui.button("Salir", race_quit.emit))
 	_result.visible = false
+
+
+func _build_moves() -> void:
+	add_child(_moves)
+	_moves.mouse_filter = MOUSE_FILTER_IGNORE
+	_moves.add_theme_constant_override("separation", 26)
+	_moves.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 70)
+	_moves.grow_horizontal = GROW_DIRECTION_BOTH
+	_moves.grow_vertical = GROW_DIRECTION_BEGIN
+	_push_bar = _move_bar()
+	_dodge_bar = _move_bar()
+	_moves.visible = false
+
+
+func _move_bar() -> ProgressBar:
+	var box := VBoxContainer.new()
+	var name_label := Ui.label("", 15, Ui.TEXT)
+	name_label.name = "Texto"
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	name_label.add_theme_constant_override("outline_size", 6)
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(170, 10)
+	bar.show_percentage = false
+	bar.max_value = 1
+	box.add_child(name_label)
+	box.add_child(bar)
+	_moves.add_child(box)
+	return bar
+
+
+## La arena usa los mismos rotulos que la carrera. Llamar despues de refresh_race.
+func refresh_arena(view: ArenaView, motor: PlayerMotor, me: int) -> void:
+	var counting := view.state == Arena.State.COUNTDOWN
+	var fighting := view.state == Arena.State.FIGHT
+	_moves.visible = (counting or view.fighting()) and not view.is_out(me)
+	if not counting and not view.fighting():
+		return
+	_race.visible = true
+	_countdown.visible = counting
+	if counting:
+		_countdown.text = str(view.countdown())
+	_race_buttons[1].visible = true # se puede abandonar en cualquier momento
+	_timer.text = ("Oleada %d" if view.is_survival() else "Ronda %d") % view.bout
+	_place.visible = true
+	_point.text = _score(view, me)
+	_hint.text = ""
+	if view.state == Arena.State.OVER:
+		if view.is_survival():
+			_place.text = "Has caído" if view.is_out(me) else "¡Oleada superada!"
+		else:
+			_place.text = "Empate: no puntúa" if view.winner == "" else "¡Ganas la ronda!" if view.won(me) and view.row_of(me)[2] == 0 else "¡Tu equipo gana la ronda!" if view.won(me) else "Gana %s" % view.winner
+	else:
+		_place.text = "Quedan %d" % view.standing() if fighting else "¡Tíralos al agua!"
+		var watched := view.watched(me)
+		if watched != 0:
+			_hint.text = "Miras a %s · %s: cambiar" % [view.name_of(watched), "Cruz" if Gamepad.active else "Espacio"]
+
+	var pad := Gamepad.active
+	_push_bar.get_parent().get_node("Texto").text = ("Empujar · %s" if motor.charge == 0 else "¡Suelta! · %s") % ("Cuadrado" if pad else "F")
+	_push_bar.value = motor.charge / float(PlayerMotor.CHARGE_TICKS) if motor.charge > 0 else 1 - motor.push_wait / float(PlayerMotor.PUSH_EVERY)
+	_push_bar.modulate = Ui.GOLD if motor.charge > 0 else Color.WHITE if motor.push_wait == 0 else Color(1, 1, 1, 0.5)
+	_dodge_bar.get_parent().get_node("Texto").text = "Esquivar · %s" % ("Triángulo" if pad else "R")
+	_dodge_bar.value = 1 - motor.dodge_wait / float(PlayerMotor.DODGE_EVERY)
+	_dodge_bar.modulate = Color.WHITE if motor.dodge_wait == 0 else Color(1, 1, 1, 0.5)
+
+
+## Marcador en una linea: por equipos o, si no los hay, cada uno.
+func _score(view: ArenaView, me: int) -> String:
+	if view.is_survival():
+		return "Tu récord: %d" % view.best if view.best > 0 else "Tu primera vez"
+	var parts := PackedStringArray()
+	var teams := {}
+	for r: Array in view.rows:
+		if r[2] == 0:
+			parts.append("%s %d" % ["Tú" if r[0] == me else r[1], r[3]])
+		elif not teams.has(r[2]):
+			teams[r[2]] = true
+			parts.append("Equipo %s %d" % [Arena.TEAM_NAMES[r[2]], r[3]])
+	return "  ·  ".join(parts)
+
+
+## fresh: se acaba de abrir; si no, solo ha cambiado la tabla porque alguien se ha ido.
+func show_arena_result(view: ArenaView, me: int, ticks_left: int, fresh: bool) -> void:
+	_wheel.close(false)
+	var cleared := view.bout - 1
+	if view.is_survival():
+		_result_lines[0].text = "¡Nuevo récord!" if cleared > view.best else "Supervivencia"
+		_result_lines[1].text = "%d oleada%s" % [cleared, "" if cleared == 1 else "s"]
+		_result_lines[2].text = "Récord anterior: %d" % view.best if view.best > 0 else ""
+	else:
+		var mine := view.won(me)
+		_result_lines[0].text = "Empate" if view.winner == "" else "¡Has ganado!" if mine else "Fin del combate"
+		_result_lines[1].text = "" if view.winner == "" or mine else "Gana %s" % view.winner
+		_result_lines[2].text = "Rondas ganadas y rivales tirados"
+	_result_lines[1].visible = _result_lines[1].text != ""
+	_clear_table()
+	_table.columns = 3
+	if not view.is_survival():
+		for r: Array in view.rows:
+			for text: String in [Arena.TEAM_MARKS[r[2]] + r[1], str(r[3]), str(r[4])]:
+				_table.add_child(Ui.label(text, 17, Ui.GOLD if r[0] == me else Ui.TEXT))
+	_wait = "La revancha se puede pedir durante %d s"
+	_wait_until = Time.get_ticks_msec() + ticks_left * 1000 / Protocol.TICK_RATE
+	if fresh:
+		_again.text = "Repetir" if view.is_survival() else "Revancha"
+		_again.disabled = false
+	_result.visible = true
 
 
 ## Llamar una vez por fotograma.
@@ -259,7 +371,7 @@ func open_match(door: Door, online: bool) -> void:
 	_wheel.close(false)
 	close_match()
 	_panel = MatchPanel.new(door, online)
-	_panel.chosen.connect(func(kind: NetApi.Join, bots: int, level: int) -> void: match_chosen.emit(door.id, kind, bots, level))
+	_panel.chosen.connect(func(kind: NetApi.Join, bots: int, level: int, teams: bool) -> void: match_chosen.emit(door.id, kind, bots, level, teams))
 	_panel.cancelled.connect(match_cancelled.emit)
 	add_child(_panel)
 
@@ -342,6 +454,10 @@ func refresh(anim: int, players: int, ping: int, corrections: int, underwater: b
 		Anim.AIR: doing = "En el aire"
 		Anim.SWIM_IDLE: doing = "Flotando"
 		Anim.SWIM: doing = "Nadando"
+		Anim.CHARGE: doing = "Cargando"
+		Anim.PUSH: doing = "Empujando"
+		Anim.HIT: doing = "Aturdido"
+		Anim.DODGE, Anim.DODGE_BACK, Anim.DODGE_LEFT, Anim.DODGE_RIGHT: doing = "Esquivando"
 		_: if anim >= Anim.WAVE: doing = Emotes.name_of(anim)
 	_state.text = "%s · %s" % [CharacterOptions.CLASSES[_me.kind].name, doing]
 	var net := "Sin conexión" if ping < 0 else "Jugadores: %d\nPing: %d ms\nCorrecciones: %d" % [players, ping, corrections]

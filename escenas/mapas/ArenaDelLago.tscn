@@ -1,0 +1,104 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Arena.gd" id="arena"]
+[ext_resource type="Script" path="res://src/Shared/Deck.gd" id="tarima"]
+[ext_resource type="Script" path="res://src/Shared/WaterVolume.gd" id="agua"]
+[ext_resource type="PackedScene" path="res://escenas/props/BanderaAzul.tscn" id="azul"]
+[ext_resource type="PackedScene" path="res://escenas/props/BanderaRoja.tscn" id="roja"]
+[ext_resource type="PackedScene" path="res://escenas/props/Antorcha.tscn" id="antorcha"]
+[ext_resource type="PackedScene" path="res://escenas/props/MontanaA.tscn" id="ma"]
+[ext_resource type="PackedScene" path="res://escenas/props/MontanaB.tscn" id="mb"]
+[ext_resource type="PackedScene" path="res://escenas/props/MontanaC.tscn" id="mc"]
+
+[sub_resource type="BoxShape3D" id="fondo"]
+size = Vector3(420, 2, 420)
+
+[sub_resource type="StandardMaterial3D" id="arena_fondo"]
+albedo_color = Color(0.43, 0.5, 0.36, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="fondo_malla"]
+material = SubResource("arena_fondo")
+size = Vector3(420, 2, 420)
+
+[node name="ArenaDelLago" type="Node3D"]
+
+[node name="Mar" type="Node3D" parent="."]
+script = ExtResource("agua")
+size = Vector3(420, 12, 420)
+cell = 4.0
+
+[node name="Fondo" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -12, 0)
+
+[node name="Malla" type="MeshInstance3D" parent="Fondo"]
+mesh = SubResource("fondo_malla")
+
+[node name="Colision" type="CollisionShape3D" parent="Fondo"]
+shape = SubResource("fondo")
+
+[node name="Arena" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+script = ExtResource("arena")
+
+[node name="Grada" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 20)
+script = ExtResource("tarima")
+size = Vector3(9, 0.24, 3)
+legs = 12.0
+
+[node name="Bandera1" parent="Arena/Grada" instance=ExtResource("azul")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 0, 1)
+
+[node name="Bandera2" parent="Arena/Grada" instance=ExtResource("roja")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1, 0, 1)
+
+[node name="Horizonte" type="Node3D" parent="."]
+
+[node name="Montana1" parent="Horizonte" instance=ExtResource("ma")]
+transform = Transform3D(1.6552, 0, 0.3876, 0, 1.7000, 0, -0.3876, 0, 1.6552, 184.08, -1, 18.47)
+
+[node name="Montana2" parent="Horizonte" instance=ExtResource("mb")]
+transform = Transform3D(0.8407, 0, 1.7970, 0, 1.9839, 0, -1.7970, 0, 0.8407, 168.27, -1, 90.34)
+
+[node name="Montana3" parent="Horizonte" instance=ExtResource("mc")]
+transform = Transform3D(-0.6808, 0, 1.3550, 0, 1.5164, 0, -1.3550, 0, -0.6808, 110.25, -1, 134.85)
+
+[node name="Montana4" parent="Horizonte" instance=ExtResource("ma")]
+transform = Transform3D(-1.5036, 0, 0.3079, 0, 1.5348, 0, -0.3079, 0, -1.5036, 57.30, -1, 190.13)
+
+[node name="Montana5" parent="Horizonte" instance=ExtResource("mb")]
+transform = Transform3D(-1.5207, 0, -1.2841, 0, 1.9904, 0, 1.2841, 0, -1.5207, -17.10, -1, 170.41)
+
+[node name="Montana6" parent="Horizonte" instance=ExtResource("mc")]
+transform = Transform3D(0.0564, 0, -1.6765, 0, 1.6775, 0, 1.6765, 0, 0.0564, -92.83, -1, 172.91)
+
+[node name="Montana7" parent="Horizonte" instance=ExtResource("ma")]
+transform = Transform3D(1.1475, 0, -0.8436, 0, 1.4242, 0, 0.8436, 0, 1.1475, -138.10, -1, 112.92)
+
+[node name="Montana8" parent="Horizonte" instance=ExtResource("mb")]
+transform = Transform3D(1.8324, 0, 0.5057, 0, 1.9009, 0, -0.5057, 0, 1.8324, -177.81, -1, 53.58)
+
+[node name="Montana9" parent="Horizonte" instance=ExtResource("mc")]
+transform = Transform3D(0.7160, 0, 1.7014, 0, 1.8459, 0, -1.7014, 0, 0.7160, -189.39, -1, -19.00)
+
+[node name="Montana10" parent="Horizonte" instance=ExtResource("ma")]
+transform = Transform3D(-0.6795, 0, 1.2295, 0, 1.4048, 0, -1.2295, 0, -0.6795, -153.87, -1, -82.61)
+
+[node name="Montana11" parent="Horizonte" instance=ExtResource("mb")]
+transform = Transform3D(-1.7219, 0, 0.2827, 0, 1.7450, 0, -0.2827, 0, -1.7219, -125.58, -1, -153.59)
+
+[node name="Montana12" parent="Horizonte" instance=ExtResource("mc")]
+transform = Transform3D(-1.4513, 0, -1.3265, 0, 1.9661, 0, 1.3265, 0, -1.4513, -49.38, -1, -163.87)
+
+[node name="Montana13" parent="Horizonte" instance=ExtResource("ma")]
+transform = Transform3D(0.1080, 0, -1.4790, 0, 1.4830, 0, 1.4790, 0, 0.1080, 19.63, -1, -195.68)
+
+[node name="Montana14" parent="Horizonte" instance=ExtResource("mb")]
+transform = Transform3D(1.3040, 0, -0.8819, 0, 1.5742, 0, 0.8819, 0, 1.3040, 84.09, -1, -156.63)
+
+[node name="Montana15" parent="Horizonte" instance=ExtResource("mc")]
+transform = Transform3D(1.9040, 0, 0.6068, 0, 1.9984, 0, -0.6068, 0, 1.9040, 144.31, -1, -117.99)
+
+[node name="Montana16" parent="Horizonte" instance=ExtResource("ma")]
+transform = Transform3D(0.5738, 0, 1.5287, 0, 1.6329, 0, -1.5287, 0, 0.5738, 181.61, -1, -54.73)

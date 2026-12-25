@@ -10,6 +10,8 @@ const QUALITY := 0.86
 @export var output := "res://assets/cargas/nueva.webp"
 ## En que instante se congelan balsas, troncos y mazos, en segundos.
 @export var instant := 0.0
+## En una arena, la ronda: con ella e instant sale que trozos se han hundido ya. Con 0, el suelo esta entero.
+@export var bout := 0
 
 
 func _ready() -> void:
@@ -25,7 +27,7 @@ func _ready() -> void:
 	lens.global_transform = camera.global_transform
 	lens.make_current()
 	for i in 20: # unos fotogramas, para que se asienten sombras y shaders
-		Obstacle.draw_all(instant * Protocol.TICK_RATE)
+		Obstacle.draw_all(instant * Protocol.TICK_RATE, bout, instant * Protocol.TICK_RATE)
 		await get_tree().process_frame
 	var error := studio.get_texture().get_image().save_webp(output, true, QUALITY)
 	print("Imagen guardada en ", output if error == OK else error_string(error))

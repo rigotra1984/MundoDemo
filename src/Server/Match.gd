@@ -16,7 +16,8 @@ var door: Door
 ## El mapa propio de la partida, o null si se juega en el valle.
 var map: Node3D
 var level := 1 # de los bots
-var alone := false # una sola persona y ningun bot: contrarreloj, practica...
+var alone := false # una sola persona y ningun bot: contrarreloj, supervivencia...
+var teams := false # por equipos, si el modo los tiene
 
 var _maker: MatchMaker
 var _net: NetApi
@@ -159,4 +160,4 @@ func moved(_p: ServerPlayer) -> void: pass
 func rescue(_p: ServerPlayer) -> void: pass
 
 ## Lo que piensa un bot de este modo.
-func make_brain() -> RaceBrain: return null
+func make_brain() -> BotBrain: return null
