@@ -208,6 +208,10 @@ func _on_enter(peer: int, id: String) -> void:
 	var pos := c.position if c.has_position else _spawn + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
 	_add_motor(p, Transform3D(Basis(Vector3.UP, c.yaw if c.has_position else _spawn_yaw), pos))
 
+	# Los inputs se numeran desde el tick de entrada, tambien en el cliente. Asi, uno de su visita anterior que
+	# llegue tarde es siempre mas viejo y no hace descartar los nuevos.
+	p.last_received = _tick
+	p.last_processed = _tick
 	_net.send_entered(peer, pos, p.motor.yaw, _tick)
 	for o in people():
 		_net.send_player_joined(o.id, peer, c)
@@ -365,7 +369,7 @@ func _send_snapshots(humans: Array[ServerPlayer]) -> void:
 		snap.me = p.motor.capture()
 		for o: ServerPlayer in everyone:
 			var m := o.motor
-			if o == p or m.global_position.distance_squared_to(here) > R2:
+			if o == p or m.global_position.distance_squared_to(here) > R2 and not (o.game and o.game == p.game and o.game.always_seen(o)):
 				continue
 			var r := Snapshot.Remote.new()
 			r.id = o.id

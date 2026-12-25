@@ -32,13 +32,13 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | A / D | Girar (con botón derecho pulsado, paso lateral) |
 | Q / E | Paso lateral |
 | Espacio | Saltar; en el agua, subir; en la superficie, salir de un salto |
-| X o C | Bucear |
-| G | En la arena y en la zona de práctica, tu habilidad. En el valle, entrar a tu partida cuando está lista |
-| F | En la arena, empujar. Mantener carga el golpe: lanza más lejos, pero te frena y se ve venir |
-| R | En la arena, esquivar hacia donde te mueves |
+| X o C | Bucear. En tierra, con la bandera encima, soltarla |
+| G | En la arena, en las banderas y en la zona de práctica, tu habilidad. En el valle, entrar a tu partida cuando está lista |
+| F | En la arena y en las banderas, empujar. Mantener carga el golpe: lanza más lejos, pero te frena y se ve venir |
+| R | En la arena y en las banderas, esquivar hacia donde te mueves |
 | Shift | Caminar despacio (y no asustar a los animales) |
 | Tab (mantener) + ratón | Rueda de acciones: señala una y suelta Tab para hacerla; Esc cancela |
-| 1 a 8 | Atajos de las acciones: saludar, bailar, rascarse, celebrar, sentarse, estirarse, reverencia, aplaudir |
+| 1 a 8 | Atajos de las acciones: saludar, bailar, rascarse, celebrar, sentarse, estirarse, reverencia, aplaudir. En las banderas, las tres primeras son avisos a tu equipo: Ataco, Defiendo y ¡Ayuda! |
 | Botón derecho + ratón | Girar al personaje (y apuntar hacia dónde nadas) |
 | Botón izquierdo + ratón | Mirar alrededor |
 | Los dos botones | Avanzar |
@@ -52,14 +52,14 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | Stick izquierdo | Moverse hacia donde apuntas, según la cámara; a medio recorrido, caminar despacio |
 | Stick derecho | Cámara (y apuntar hacia dónde nadas); en los menús, girar al personaje |
 | Cruz | Saltar; en el agua, subir; en la superficie, salir de un salto. En los menús, aceptar |
-| Círculo | Bucear. En los menús, volver |
-| Cuadrado | En la arena, empujar; mantener carga el golpe |
-| R1 + Cuadrado | En la arena y en la zona de práctica, tu habilidad |
-| Triángulo | En la arena, esquivar; en el valle, entrar a tu partida cuando está lista |
+| Círculo | Bucear. En tierra, con la bandera encima, soltarla. En los menús, volver |
+| Cuadrado | En la arena y en las banderas, empujar; mantener carga el golpe |
+| R1 + Cuadrado | En la arena, en las banderas y en la zona de práctica, tu habilidad |
+| Triángulo | En la arena y en las banderas, esquivar; en el valle, entrar a tu partida cuando está lista |
 | L1 (mantener) + stick derecho | Rueda de acciones: señala una y suelta L1 para hacerla; Círculo cancela |
 | L2 / R2 | Alejar / acercar la cámara |
 | R3 | Poner la cámara a la espalda |
-| Cruceta | Atajos de las acciones 1 a 4; con R1 pulsado, 5 a 8 |
+| Cruceta | Atajos de las acciones 1 a 4 (en las banderas, las tres primeras avisan a tu equipo); con R1 pulsado, 5 a 8 |
 | Options | Menú y volumen; corriendo, volver al punto de control o abandonar |
 
 Con varias ventanas abiertas, el mando solo controla la que tiene el foco.
@@ -95,12 +95,15 @@ Detalles y resultados: `docs/ps4-viabilidad.md`.
 
 Sigue el haz de luz por las cajas, el muelle, la balsa del barquero y las plataformas del lago hasta la bandera de la isla. Si caes al agua, sube por una rampa. El cartel de la salida enseña tu récord y los cinco mejores tiempos.
 
-**Los portales:** cada competición con mapa propio tiene uno escondido en el valle. De momento hay dos:
+**Los portales:** cada competición con mapa propio tiene uno escondido en el valle. De momento hay tres:
 
 - **Gran circuito** (dorado): ocho tramos sobre el agua, dos atajos y unos dos o tres minutos.
 - **Arena del Lago** (azul): tira a los demás al agua a empujones, de 2 a 6 jugadores, todos contra todos o por equipos, al mejor de 5 rondas. Desde el segundo 20 el suelo se hunde de fuera a dentro. Si caes, miras el resto desde la cámara de otro; saltar cambia de persona. Tú solo juegas a **supervivencia**: oleadas de bots, con récord.
+- **Guerra de Banderas** (rojo y azul, en el claro del bosque sur): de 3 contra 3 a 5 contra 5, con bots en los huecos. Coge la bandera rival tocándola y llévala a tu base; solo puntúa si la tuya está en casa. Gana quien capture 3, o quien lleve más a los 8 minutos; con empate hay 2 minutos de muerte súbita.
 
-**Cada clase tiene una habilidad**, para la arena:
+En las banderas hay tres formas de cruzar: el **puente**, la más corta y la más vista; la **cueva**, cubierta y estrecha; y **bajo el agua**, donde no te pueden empujar. Con la bandera corres un 10 % menos y no usas tu habilidad. Un empujón con algo de carga, la Zancadilla o el Torbellino te la quitan: si la recoge un compañero, sigue; si la toca un rival, vuelve a su casa, igual que si pasa 10 segundos sola. Si te tiran al río, reapareces en tu base a los 5 segundos; si saltas tú, sigues nadando.
+
+**Cada clase tiene una habilidad**, para la arena y las banderas:
 
 | Clase | Habilidad | Cómo se contrarresta |
 |---|---|---|
@@ -131,10 +134,12 @@ Opciones, siempre después de `--`:
 | `--port=7777` | Cambiar el puerto (también en el cliente) |
 | `--data=RUTA` | Carpeta donde se guardan los personajes |
 | `--bot` | Cliente que juega solo. Abre varios para llenar el mundo |
-| `--race` | Con `--bot`: corre la carrera una y otra vez. `--race=viajera` se queda en la balsa y `--race=tronco` se deja golpear; `bots` y `gente` compiten en el valle, `grande` y `grande-gente` en el gran circuito, y `viajes` entra y sale de él sin parar. Para la arena: `arena`, `arena-gente`, `arena-equipos`, `arena-oleadas`, `arena-tramposo` (intenta empujar y usar su habilidad en todos los ticks) y `arena-vuelve` (se va en plena pelea y entra otra vez). `practica` se entrena en la aldea |
+| `--race` | Con `--bot`: corre la carrera una y otra vez. `--race=viajera` se queda en la balsa y `--race=tronco` se deja golpear; `bots` y `gente` compiten en el valle, `grande` y `grande-gente` en el gran circuito, y `viajes` entra y sale de él sin parar. Para la arena: `arena`, `arena-gente`, `arena-equipos`, `arena-oleadas`, `arena-tramposo` (intenta empujar y usar su habilidad en todos los ticks) y `arena-vuelve` (se va en plena pelea y entra otra vez). Para las banderas: `banderas`, `banderas-gente` y `banderas-vuelve` (se va a mitad y recupera su sitio). `practica` se entrena en la aldea |
 | `--bots=4`, `--nivel=2` | Con `--race`: cuántos rivales pide el bot y de qué nivel, de 0 a 2 |
 | `--clase=2` | Con `--bot`: su clase, de 0 (Caballero) a 4 (Explorador). Sin esto, al azar |
 | `--espera=20` | Con `--server`: segundos que se espera a más gente antes de una partida |
+| `--capturas=3`, `--minutos=8` | Con `--server` u `--offline`: cuándo acaba una guerra de banderas |
+| `--pruebas-banderas` | Pone a prueba las reglas de las banderas, sin conexión, y sale |
 | `--connect=IP` | Servidor para el bot |
 | `--console` | Prueba en PC el modo consola: 60 FPS, sin MSAA, sombras más ligeras y servidor dentro del propio juego |
 | `--lag=150` | Latencia artificial en el cliente, para probar como en internet |
@@ -182,6 +187,8 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Shared/RaceBrain.gd` | Los bots que corren. **Aquí se ajustan sus niveles** |
 | `src/Shared/Arena.gd`, `Slab.gd` | La plataforma de la arena y sus trozos que se hunden |
 | `src/Shared/FightBrain.gd` | Los bots que pelean. **Aquí se ajustan sus niveles** |
+| `src/Shared/FlagField.gd`, `Block.gd` | El campo de las banderas, sus rutas y zonas, y los bloques con los que está hecho |
+| `src/Shared/FlagBrain.gd` | Los bots de las banderas: atacan, defienden o escoltan |
 | `src/Shared/RouteStep.gd`, `RouteShortcut.gd` | El camino de los bots, colocado en cada circuito |
 | `src/Shared/Emotes.gd` | Lista de gestos |
 | `src/Server/FaunaSim.gd` | Rutinas y reacciones de los animales. **Aquí se decide cuántos hay y dónde** |
@@ -189,6 +196,7 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Server/MatchMaker.gd` | Puertas, esperas, avisos, bots y mapas aparte |
 | `src/Server/Match.gd`, `RaceMode.gd` | Una partida cualquiera, y la carrera: salida, puntos, puestos y récords |
 | `src/Server/ArenaMode.gd`, `Combat.gd` | La arena: rondas, caídas y puntos; y a quién alcanza cada empujón y cada habilidad |
+| `src/Server/FlagMode.gd`, `FlagTrial.gd` | La guerra de banderas, y la prueba de sus reglas. **Aquí se ajustan distancias y esperas** |
 | `src/Server/Practice.gd`, `Tournament.gd` | La zona de práctica con su bot quieto, y el torneo que mide el equilibrio |
 | `src/Server/ServerPlayer.gd` | Alguien en el mundo, persona o bot |
 | `src/Server/CharacterStore.gd` | Guardado de personajes |
@@ -203,6 +211,7 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Client/Ghost.gd` | El fantasma de tu mejor vuelta |
 | `src/Client/RaceView.gd` | Haz de luz, cartel y cronómetro de la carrera |
 | `src/Client/ArenaView.gd` | La ronda, a quién miras si has caído y el crujido del suelo |
+| `src/Client/FlagView.gd`, `UI/FlagCompass.gd` | Dónde está cada bandera, en el mundo y en el borde de la pantalla |
 | `src/Client/AbilityFx.gd` | Los destellos de las habilidades y el cepo |
 | `src/Client/RemotePlayer.gd` | Cómo se dibuja a los demás |
 | `src/Client/CharacterVisual.gd` | Animaciones del personaje, gestos espontáneos y pasos |

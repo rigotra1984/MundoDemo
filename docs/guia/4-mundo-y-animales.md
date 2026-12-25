@@ -37,6 +37,7 @@ El mapa mide 200 × 200 m con el centro en (0, 0). **X** crece hacia el este, **
 | Salida de la carrera | -24, 9 |
 | Portal del gran circuito | -21, -56 |
 | Portal de la Arena del Lago | 46, -4 |
+| Portal de la Guerra de Banderas | 5, 60 |
 | Colina del mirador | -22, -52 |
 | Boca de la cueva | -17, -38 |
 | Sala grande de la cueva | -23, -55 |
@@ -68,6 +69,8 @@ Si cambias la fórmula, los objetos ya colocados **no** suben ni bajan solos.
 | `BOX` | Caja | Barriles, cajas |
 | `MESH` | La forma exacta | Casas y rocas. Es la más cara |
 
+Con `red`, los tejados y telas azules de un `Prop` se ven rojos: es el shader `tenir.gdshader`, así que no hace falta otro modelo.
+
 ## Los circuitos
 
 Hay dos: el nodo `Carrera` del valle y `escenas/mapas/CircuitoGrande.tscn`, en su propio mapa. Los dos son un `RaceTrack` y todo se lee de sus hijos:
@@ -92,6 +95,22 @@ Entre el recorrido de la balsa y cualquier borde debe quedar **1 m**: el persona
 `escenas/mapas/ArenaDelLago.tscn` tiene un nodo `Arena`, que construye la plataforma por código: un hexágono central y dos anillos, de 6 y 12 trozos. Dentro lleva `Grada`, donde esperan los que caen.
 
 Cada trozo es un `Slab`, un `Obstacle` que tiembla segundo y medio y se hunde. El anillo de fuera cae entre los segundos 20 y 35, el de dentro entre el 38 y el 51, y el centro en el 57. El orden cambia en cada ronda. Los radios se cambian en el inspector; los tiempos, en `Arena._ready`.
+
+## El campo de banderas
+
+`escenas/mapas/Banderas.tscn` es un `FlagField`. Las bases están en X = ±58, el río en medio y todo es simétrico: **si mueves algo de un lado, mueve su pareja**.
+
+| Nodo | Qué es |
+|---|---|
+| `Azul`, `Rojo` | Dónde está cada bandera y dónde se puntúa |
+| `SalidaAzul`, `SalidaRoja` | Dónde aparece cada equipo, y hacia dónde mira |
+| `Rutas/Puente`, `Cueva`, `AguaSur`, `AguaNorte` | Por dónde cruzan los bots: `Paso1`, `Paso2`... de azul a rojo |
+| `Rio` | El agua. Una bandera caída flota en ella |
+| `Terreno` | `Block`: bloques y rampas de hierba, tierra, piedra o arena |
+
+En un `Block`, el origen es el centro de la cara de arriba; `drop` baja el lado +X y lo convierte en rampa, y sin `solid` es solo pintura, como los caminos. `tunnel_z` dice desde qué Z se considera cueva.
+
+Con lo que hay, cruzar de base a base cuesta 17 segundos por el puente y entre un 20 y un 25 % más por las otras rutas. `--pruebas-banderas` lo mide: ejecútalo si tocas el terreno.
 
 ## La zona de práctica
 

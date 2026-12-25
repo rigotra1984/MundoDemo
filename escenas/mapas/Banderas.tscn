@@ -1,0 +1,919 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/FlagField.gd" id="FlagField"]
+[ext_resource type="Script" path="res://src/Shared/WaterVolume.gd" id="WaterVolume"]
+[ext_resource type="Script" path="res://src/Shared/Block.gd" id="Block"]
+[ext_resource type="PackedScene" path="res://escenas/props/Torre.tscn" id="Torre"]
+[ext_resource type="PackedScene" path="res://escenas/props/CasaA.tscn" id="CasaA"]
+[ext_resource type="PackedScene" path="res://escenas/props/CasaB.tscn" id="CasaB"]
+[ext_resource type="PackedScene" path="res://escenas/props/Taberna.tscn" id="Taberna"]
+[ext_resource type="PackedScene" path="res://escenas/props/Herreria.tscn" id="Herreria"]
+[ext_resource type="PackedScene" path="res://escenas/props/Carpa.tscn" id="Carpa"]
+[ext_resource type="PackedScene" path="res://escenas/props/Barril.tscn" id="Barril"]
+[ext_resource type="PackedScene" path="res://escenas/props/CajaA.tscn" id="CajaA"]
+[ext_resource type="PackedScene" path="res://escenas/props/CajaB.tscn" id="CajaB"]
+[ext_resource type="PackedScene" path="res://escenas/props/CajaLarga.tscn" id="CajaLarga"]
+[ext_resource type="PackedScene" path="res://escenas/props/Troncos.tscn" id="Troncos"]
+[ext_resource type="PackedScene" path="res://escenas/props/Saco.tscn" id="Saco"]
+[ext_resource type="PackedScene" path="res://escenas/props/BanderaAzul.tscn" id="BanderaAzul"]
+[ext_resource type="PackedScene" path="res://escenas/props/RocaAlta.tscn" id="RocaAlta"]
+[ext_resource type="PackedScene" path="res://escenas/props/Pino.tscn" id="Pino"]
+[ext_resource type="PackedScene" path="res://escenas/props/Arbol.tscn" id="Arbol"]
+[ext_resource type="PackedScene" path="res://escenas/props/Antorcha.tscn" id="Antorcha"]
+[ext_resource type="PackedScene" path="res://escenas/props/BanderaRoja.tscn" id="BanderaRoja"]
+[ext_resource type="PackedScene" path="res://escenas/props/RocaGrande.tscn" id="RocaGrande"]
+[ext_resource type="PackedScene" path="res://escenas/props/Roca.tscn" id="Roca"]
+[ext_resource type="PackedScene" path="res://escenas/props/RocaPlana.tscn" id="RocaPlana"]
+[ext_resource type="PackedScene" path="res://escenas/props/CristalMorado.tscn" id="CristalMorado"]
+[ext_resource type="PackedScene" path="res://escenas/props/CristalAzul.tscn" id="CristalAzul"]
+[ext_resource type="PackedScene" path="res://escenas/props/MontanaA.tscn" id="MontanaA"]
+[ext_resource type="PackedScene" path="res://escenas/props/MontanaB.tscn" id="MontanaB"]
+[ext_resource type="PackedScene" path="res://escenas/props/MontanaC.tscn" id="MontanaC"]
+
+[sub_resource type="BoxShape3D" id="largo"]
+size = Vector3(2, 80, 200)
+
+[sub_resource type="BoxShape3D" id="ancho"]
+size = Vector3(200, 80, 2)
+
+[node name="Banderas" type="Node3D"]
+script = ExtResource("FlagField")
+
+[node name="Rio" type="Node3D" parent="."]
+script = ExtResource("WaterVolume")
+size = Vector3(420, 12, 420)
+cell = 4.0
+
+[node name="Terreno" type="Node3D" parent="."]
+
+[node name="Lecho" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8, -21)
+script = ExtResource("Block")
+kind = 3
+size = Vector3(40, 2, 98)
+
+[node name="OrillaAzul" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72, 2, 0)
+script = ExtResource("Block")
+size = Vector3(76, 12, 140)
+
+[node name="BordeSurAzul" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 2, -50)
+script = ExtResource("Block")
+size = Vector3(14, 12, 40)
+
+[node name="BordeCentroAzul" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 2, -4.5)
+script = ExtResource("Block")
+size = Vector3(14, 12, 35)
+
+[node name="BordeNorteAzul" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 2, 45.5)
+script = ExtResource("Block")
+size = Vector3(14, 12, 49)
+
+[node name="RampaSurAzul" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 2, -26)
+script = ExtResource("Block")
+kind = 3
+size = Vector3(14, 10, 8)
+drop = 5
+
+[node name="RampaNorteAzul" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 2, 17)
+script = ExtResource("Block")
+kind = 3
+size = Vector3(14, 10, 8)
+drop = 5
+
+[node name="SubidaPuenteAzul" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -16, 3.2, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(8, 0.6, 5)
+drop = 1.2
+
+[node name="PilarPuenteAzul" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 2.6, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.6, 10.6, 4)
+
+[node name="RocaAAzul" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 5.6, 41.4)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(16, 3.6, 11.2)
+
+[node name="RocaBAzul" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.2, 5.6, 30.1)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(19.6, 3.6, 4.2)
+
+[node name="PenaAzul" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 10.5, 42.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(12, 2.5, 9)
+
+[node name="OrillaRoja" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 2, 0)
+script = ExtResource("Block")
+size = Vector3(76, 12, 140)
+
+[node name="BordeSurRoja" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 2, -50)
+script = ExtResource("Block")
+size = Vector3(14, 12, 40)
+
+[node name="BordeCentroRoja" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 2, -4.5)
+script = ExtResource("Block")
+size = Vector3(14, 12, 35)
+
+[node name="BordeNorteRoja" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 2, 45.5)
+script = ExtResource("Block")
+size = Vector3(14, 12, 49)
+
+[node name="RampaSurRoja" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 27, 2, -26)
+script = ExtResource("Block")
+kind = 3
+size = Vector3(14, 10, 8)
+drop = 5
+
+[node name="RampaNorteRoja" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 27, 2, 17)
+script = ExtResource("Block")
+kind = 3
+size = Vector3(14, 10, 8)
+drop = 5
+
+[node name="SubidaPuenteRoja" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 3.2, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(8, 0.6, 5)
+drop = 1.2
+
+[node name="PilarPuenteRoja" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 2.6, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.6, 10.6, 4)
+
+[node name="RocaARoja" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 5.6, 41.4)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(16, 3.6, 11.2)
+
+[node name="RocaBRoja" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.2, 5.6, 30.1)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(19.6, 3.6, 4.2)
+
+[node name="PenaRoja" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 10.5, 42.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(12, 2.5, 9)
+
+[node name="Puente" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(24, 0.6, 5)
+
+[node name="SueloCueva" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 49)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(40, 12, 42)
+
+[node name="RocaC" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.6, 32.6)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(16.8, 3.6, 9.2)
+
+[node name="RocaD" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.6, 43.9)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(24, 3.6, 6.2)
+
+[node name="Techo" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 37.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(56, 2.4, 19)
+
+[node name="PenaAlta" type="StaticBody3D" parent="Terreno"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 40.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(18, 4, 13)
+
+[node name="Caminos" type="Node3D" parent="."]
+
+[node name="PuenteAzul" type="StaticBody3D" parent="Caminos"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39, 2.03, 0)
+script = ExtResource("Block")
+kind = 1
+size = Vector3(38, 0.1, 3.2)
+solid = false
+
+[node name="CuevaAzul" type="StaticBody3D" parent="Caminos"]
+transform = Transform3D(0.6489, 0, -0.7608, 0, 1, 0, 0.7608, 0, 0.6489, -43.5, 2.02, 17)
+script = ExtResource("Block")
+kind = 1
+size = Vector3(44.6878, 0.1, 2.4)
+solid = false
+
+[node name="AguaAzul" type="StaticBody3D" parent="Caminos"]
+transform = Transform3D(0.6783, 0, 0.7348, 0, 1, 0, -0.7348, 0, 0.6783, -46, 2.025, -13)
+script = ExtResource("Block")
+kind = 1
+size = Vector3(35.3836, 0.1, 2.4)
+solid = false
+
+[node name="BaseAzul" type="StaticBody3D" parent="Caminos"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58, 2.04, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(6, 0.1, 6)
+solid = false
+
+[node name="PuenteRojo" type="StaticBody3D" parent="Caminos"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 39, 2.03, 0)
+script = ExtResource("Block")
+kind = 1
+size = Vector3(38, 0.1, 3.2)
+solid = false
+
+[node name="CuevaRojo" type="StaticBody3D" parent="Caminos"]
+transform = Transform3D(-0.6489, 0, -0.7608, 0, 1, 0, 0.7608, 0, -0.6489, 43.5, 2.02, 17)
+script = ExtResource("Block")
+kind = 1
+size = Vector3(44.6878, 0.1, 2.4)
+solid = false
+
+[node name="AguaRojo" type="StaticBody3D" parent="Caminos"]
+transform = Transform3D(-0.6783, 0, 0.7348, 0, 1, 0, -0.7348, 0, -0.6783, 46, 2.025, -13)
+script = ExtResource("Block")
+kind = 1
+size = Vector3(35.3836, 0.1, 2.4)
+solid = false
+
+[node name="BaseRojo" type="StaticBody3D" parent="Caminos"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 2.04, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(6, 0.1, 6)
+solid = false
+
+[node name="Borde" type="StaticBody3D" parent="."]
+
+[node name="Muro1" type="CollisionShape3D" parent="Borde"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85, 20, 0)
+shape = SubResource("largo")
+
+[node name="Muro2" type="CollisionShape3D" parent="Borde"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85, 20, 0)
+shape = SubResource("largo")
+
+[node name="Muro3" type="CollisionShape3D" parent="Borde"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, 47)
+shape = SubResource("ancho")
+
+[node name="Muro4" type="CollisionShape3D" parent="Borde"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -47)
+shape = SubResource("ancho")
+
+[node name="Azul" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58, 2, 0)
+
+[node name="Rojo" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 2, 0)
+
+[node name="SalidaAzul" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -74, 2, 0)
+
+[node name="SalidaRoja" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 74, 2, 0)
+
+[node name="Rutas" type="Node3D" parent="."]
+
+[node name="Puente" type="Node3D" parent="Rutas"]
+
+[node name="Paso1" type="Marker3D" parent="Rutas/Puente"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 2, 0)
+
+[node name="Paso2" type="Marker3D" parent="Rutas/Puente"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 3.2, 0)
+
+[node name="Paso3" type="Marker3D" parent="Rutas/Puente"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 3.2, 0)
+
+[node name="Paso4" type="Marker3D" parent="Rutas/Puente"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 2, 0)
+
+[node name="Cueva" type="Node3D" parent="Rutas"]
+
+[node name="Paso1" type="Marker3D" parent="Rutas/Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 2, 34)
+
+[node name="Paso2" type="Marker3D" parent="Rutas/Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.2, 2, 34)
+
+[node name="Paso3" type="Marker3D" parent="Rutas/Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.2, 2, 39)
+
+[node name="Paso4" type="Marker3D" parent="Rutas/Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.2, 2, 39)
+
+[node name="Paso5" type="Marker3D" parent="Rutas/Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.2, 2, 34)
+
+[node name="Paso6" type="Marker3D" parent="Rutas/Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, 2, 34)
+
+[node name="AguaSur" type="Node3D" parent="Rutas"]
+
+[node name="Paso1" type="Marker3D" parent="Rutas/AguaSur"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 1.46, -26)
+
+[node name="Paso2" type="Marker3D" parent="Rutas/AguaSur"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, -2.2, -26)
+
+[node name="Paso3" type="Marker3D" parent="Rutas/AguaSur"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, -4.5, -27)
+
+[node name="Paso4" type="Marker3D" parent="Rutas/AguaSur"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, -4.5, -27)
+
+[node name="Paso5" type="Marker3D" parent="Rutas/AguaSur"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, -2.2, -26)
+
+[node name="Paso6" type="Marker3D" parent="Rutas/AguaSur"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.5, 1.46, -26)
+
+[node name="AguaNorte" type="Node3D" parent="Rutas"]
+
+[node name="Paso1" type="Marker3D" parent="Rutas/AguaNorte"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 1.46, 17)
+
+[node name="Paso2" type="Marker3D" parent="Rutas/AguaNorte"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, -2.2, 17)
+
+[node name="Paso3" type="Marker3D" parent="Rutas/AguaNorte"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, -4.5, 17)
+
+[node name="Paso4" type="Marker3D" parent="Rutas/AguaNorte"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -4.5, 17)
+
+[node name="Paso5" type="Marker3D" parent="Rutas/AguaNorte"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, -2.2, 17)
+
+[node name="Paso6" type="Marker3D" parent="Rutas/AguaNorte"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.5, 1.46, 17)
+
+[node name="DecoradoAzul" type="Node3D" parent="."]
+
+[node name="Torre0" parent="DecoradoAzul" instance=ExtResource("Torre")]
+transform = Transform3D(-0.5885, 0, -0.8085, 0, 1, 0, 0.8085, 0, -0.5885, -66, 2, -17)
+
+[node name="Torre1" parent="DecoradoAzul" instance=ExtResource("Torre")]
+transform = Transform3D(-0.5885, 0, -0.8085, 0, 1, 0, 0.8085, 0, -0.5885, -66, 2, 17)
+
+[node name="CasaA2" parent="DecoradoAzul" instance=ExtResource("CasaA")]
+transform = Transform3D(0.8253, 0, -0.5646, 0, 1, 0, 0.5646, 0, 0.8253, -75, 2, 25)
+
+[node name="CasaB3" parent="DecoradoAzul" instance=ExtResource("CasaB")]
+transform = Transform3D(-0.8569, 0, -0.5155, 0, 1, 0, 0.5155, 0, -0.8569, -74, 2, -27)
+
+[node name="Taberna4" parent="DecoradoAzul" instance=ExtResource("Taberna")]
+transform = Transform3D(-0.9668, 0, 0.2555, 0, 1, 0, -0.2555, 0, -0.9668, -50, 2, 38)
+
+[node name="Herreria5" parent="DecoradoAzul" instance=ExtResource("Herreria")]
+transform = Transform3D(0.9801, 0, -0.1987, 0, 1, 0, 0.1987, 0, 0.9801, -52, 2, -37)
+
+[node name="Carpa6" parent="DecoradoAzul" instance=ExtResource("Carpa")]
+transform = Transform3D(0.3624, 0, -0.932, 0, 1, 0, 0.932, 0, 0.3624, -69, 2, -9)
+
+[node name="BarrilM0" parent="DecoradoAzul" instance=ExtResource("Barril")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62.5, 2, -6)
+
+[node name="BarrilM1" parent="DecoradoAzul" instance=ExtResource("Barril")]
+transform = Transform3D(0.9211, 0, 0.3894, 0, 1, 0, -0.3894, 0, 0.9211, -63.4, 2, -5.2)
+
+[node name="CajaAM2" parent="DecoradoAzul" instance=ExtResource("CajaA")]
+transform = Transform3D(0.6967, 0, 0.7174, 0, 1, 0, -0.7174, 0, 0.6967, -62.6, 2, 6.2)
+
+[node name="CajaBM3" parent="DecoradoAzul" instance=ExtResource("CajaB")]
+transform = Transform3D(0.3624, 0, 0.932, 0, 1, 0, -0.932, 0, 0.3624, -61.4, 2, 7)
+
+[node name="CajaLargaM4" parent="DecoradoAzul" instance=ExtResource("CajaLarga")]
+transform = Transform3D(-0.0292, 0, 0.9996, 0, 1, 0, -0.9996, 0, -0.0292, -42, 2, -7)
+
+[node name="CajaAM5" parent="DecoradoAzul" instance=ExtResource("CajaA")]
+transform = Transform3D(-0.4161, 0, 0.9093, 0, 1, 0, -0.9093, 0, -0.4161, -40.6, 2, 6.5)
+
+[node name="BarrilM6" parent="DecoradoAzul" instance=ExtResource("Barril")]
+transform = Transform3D(-0.7374, 0, 0.6755, 0, 1, 0, -0.6755, 0, -0.7374, -30, 2, -6)
+
+[node name="CajaBM7" parent="DecoradoAzul" instance=ExtResource("CajaB")]
+transform = Transform3D(-0.9422, 0, 0.335, 0, 1, 0, -0.335, 0, -0.9422, -29.5, 2, 6.4)
+
+[node name="TroncosM8" parent="DecoradoAzul" instance=ExtResource("Troncos")]
+transform = Transform3D(-0.9983, 0, -0.0584, 0, 1, 0, 0.0584, 0, -0.9983, -47, 2, -24)
+
+[node name="SacoM9" parent="DecoradoAzul" instance=ExtResource("Saco")]
+transform = Transform3D(-0.8968, 0, -0.4425, 0, 1, 0, 0.4425, 0, -0.8968, -64, 2, 7.5)
+
+[node name="Banderin0" parent="DecoradoAzul" instance=ExtResource("BanderaAzul")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -21.2, 2, 3.4)
+
+[node name="Banderin1" parent="DecoradoAzul" instance=ExtResource("BanderaAzul")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -21.2, 2, -3.4)
+
+[node name="Banderin2" parent="DecoradoAzul" instance=ExtResource("BanderaAzul")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -30, 2, 30.6)
+
+[node name="Banderin3" parent="DecoradoAzul" instance=ExtResource("BanderaAzul")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -30, 2, 37.4)
+
+[node name="RocaAltaV0" parent="DecoradoAzul" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-0.6506, 0, 0.8847, 0, 1.0981, 0, -0.8847, 0, -0.6506, -86.6155, 1.95, 56.6336)
+
+[node name="PinoV1" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-0.7662, 0, -0.4854, 0, 0.907, 0, 0.4854, 0, -0.7662, -82.1919, 1.95, 54.0576)
+
+[node name="ArbolV2" parent="DecoradoAzul" instance=ExtResource("Arbol")]
+transform = Transform3D(0.9824, 0, 0.0041, 0, 0.9824, 0, -0.0041, 0, 0.9824, -98.4685, 1.95, 19.0687)
+
+[node name="ArbolV3" parent="DecoradoAzul" instance=ExtResource("Arbol")]
+transform = Transform3D(0.7318, 0, -0.9383, 0, 1.1899, 0, 0.9383, 0, 0.7318, -95.072, 1.95, -49.5096)
+
+[node name="PinoV4" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-0.5724, 0, 0.5819, 0, 0.8162, 0, -0.5819, 0, -0.5724, -60.5255, 1.95, -32.4387)
+
+[node name="PinoV5" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-0.2951, 0, 0.885, 0, 0.9329, 0, -0.885, 0, -0.2951, -24.0491, 1.95, -36.2586)
+
+[node name="PinoV6" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-0.5642, 0, 0.899, 0, 1.0614, 0, -0.899, 0, -0.5642, -45.3586, 1.95, 53.2922)
+
+[node name="ArbolV7" parent="DecoradoAzul" instance=ExtResource("Arbol")]
+transform = Transform3D(0.4103, 0, -0.8995, 0, 0.9886, 0, 0.8995, 0, 0.4103, -84.258, 1.95, -43.5707)
+
+[node name="PinoV8" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-0.6066, 0, -0.7521, 0, 0.9662, 0, 0.7521, 0, -0.6066, -72.3962, 1.95, -47.7825)
+
+[node name="PinoV9" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(0.5379, 0, 0.8099, 0, 0.9722, 0, -0.8099, 0, 0.5379, -39.7565, 1.95, -36.4184)
+
+[node name="RocaAltaV10" parent="DecoradoAzul" instance=ExtResource("RocaAlta")]
+transform = Transform3D(1.1902, 0, -0.3318, 0, 1.2356, 0, 0.3318, 0, 1.1902, -101.5937, 1.95, 47.6682)
+
+[node name="PinoV11" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(0.9844, 0, 0.6315, 0, 1.1696, 0, -0.6315, 0, 0.9844, -46.1444, 1.95, 59.0692)
+
+[node name="PinoV12" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-0.6969, 0, 0.6408, 0, 0.9467, 0, -0.6408, 0, -0.6969, -39.3824, 1.95, 56.4449)
+
+[node name="PinoV13" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-0.918, 0, -0.2305, 0, 0.9464, 0, 0.2305, 0, -0.918, -78.2514, 1.95, 59.7202)
+
+[node name="PinoV14" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-0.7059, 0, 0.7001, 0, 0.9943, 0, -0.7001, 0, -0.7059, -94.4993, 1.95, -25.755)
+
+[node name="PinoV15" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-1.0149, 0, 0.0436, 0, 1.0158, 0, -0.0436, 0, -1.0149, -34.6562, 1.95, -55.6621)
+
+[node name="RocaAltaV16" parent="DecoradoAzul" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-0.8822, 0, 0.7907, 0, 1.1847, 0, -0.7907, 0, -0.8822, -50.0317, 1.95, -24.3254)
+
+[node name="PinoV17" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-0.7567, 0, -0.5178, 0, 0.9169, 0, 0.5178, 0, -0.7567, -88.4814, 1.95, -2.4646)
+
+[node name="ArbolV18" parent="DecoradoAzul" instance=ExtResource("Arbol")]
+transform = Transform3D(-0.9867, 0, 0.0245, 0, 0.987, 0, -0.0245, 0, -0.9867, -79.3735, 1.95, -56.7039)
+
+[node name="ArbolV19" parent="DecoradoAzul" instance=ExtResource("Arbol")]
+transform = Transform3D(0.8823, 0, -0.3195, 0, 0.9384, 0, 0.3195, 0, 0.8823, -101.008, 1.95, -61.0732)
+
+[node name="ArbolV20" parent="DecoradoAzul" instance=ExtResource("Arbol")]
+transform = Transform3D(0.504, 0, 0.635, 0, 0.8107, 0, -0.635, 0, 0.504, -82.9836, 1.95, 44.1448)
+
+[node name="PinoV21" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(0.8824, 0, -0.2245, 0, 0.9105, 0, 0.2245, 0, 0.8824, -23.7263, 1.95, -58.0189)
+
+[node name="PinoV22" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(0.2291, 0, -1.1495, 0, 1.1721, 0, 1.1495, 0, 0.2291, -97.3724, 1.95, 56.5816)
+
+[node name="PinoV23" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-1.0439, 0, 0.1315, 0, 1.0521, 0, -0.1315, 0, -1.0439, -50.5505, 1.95, -18.5865)
+
+[node name="PinoV24" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(1.0565, 0, -0.4589, 0, 1.1519, 0, 0.4589, 0, 1.0565, -64.9761, 1.95, 35.2772)
+
+[node name="PinoV25" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-1.1774, 0, 0.075, 0, 1.1798, 0, -0.075, 0, -1.1774, -71.8662, 1.95, 53.5152)
+
+[node name="ArbolV26" parent="DecoradoAzul" instance=ExtResource("Arbol")]
+transform = Transform3D(-0.2868, 0, 1.0346, 0, 1.0736, 0, -1.0346, 0, -0.2868, -29.2557, 1.95, -44.9449)
+
+[node name="RocaAltaV27" parent="DecoradoAzul" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-1.181, 0, -0.1338, 0, 1.1886, 0, 0.1338, 0, -1.181, -101.9359, 1.95, 4.2919)
+
+[node name="PinoV28" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(0.8523, 0, 0.0869, 0, 0.8567, 0, -0.0869, 0, 0.8523, -70.5168, 1.95, 41.7658)
+
+[node name="ArbolV29" parent="DecoradoAzul" instance=ExtResource("Arbol")]
+transform = Transform3D(-0.9306, 0, -0.1972, 0, 0.9513, 0, 0.1972, 0, -0.9306, -59.4532, 1.95, -10.0151)
+
+[node name="ArbolV30" parent="DecoradoAzul" instance=ExtResource("Arbol")]
+transform = Transform3D(-0.0972, 0, -0.8061, 0, 0.812, 0, 0.8061, 0, -0.0972, -90.0743, 1.95, -47.2868)
+
+[node name="ArbolV31" parent="DecoradoAzul" instance=ExtResource("Arbol")]
+transform = Transform3D(-0.7283, 0, 0.8708, 0, 1.1353, 0, -0.8708, 0, -0.7283, -73.4319, 1.95, 36.8652)
+
+[node name="PinoV32" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(0.5396, 0, 0.5924, 0, 0.8013, 0, -0.5924, 0, 0.5396, -34.9396, 1.95, 44.1259)
+
+[node name="PinoV33" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-1.1651, 0, 0.3355, 0, 1.2125, 0, -0.3355, 0, -1.1651, -101.0806, 1.95, -5.9469)
+
+[node name="PinoV34" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(0.3594, 0, 0.9261, 0, 0.9934, 0, -0.9261, 0, 0.3594, -62.0527, 1.95, 29.3766)
+
+[node name="RocaAltaV35" parent="DecoradoAzul" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-0.9197, 0, -0.6216, 0, 1.1101, 0, 0.6216, 0, -0.9197, -61.3234, 1.95, -26.7491)
+
+[node name="RocaAltaV36" parent="DecoradoAzul" instance=ExtResource("RocaAlta")]
+transform = Transform3D(0.7412, 0, -0.9163, 0, 1.1785, 0, 0.9163, 0, 0.7412, -53.1601, 1.95, 62.5136)
+
+[node name="RocaAltaV37" parent="DecoradoAzul" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-0.9196, 0, 0.7447, 0, 1.1834, 0, -0.7447, 0, -0.9196, -84.9918, 1.95, 24.9084)
+
+[node name="PinoV38" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(0.8107, 0, -0.6012, 0, 1.0093, 0, 0.6012, 0, 0.8107, -52.0745, 1.95, 26.1721)
+
+[node name="PinoV39" parent="DecoradoAzul" instance=ExtResource("Pino")]
+transform = Transform3D(-0.2643, 0, 0.7566, 0, 0.8015, 0, -0.7566, 0, -0.2643, -74.9754, 1.95, 10.3246)
+
+[node name="RocaAltaV40" parent="DecoradoAzul" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-0.9507, 0, -0.5369, 0, 1.0918, 0, 0.5369, 0, -0.9507, -92.5929, 1.95, 24.1071)
+
+[node name="RocaAltaV41" parent="DecoradoAzul" instance=ExtResource("RocaAlta")]
+transform = Transform3D(0.7303, 0, -0.4621, 0, 0.8642, 0, 0.4621, 0, 0.7303, -85.4297, 1.95, 10.3482)
+
+[node name="RocaAltaV42" parent="DecoradoAzul" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-0.4073, 0, -1.1287, 0, 1.1999, 0, 1.1287, 0, -0.4073, -73.4692, 1.95, -58.6417)
+
+[node name="ArbolV43" parent="DecoradoAzul" instance=ExtResource("Arbol")]
+transform = Transform3D(-0.9639, 0, -0.2325, 0, 0.9915, 0, 0.2325, 0, -0.9639, -38.4688, 1.95, -59.4358)
+
+[node name="Antorcha0" parent="DecoradoAzul" instance=ExtResource("Antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 2, 32.9)
+
+[node name="Antorcha1" parent="DecoradoAzul" instance=ExtResource("Antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 2, 35.2)
+
+[node name="Antorcha2" parent="DecoradoAzul" instance=ExtResource("Antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 2, 38)
+
+[node name="Antorcha3" parent="DecoradoAzul" instance=ExtResource("Antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 2, 40.2)
+
+[node name="DecoradoRojo" type="Node3D" parent="."]
+
+[node name="Torre0" parent="DecoradoRojo" instance=ExtResource("Torre")]
+transform = Transform3D(-0.5885, 0, 0.8085, 0, 1, 0, -0.8085, 0, -0.5885, 66, 2, -17)
+red = true
+
+[node name="Torre1" parent="DecoradoRojo" instance=ExtResource("Torre")]
+transform = Transform3D(-0.5885, 0, 0.8085, 0, 1, 0, -0.8085, 0, -0.5885, 66, 2, 17)
+red = true
+
+[node name="CasaA2" parent="DecoradoRojo" instance=ExtResource("CasaA")]
+transform = Transform3D(0.8253, 0, 0.5646, 0, 1, 0, -0.5646, 0, 0.8253, 75, 2, 25)
+red = true
+
+[node name="CasaB3" parent="DecoradoRojo" instance=ExtResource("CasaB")]
+transform = Transform3D(-0.8569, 0, 0.5155, 0, 1, 0, -0.5155, 0, -0.8569, 74, 2, -27)
+red = true
+
+[node name="Taberna4" parent="DecoradoRojo" instance=ExtResource("Taberna")]
+transform = Transform3D(-0.9668, 0, -0.2555, 0, 1, 0, 0.2555, 0, -0.9668, 50, 2, 38)
+red = true
+
+[node name="Herreria5" parent="DecoradoRojo" instance=ExtResource("Herreria")]
+transform = Transform3D(0.9801, 0, 0.1987, 0, 1, 0, -0.1987, 0, 0.9801, 52, 2, -37)
+red = true
+
+[node name="Carpa6" parent="DecoradoRojo" instance=ExtResource("Carpa")]
+transform = Transform3D(0.3624, 0, 0.932, 0, 1, 0, -0.932, 0, 0.3624, 69, 2, -9)
+
+[node name="BarrilM0" parent="DecoradoRojo" instance=ExtResource("Barril")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.5, 2, -6)
+
+[node name="BarrilM1" parent="DecoradoRojo" instance=ExtResource("Barril")]
+transform = Transform3D(0.9211, 0, 0.3894, 0, 1, 0, -0.3894, 0, 0.9211, 63.4, 2, -5.2)
+
+[node name="CajaAM2" parent="DecoradoRojo" instance=ExtResource("CajaA")]
+transform = Transform3D(0.6967, 0, 0.7174, 0, 1, 0, -0.7174, 0, 0.6967, 62.6, 2, 6.2)
+
+[node name="CajaBM3" parent="DecoradoRojo" instance=ExtResource("CajaB")]
+transform = Transform3D(0.3624, 0, 0.932, 0, 1, 0, -0.932, 0, 0.3624, 61.4, 2, 7)
+
+[node name="CajaLargaM4" parent="DecoradoRojo" instance=ExtResource("CajaLarga")]
+transform = Transform3D(-0.0292, 0, 0.9996, 0, 1, 0, -0.9996, 0, -0.0292, 42, 2, -7)
+
+[node name="CajaAM5" parent="DecoradoRojo" instance=ExtResource("CajaA")]
+transform = Transform3D(-0.4161, 0, 0.9093, 0, 1, 0, -0.9093, 0, -0.4161, 40.6, 2, 6.5)
+
+[node name="BarrilM6" parent="DecoradoRojo" instance=ExtResource("Barril")]
+transform = Transform3D(-0.7374, 0, 0.6755, 0, 1, 0, -0.6755, 0, -0.7374, 30, 2, -6)
+
+[node name="CajaBM7" parent="DecoradoRojo" instance=ExtResource("CajaB")]
+transform = Transform3D(-0.9422, 0, 0.335, 0, 1, 0, -0.335, 0, -0.9422, 29.5, 2, 6.4)
+
+[node name="TroncosM8" parent="DecoradoRojo" instance=ExtResource("Troncos")]
+transform = Transform3D(-0.9983, 0, -0.0584, 0, 1, 0, 0.0584, 0, -0.9983, 47, 2, -24)
+
+[node name="SacoM9" parent="DecoradoRojo" instance=ExtResource("Saco")]
+transform = Transform3D(-0.8968, 0, -0.4425, 0, 1, 0, 0.4425, 0, -0.8968, 64, 2, 7.5)
+
+[node name="Banderin0" parent="DecoradoRojo" instance=ExtResource("BanderaRoja")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 21.2, 2, 3.4)
+
+[node name="Banderin1" parent="DecoradoRojo" instance=ExtResource("BanderaRoja")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 21.2, 2, -3.4)
+
+[node name="Banderin2" parent="DecoradoRojo" instance=ExtResource("BanderaRoja")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 30, 2, 30.6)
+
+[node name="Banderin3" parent="DecoradoRojo" instance=ExtResource("BanderaRoja")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 30, 2, 37.4)
+
+[node name="RocaAltaV0" parent="DecoradoRojo" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-0.6506, 0, 0.8847, 0, 1.0981, 0, -0.8847, 0, -0.6506, 86.6155, 1.95, 56.6336)
+
+[node name="PinoV1" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-0.7662, 0, -0.4854, 0, 0.907, 0, 0.4854, 0, -0.7662, 82.1919, 1.95, 54.0576)
+
+[node name="ArbolV2" parent="DecoradoRojo" instance=ExtResource("Arbol")]
+transform = Transform3D(0.9824, 0, 0.0041, 0, 0.9824, 0, -0.0041, 0, 0.9824, 98.4685, 1.95, 19.0687)
+
+[node name="ArbolV3" parent="DecoradoRojo" instance=ExtResource("Arbol")]
+transform = Transform3D(0.7318, 0, -0.9383, 0, 1.1899, 0, 0.9383, 0, 0.7318, 95.072, 1.95, -49.5096)
+
+[node name="PinoV4" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-0.5724, 0, 0.5819, 0, 0.8162, 0, -0.5819, 0, -0.5724, 60.5255, 1.95, -32.4387)
+
+[node name="PinoV5" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-0.2951, 0, 0.885, 0, 0.9329, 0, -0.885, 0, -0.2951, 24.0491, 1.95, -36.2586)
+
+[node name="PinoV6" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-0.5642, 0, 0.899, 0, 1.0614, 0, -0.899, 0, -0.5642, 45.3586, 1.95, 53.2922)
+
+[node name="ArbolV7" parent="DecoradoRojo" instance=ExtResource("Arbol")]
+transform = Transform3D(0.4103, 0, -0.8995, 0, 0.9886, 0, 0.8995, 0, 0.4103, 84.258, 1.95, -43.5707)
+
+[node name="PinoV8" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-0.6066, 0, -0.7521, 0, 0.9662, 0, 0.7521, 0, -0.6066, 72.3962, 1.95, -47.7825)
+
+[node name="PinoV9" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(0.5379, 0, 0.8099, 0, 0.9722, 0, -0.8099, 0, 0.5379, 39.7565, 1.95, -36.4184)
+
+[node name="RocaAltaV10" parent="DecoradoRojo" instance=ExtResource("RocaAlta")]
+transform = Transform3D(1.1902, 0, -0.3318, 0, 1.2356, 0, 0.3318, 0, 1.1902, 101.5937, 1.95, 47.6682)
+
+[node name="PinoV11" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(0.9844, 0, 0.6315, 0, 1.1696, 0, -0.6315, 0, 0.9844, 46.1444, 1.95, 59.0692)
+
+[node name="PinoV12" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-0.6969, 0, 0.6408, 0, 0.9467, 0, -0.6408, 0, -0.6969, 39.3824, 1.95, 56.4449)
+
+[node name="PinoV13" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-0.918, 0, -0.2305, 0, 0.9464, 0, 0.2305, 0, -0.918, 78.2514, 1.95, 59.7202)
+
+[node name="PinoV14" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-0.7059, 0, 0.7001, 0, 0.9943, 0, -0.7001, 0, -0.7059, 94.4993, 1.95, -25.755)
+
+[node name="PinoV15" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-1.0149, 0, 0.0436, 0, 1.0158, 0, -0.0436, 0, -1.0149, 34.6562, 1.95, -55.6621)
+
+[node name="RocaAltaV16" parent="DecoradoRojo" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-0.8822, 0, 0.7907, 0, 1.1847, 0, -0.7907, 0, -0.8822, 50.0317, 1.95, -24.3254)
+
+[node name="PinoV17" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-0.7567, 0, -0.5178, 0, 0.9169, 0, 0.5178, 0, -0.7567, 88.4814, 1.95, -2.4646)
+
+[node name="ArbolV18" parent="DecoradoRojo" instance=ExtResource("Arbol")]
+transform = Transform3D(-0.9867, 0, 0.0245, 0, 0.987, 0, -0.0245, 0, -0.9867, 79.3735, 1.95, -56.7039)
+
+[node name="ArbolV19" parent="DecoradoRojo" instance=ExtResource("Arbol")]
+transform = Transform3D(0.8823, 0, -0.3195, 0, 0.9384, 0, 0.3195, 0, 0.8823, 101.008, 1.95, -61.0732)
+
+[node name="ArbolV20" parent="DecoradoRojo" instance=ExtResource("Arbol")]
+transform = Transform3D(0.504, 0, 0.635, 0, 0.8107, 0, -0.635, 0, 0.504, 82.9836, 1.95, 44.1448)
+
+[node name="PinoV21" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(0.8824, 0, -0.2245, 0, 0.9105, 0, 0.2245, 0, 0.8824, 23.7263, 1.95, -58.0189)
+
+[node name="PinoV22" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(0.2291, 0, -1.1495, 0, 1.1721, 0, 1.1495, 0, 0.2291, 97.3724, 1.95, 56.5816)
+
+[node name="PinoV23" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-1.0439, 0, 0.1315, 0, 1.0521, 0, -0.1315, 0, -1.0439, 50.5505, 1.95, -18.5865)
+
+[node name="PinoV24" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(1.0565, 0, -0.4589, 0, 1.1519, 0, 0.4589, 0, 1.0565, 64.9761, 1.95, 35.2772)
+
+[node name="PinoV25" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-1.1774, 0, 0.075, 0, 1.1798, 0, -0.075, 0, -1.1774, 71.8662, 1.95, 53.5152)
+
+[node name="ArbolV26" parent="DecoradoRojo" instance=ExtResource("Arbol")]
+transform = Transform3D(-0.2868, 0, 1.0346, 0, 1.0736, 0, -1.0346, 0, -0.2868, 29.2557, 1.95, -44.9449)
+
+[node name="RocaAltaV27" parent="DecoradoRojo" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-1.181, 0, -0.1338, 0, 1.1886, 0, 0.1338, 0, -1.181, 101.9359, 1.95, 4.2919)
+
+[node name="PinoV28" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(0.8523, 0, 0.0869, 0, 0.8567, 0, -0.0869, 0, 0.8523, 70.5168, 1.95, 41.7658)
+
+[node name="ArbolV29" parent="DecoradoRojo" instance=ExtResource("Arbol")]
+transform = Transform3D(-0.9306, 0, -0.1972, 0, 0.9513, 0, 0.1972, 0, -0.9306, 59.4532, 1.95, -10.0151)
+
+[node name="ArbolV30" parent="DecoradoRojo" instance=ExtResource("Arbol")]
+transform = Transform3D(-0.0972, 0, -0.8061, 0, 0.812, 0, 0.8061, 0, -0.0972, 90.0743, 1.95, -47.2868)
+
+[node name="ArbolV31" parent="DecoradoRojo" instance=ExtResource("Arbol")]
+transform = Transform3D(-0.7283, 0, 0.8708, 0, 1.1353, 0, -0.8708, 0, -0.7283, 73.4319, 1.95, 36.8652)
+
+[node name="PinoV32" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(0.5396, 0, 0.5924, 0, 0.8013, 0, -0.5924, 0, 0.5396, 34.9396, 1.95, 44.1259)
+
+[node name="PinoV33" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-1.1651, 0, 0.3355, 0, 1.2125, 0, -0.3355, 0, -1.1651, 101.0806, 1.95, -5.9469)
+
+[node name="PinoV34" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(0.3594, 0, 0.9261, 0, 0.9934, 0, -0.9261, 0, 0.3594, 62.0527, 1.95, 29.3766)
+
+[node name="RocaAltaV35" parent="DecoradoRojo" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-0.9197, 0, -0.6216, 0, 1.1101, 0, 0.6216, 0, -0.9197, 61.3234, 1.95, -26.7491)
+
+[node name="RocaAltaV36" parent="DecoradoRojo" instance=ExtResource("RocaAlta")]
+transform = Transform3D(0.7412, 0, -0.9163, 0, 1.1785, 0, 0.9163, 0, 0.7412, 53.1601, 1.95, 62.5136)
+
+[node name="RocaAltaV37" parent="DecoradoRojo" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-0.9196, 0, 0.7447, 0, 1.1834, 0, -0.7447, 0, -0.9196, 84.9918, 1.95, 24.9084)
+
+[node name="PinoV38" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(0.8107, 0, -0.6012, 0, 1.0093, 0, 0.6012, 0, 0.8107, 52.0745, 1.95, 26.1721)
+
+[node name="PinoV39" parent="DecoradoRojo" instance=ExtResource("Pino")]
+transform = Transform3D(-0.2643, 0, 0.7566, 0, 0.8015, 0, -0.7566, 0, -0.2643, 74.9754, 1.95, 10.3246)
+
+[node name="RocaAltaV40" parent="DecoradoRojo" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-0.9507, 0, -0.5369, 0, 1.0918, 0, 0.5369, 0, -0.9507, 92.5929, 1.95, 24.1071)
+
+[node name="RocaAltaV41" parent="DecoradoRojo" instance=ExtResource("RocaAlta")]
+transform = Transform3D(0.7303, 0, -0.4621, 0, 0.8642, 0, 0.4621, 0, 0.7303, 85.4297, 1.95, 10.3482)
+
+[node name="RocaAltaV42" parent="DecoradoRojo" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-0.4073, 0, -1.1287, 0, 1.1999, 0, 1.1287, 0, -0.4073, 73.4692, 1.95, -58.6417)
+
+[node name="ArbolV43" parent="DecoradoRojo" instance=ExtResource("Arbol")]
+transform = Transform3D(-0.9639, 0, -0.2325, 0, 0.9915, 0, 0.2325, 0, -0.9639, 38.4688, 1.95, -59.4358)
+
+[node name="Antorcha0" parent="DecoradoRojo" instance=ExtResource("Antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 2, 32.9)
+
+[node name="Antorcha1" parent="DecoradoRojo" instance=ExtResource("Antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 2, 35.2)
+
+[node name="Antorcha2" parent="DecoradoRojo" instance=ExtResource("Antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 2, 38)
+
+[node name="Antorcha3" parent="DecoradoRojo" instance=ExtResource("Antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 2, 40.2)
+
+[node name="Fondo" type="Node3D" parent="."]
+
+[node name="RocaF0" parent="Fondo" instance=ExtResource("RocaGrande")]
+transform = Transform3D(-0.6675, 0, -0.7447, 0, 1, 0, 0.7447, 0, -0.6675, 9.9783, -8, -43.2474)
+
+[node name="RocaF1" parent="Fondo" instance=ExtResource("Roca")]
+transform = Transform3D(0.9573, 0, 0.2892, 0, 1, 0, -0.2892, 0, 0.9573, -5.3423, -8, -18.0763)
+
+[node name="RocaF2" parent="Fondo" instance=ExtResource("Roca")]
+transform = Transform3D(0.9496, 0, -0.3135, 0, 1, 0, 0.3135, 0, 0.9496, -8.9846, -8, -36.8969)
+
+[node name="RocaF3" parent="Fondo" instance=ExtResource("RocaGrande")]
+transform = Transform3D(0.9197, 0, 0.3925, 0, 1, 0, -0.3925, 0, 0.9197, 13.3759, -8, -42.353)
+
+[node name="RocaF4" parent="Fondo" instance=ExtResource("Roca")]
+transform = Transform3D(-0.9597, 0, -0.2812, 0, 1, 0, 0.2812, 0, -0.9597, -14.606, -8, -42.8096)
+
+[node name="RocaF5" parent="Fondo" instance=ExtResource("Roca")]
+transform = Transform3D(-0.5643, 0, -0.8256, 0, 1, 0, 0.8256, 0, -0.5643, 7.7548, -8, -16.2387)
+
+[node name="RocaF6" parent="Fondo" instance=ExtResource("RocaPlana")]
+transform = Transform3D(-0.1963, 0, 0.9806, 0, 1, 0, -0.9806, 0, -0.1963, -0.3334, -8, 20.3345)
+
+[node name="RocaF7" parent="Fondo" instance=ExtResource("RocaGrande")]
+transform = Transform3D(0.2447, 0, 0.9696, 0, 1, 0, -0.9696, 0, 0.2447, 4.2031, -8, 23.3293)
+
+[node name="RocaF8" parent="Fondo" instance=ExtResource("Roca")]
+transform = Transform3D(0.1354, 0, -0.9908, 0, 1, 0, 0.9908, 0, 0.1354, 1.6536, -8, -41.2039)
+
+[node name="RocaF9" parent="Fondo" instance=ExtResource("RocaPlana")]
+transform = Transform3D(0.872, 0, 0.4895, 0, 1, 0, -0.4895, 0, 0.872, -1.4932, -8, -16.3269)
+
+[node name="RocaF10" parent="Fondo" instance=ExtResource("RocaGrande")]
+transform = Transform3D(0.522, 0, -0.853, 0, 1, 0, 0.853, 0, 0.522, -14.8497, -8, -5.8189)
+
+[node name="RocaF11" parent="Fondo" instance=ExtResource("RocaPlana")]
+transform = Transform3D(0.9486, 0, 0.3164, 0, 1, 0, -0.3164, 0, 0.9486, 14.8256, -8, -5.1403)
+
+[node name="RocaF12" parent="Fondo" instance=ExtResource("Roca")]
+transform = Transform3D(0.9017, 0, -0.4323, 0, 1, 0, 0.4323, 0, 0.9017, 14.2278, -8, -39.2773)
+
+[node name="RocaF13" parent="Fondo" instance=ExtResource("RocaGrande")]
+transform = Transform3D(-0.1672, 0, 0.9859, 0, 1, 0, -0.9859, 0, -0.1672, -0.2737, -8, -41.6735)
+
+[node name="CristalF0" parent="Fondo" instance=ExtResource("CristalMorado")]
+transform = Transform3D(0.2708, 0, -0.9626, 0, 1, 0, 0.9626, 0, 0.2708, 8.8812, -8, 19.2729)
+
+[node name="CristalF1" parent="Fondo" instance=ExtResource("CristalMorado")]
+transform = Transform3D(-0.5667, 0, 0.8239, 0, 1, 0, -0.8239, 0, -0.5667, 9.1351, -8, 20.9225)
+
+[node name="CristalF2" parent="Fondo" instance=ExtResource("CristalAzul")]
+transform = Transform3D(-0.7189, 0, 0.6951, 0, 1, 0, -0.6951, 0, -0.7189, 2.7788, -8, -21.5197)
+
+[node name="CristalF3" parent="Fondo" instance=ExtResource("CristalAzul")]
+transform = Transform3D(0.9721, 0, 0.2345, 0, 1, 0, -0.2345, 0, 0.9721, -13.8869, -8, -22.5952)
+
+[node name="CristalF4" parent="Fondo" instance=ExtResource("CristalMorado")]
+transform = Transform3D(-0.9491, 0, 0.315, 0, 1, 0, -0.315, 0, -0.9491, 4.8374, -8, 7.0009)
+
+[node name="CristalF5" parent="Fondo" instance=ExtResource("CristalMorado")]
+transform = Transform3D(0.5994, 0, 0.8004, 0, 1, 0, -0.8004, 0, 0.5994, -5.3022, -8, 19.1995)
+
+[node name="Horizonte" type="Node3D" parent="."]
+
+[node name="Montana1" parent="Horizonte" instance=ExtResource("MontanaA")]
+transform = Transform3D(1.6552, 0, 0.3876, 0, 1.7000, 0, -0.3876, 0, 1.6552, 184.08, -1, 18.47)
+
+[node name="Montana2" parent="Horizonte" instance=ExtResource("MontanaB")]
+transform = Transform3D(0.8407, 0, 1.7970, 0, 1.9839, 0, -1.7970, 0, 0.8407, 168.27, -1, 90.34)
+
+[node name="Montana3" parent="Horizonte" instance=ExtResource("MontanaC")]
+transform = Transform3D(-0.6808, 0, 1.3550, 0, 1.5164, 0, -1.3550, 0, -0.6808, 110.25, -1, 134.85)
+
+[node name="Montana4" parent="Horizonte" instance=ExtResource("MontanaA")]
+transform = Transform3D(-1.5036, 0, 0.3079, 0, 1.5348, 0, -0.3079, 0, -1.5036, 57.30, -1, 190.13)
+
+[node name="Montana5" parent="Horizonte" instance=ExtResource("MontanaB")]
+transform = Transform3D(-1.5207, 0, -1.2841, 0, 1.9904, 0, 1.2841, 0, -1.5207, -17.10, -1, 170.41)
+
+[node name="Montana6" parent="Horizonte" instance=ExtResource("MontanaC")]
+transform = Transform3D(0.0564, 0, -1.6765, 0, 1.6775, 0, 1.6765, 0, 0.0564, -92.83, -1, 172.91)
+
+[node name="Montana7" parent="Horizonte" instance=ExtResource("MontanaA")]
+transform = Transform3D(1.1475, 0, -0.8436, 0, 1.4242, 0, 0.8436, 0, 1.1475, -138.10, -1, 112.92)
+
+[node name="Montana8" parent="Horizonte" instance=ExtResource("MontanaB")]
+transform = Transform3D(1.8324, 0, 0.5057, 0, 1.9009, 0, -0.5057, 0, 1.8324, -177.81, -1, 53.58)
+
+[node name="Montana9" parent="Horizonte" instance=ExtResource("MontanaC")]
+transform = Transform3D(0.7160, 0, 1.7014, 0, 1.8459, 0, -1.7014, 0, 0.7160, -189.39, -1, -19.00)
+
+[node name="Montana10" parent="Horizonte" instance=ExtResource("MontanaA")]
+transform = Transform3D(-0.6795, 0, 1.2295, 0, 1.4048, 0, -1.2295, 0, -0.6795, -153.87, -1, -82.61)
+
+[node name="Montana11" parent="Horizonte" instance=ExtResource("MontanaB")]
+transform = Transform3D(-1.7219, 0, 0.2827, 0, 1.7450, 0, -0.2827, 0, -1.7219, -125.58, -1, -153.59)
+
+[node name="Montana12" parent="Horizonte" instance=ExtResource("MontanaC")]
+transform = Transform3D(-1.4513, 0, -1.3265, 0, 1.9661, 0, 1.3265, 0, -1.4513, -49.38, -1, -163.87)
+
+[node name="Montana13" parent="Horizonte" instance=ExtResource("MontanaA")]
+transform = Transform3D(0.1080, 0, -1.4790, 0, 1.4830, 0, 1.4790, 0, 0.1080, 19.63, -1, -195.68)
+
+[node name="Montana14" parent="Horizonte" instance=ExtResource("MontanaB")]
+transform = Transform3D(1.3040, 0, -0.8819, 0, 1.5742, 0, 0.8819, 0, 1.3040, 84.09, -1, -156.63)
+
+[node name="Montana15" parent="Horizonte" instance=ExtResource("MontanaC")]
+transform = Transform3D(1.9040, 0, 0.6068, 0, 1.9984, 0, -0.6068, 0, 1.9040, 144.31, -1, -117.99)
+
+[node name="Montana16" parent="Horizonte" instance=ExtResource("MontanaA")]
+transform = Transform3D(0.5738, 0, 1.5287, 0, 1.6329, 0, -1.5287, 0, 0.5738, 181.61, -1, -54.73)

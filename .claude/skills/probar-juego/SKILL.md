@@ -5,7 +5,7 @@ description: Comprueba que MundoDemo sigue funcionando, con un servidor y bots r
 
 # Probar el juego
 
-1. Ejecuta `./scripts/probar.sh` (minuto y medio como mucho). Primero, sin conexión y a toda velocidad, un combate en la arena con cada clase, un tramposo, uno que se va a mitad y un bot en la zona de práctica. Después prueba online con dos bots y offline con uno, en paralelo. Además, un corredor en cada modo tiene que terminar la carrera, tres clientes compiten con bots (uno se desconecta a mitad y los otros dos deben recibir la misma clasificación) y un viajero corre en el mapa aparte.
+1. Ejecuta `./scripts/probar.sh` (minuto y medio como mucho). Primero, sin conexión y a toda velocidad, un combate en la arena con cada clase, un tramposo, uno que se va a mitad un bot en la zona de práctica, una guerra de banderas a una captura y las reglas de las banderas una a una (`FlagTrial`). Después prueba online con dos bots y offline con uno, en paralelo. Además, un corredor en cada modo tiene que terminar la carrera, tres clientes compiten con bots (uno se desconecta a mitad y los otros dos deben recibir la misma clasificación) un viajero corre en el mapa aparte y dos clientes juegan a las banderas, uno de los cuales se va y recupera su sitio.
 2. Si tocaste red o física, repite con latencia. Pueden ir a la vez en puertos distintos si el proyecto ya está importado: `LAG=150 PUERTO=7801 ./scripts/probar.sh`.
    Correcciones sueltas de un solo tick en varios bots suelen ser el equipo saturado (se pierden inputs): repite sin nada más en marcha antes de buscar un fallo.
 3. Si tocaste habilidades, empujones o `FightBrain`, ejecuta también `./scripts/torneo.sh` (menos de un minuto): ninguna clase debe salirse del 40-60 %.
@@ -23,6 +23,9 @@ description: Comprueba que MundoDemo sigue funcionando, con un servidor y bots r
 | "usa la habilidad sin esperar la recarga" | `PlayerMotor._fight_step` y `ability_wait` |
 | Un combate con 0 habilidades, o "practica" con 0 golpes | `FightBrain._attacks` y `_counter`, `Combat`, o `PracticeZone` y `Practice` |
 | "no volvió a entrar" | `GameServer._leave_world` y `_store_position` |
+| "banderas: no terminó" | `FlagMode`, `FlagBrain` o las `Rutas` de `Banderas.tscn` |
+| Una regla `MAL` | `FlagTrial` dice cuál; la regla está en `FlagMode`. Si es un tiempo de ruta, el terreno o `Rutas` |
+| "no recuperó su sitio" | `Match.keep_seat`, `FlagMode` y `MatchMaker._seat_of` |
 | "no llegó a jugar" | `servidor.log`: puerto ocupado, versión distinta o nombre repetido |
 
 No cubre lo que se ve u oye: con `--headless` no se crean los animales del cliente. Para comprobar una pieza visual sin ventana, escribe un script temporal `extends SceneTree` que la instancie y ejecútalo con `godot --headless --path . -s`. Bórralo después.

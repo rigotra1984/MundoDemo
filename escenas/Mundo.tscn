@@ -1880,6 +1880,26 @@ tips = PackedStringArray("Un empujón cargado lanza mucho más lejos, pero se ve
 transform = Transform3D(0.25, 0, -0.9682, 0, 1, 0, 0.9682, 0, 0.25, 0, 2.2, 15.5)
 color = Color(0.36, 0.66, 1, 1)
 
+[node name="PortalBanderas" parent="Portales" instance=ExtResource("portal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 2.75, 60)
+id = "banderas"
+mode = "banderas"
+title = "Guerra de Banderas"
+color = Color(1, 0.36, 0.28, 1)
+second_color = Color(0.3, 0.58, 1, 1)
+map = "res://escenas/mapas/Banderas.tscn"
+image = "res://assets/cargas/banderas.webp"
+goal = "Lleva la bandera rival a tu base. Gana el equipo que capture 3."
+tips = PackedStringArray("Bajo el agua casi nadie mira, y nadie puede empujarte.", "Solo puntúas si tu bandera está en casa.", "Con la bandera corres menos y no puedes usar tu habilidad: que te acompañen.", "Un toque no basta: carga el empujón para que suelte la bandera.", "Toca tu bandera en el suelo y volverá a casa en el acto.", "El puente es el camino más corto, y el que más se vigila.", "En la rueda de acciones puedes avisar a tu equipo: Ataco, Defiendo o ¡Ayuda!", "Quien cae al río de un golpe vuelve a su base; quien salta, no.")
+
+[node name="Poste5" parent="Portales" instance=ExtResource("poste")]
+transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, -15.5, 2.4, 21.5)
+color = Color(1, 0.36, 0.28, 1)
+
+[node name="Poste6" parent="Portales" instance=ExtResource("poste")]
+transform = Transform3D(-0.97, 0, -0.243, 0, 1, 0, 0.243, 0, -0.97, -2.6, 2.9, 43)
+color = Color(0.3, 0.58, 1, 1)
+
 [node name="Horizonte" type="Node3D" parent="." unique_id=827096961]
 
 [node name="MontanaA1" parent="Horizonte" unique_id=2062307827 instance=ExtResource("32_lm2gg")]

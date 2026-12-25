@@ -23,6 +23,11 @@ func mark(team: int) -> void:
 	_visual.mark(team)
 
 
+## La bandera que lleva, o 0.
+func carry(team: int) -> void:
+	_visual.carry(team)
+
+
 ## Con sus armas en la mano, o sin ellas.
 func arm(armed: bool) -> void:
 	_visual.arm(armed)

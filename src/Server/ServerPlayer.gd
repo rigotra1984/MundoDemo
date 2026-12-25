@@ -34,5 +34,6 @@ func place(spot: Transform3D, hold := 0, bout := 0) -> void:
 	s.hold = hold
 	s.bout = bout
 	s.pushes = motor.pushes
+	s.loads = motor.loads
 	motor.restore(s)
 	motor.yaw = spot.basis.get_euler().y

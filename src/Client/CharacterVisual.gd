@@ -52,6 +52,8 @@ var _label: Label3D
 var _name := ""
 var _team := 0
 var _ring: MeshInstance3D # el aro del equipo
+var _flag: Node3D         # la bandera que lleva a la espalda
+var _flag_team := 0
 var _armed := false
 var _weapons: Array = [] # nombres de malla
 var _shield: Node3D      # el arco de luz del escudo
@@ -148,6 +150,23 @@ func mark(team: int) -> void:
 	_ring.position.y = 0.05
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ring)
+
+
+## La bandera de ese equipo, a la espalda; 0 se la quita. Va con el cuerpo: al nadar se tumba con el.
+func carry(team: int) -> void:
+	if team == _flag_team:
+		return
+	_flag_team = team
+	if _flag:
+		_flag.queue_free()
+		_flag = null
+	if team == 0 or not Platform.draws:
+		return
+	_flag = load(FlagView.MODELS[team]).instantiate()
+	_flag.collision_layer = 0
+	# A la espalda y a un lado, con la tela hacia atras: asi no tapa a quien la lleva.
+	_flag.transform = Transform3D(Basis(Vector3.RIGHT, 0.25) * Basis(Vector3.UP, 2.2) * Basis.from_scale(Vector3(0.36, 0.6, 0.5)), Vector3(0.2, 0.1, 0.32))
+	_tilt.add_child(_flag)
 
 
 func _set_model(scene: String) -> void:
@@ -392,6 +411,8 @@ func _ground_sound() -> String:
 	if Cave.depth_at(p) > 0:
 		return "paso_piedra"
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.DOWN * 0.6, 1))
+	if not hit.is_empty() and hit.collider is Block:
+		return "paso_piedra" if hit.collider.kind == Block.Kind.STONE else "paso_hierba"
 	if not Terrain.contains(p):
 		return "paso_piedra" if not hit.is_empty() and hit.collider.name.begins_with("Roca") else "paso_madera"
 	if hit.is_empty() or hit.collider is Terrain:

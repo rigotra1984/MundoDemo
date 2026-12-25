@@ -8,6 +8,7 @@ const WAYS := {
 	"valle": [Vector2(-24, 9)],
 	"arena": [Vector2(-20, 18), Vector2(-6, 13), Vector2(1.5, 8), Vector2(19, 8), Vector2(24, 6), Vector2(38, 2), Vector2(45.5, 0.5), Vector2(46, -5)],
 	"practica": [Vector2(-35, 18), Vector2(-41.7, 17.5)],
+	"banderas": [Vector2(-20, 18), Vector2(-8, 30), Vector2(1, 44), Vector2(5, 53), Vector2(5, 61)],
 	"circuito": [Vector2(-33, 8), Vector2(-37, -8), Vector2(-31, -27), Vector2(-22.5, -45), Vector2(-21, -53), Vector2(-21, -57.5)],
 }
 
@@ -16,8 +17,11 @@ static var came_back := false
 
 var runner := RaceBrain.new()
 var fighter := FightBrain.new()
+var captain := FlagBrain.new()
 ## Devuelve los rivales que se ven. Lo pone GameClient.
 var show_rivals: Callable
+## Todos los que se ven en banderas, tambien los del mismo equipo.
+var show_players: Callable
 var door := "valle"
 var kind := NetApi.Join.SOLO
 var trips := false
@@ -28,6 +32,7 @@ var leaves := false
 
 var _view: RaceView
 var _arena: ArenaView
+var _flags: FlagView
 var _cheats := false
 var _was := RaceTrack.State.FREE
 var _leg := 0
@@ -38,10 +43,16 @@ var _away := 0
 ## mode es lo que va tras --race=: nada (contrarreloj), viajera, tronco, bots, gente, grande, grande-gente,
 ## viajes (entra y sale del mapa aparte sin parar), arena, arena-gente, arena-equipos, arena-oleadas,
 ## arena-tramposo (pide empujar y la habilidad en todos los ticks), arena-vuelve (se va en plena pelea y entra otra
-## vez) o practica (se pega con el bot quieto de la aldea).
-func _init(view: RaceView, arena: ArenaView, mode: String) -> void:
+## vez), banderas, banderas-gente, banderas-vuelve (se va a mitad y recupera su sitio) o practica (se pega con el bot quieto de la aldea).
+func _init(view: RaceView, arena: ArenaView, flags: FlagView, mode: String) -> void:
 	_view = view
 	_arena = arena
+	_flags = flags
+	if mode.begins_with("banderas"):
+		door = "banderas"
+		kind = NetApi.Join.BOTS
+		teams = true
+		leaves = mode.ends_with("vuelve")
 	if mode.begins_with("arena"):
 		door = "arena"
 		kind = NetApi.Join.SOLO if mode.ends_with("oleadas") else NetApi.Join.BOTS
@@ -56,7 +67,7 @@ func _init(view: RaceView, arena: ArenaView, mode: String) -> void:
 	if mode.begins_with("grande"):
 		door = "circuito"
 		kind = NetApi.Join.BOTS
-	if mode.ends_with("gente"):
+	if mode.ends_with("gente") or mode == "banderas-vuelve":
 		kind = NetApi.Join.SEEK
 	match mode:
 		"bots": kind = NetApi.Join.BOTS
@@ -70,7 +81,26 @@ func fight(me: int) -> void:
 	fighter.start(_arena.arena, RaceBrain.Level.MEDIUM, me, Arena.TEAM_NAMES[row[2]] if row[2] > 0 else str(me))
 
 
+## Empieza una partida de banderas, o vuelve a ella.
+func enlist(me: int) -> void:
+	captain.enlist(_flags.field, RaceBrain.Level.MEDIUM, me, _flags.team_of(me))
+
+
+func _raid(m: PlayerMotor) -> PlayerInput:
+	captain.rivals.clear()
+	captain.mates.clear()
+	for r: FightBrain.Rival in show_players.call():
+		(captain.mates if r.side == captain.side else captain.rivals).append(r)
+	for team: int in [1, 2]:
+		captain.flags[team].state = _flags.flags[team].state
+		captain.flags[team].at = _flags.flags[team].at
+		captain.flags[team].carrier = _flags.flags[team].carrier
+	return captain.think(m)
+
+
 func think(m: PlayerMotor) -> PlayerInput:
+	if _flags.playing() and _flags.field:
+		return _raid(m)
 	if came_back:
 		return super(m)
 	if _arena.state != Arena.State.FREE:

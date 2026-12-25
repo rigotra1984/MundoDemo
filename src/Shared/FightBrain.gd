@@ -125,6 +125,11 @@ func think(m: PlayerMotor) -> PlayerInput:
 	return input
 
 
+## El sitio seguro mas cercano: lejos de donde se cae uno. Hacia fuera es donde conviene empujar.
+func _center(_near: Vector3) -> Vector3:
+	return _arena.global_position
+
+
 ## Que haya suelo aqui y alrededor, ahora y dentro de un rato.
 func _safe(m: PlayerMotor, p: Vector3) -> bool:
 	var later: int = m.bout_ticks() + _skill.ahead
@@ -192,14 +197,14 @@ func _counter(input: PlayerInput, m: PlayerMotor, r: Rival) -> bool:
 		return true
 	if _can_use(m, Abilities.Type.BLINK):
 		var past := _flat(r.position - here).normalized() * Abilities.BLINK_FAR
-		_head(input, here, here + past if _safe(m, here + past) else _arena.global_position)
+		_head(input, here, here + past if _safe(m, here + past) else _center(here))
 		input.buttons |= PlayerInput.ABILITY
 		return true
 	if m.dodge_wait > 0 or m.slow > 0:
 		return false
 	# De lado, por donde haya suelo.
 	var across := Vector3.UP.cross(_flat(here - r.position).normalized())
-	if across.dot(_arena.global_position - here) < 0:
+	if across.dot(_center(here) - here) < 0:
 		across = -across
 	if not _safe(m, here + across * 4):
 		return false
@@ -217,7 +222,7 @@ func _attacks(input: PlayerInput, m: PlayerMotor, foe: Rival) -> bool:
 	if m.ability_wait > 0 or m.ability > 0 or m.slow > 0 or _ticks < _patient:
 		return false
 	var here := m.global_position
-	var center := _arena.global_position
+	var center := _center(here)
 	var way := _flat(foe.position - here)
 	var far := way.length()
 	var clear := foe.anim != PlayerMotor.Anim.DODGE and not _blocks(foe, here)
@@ -285,7 +290,7 @@ func _pick(here: Vector3, center: Vector3) -> Rival:
 
 func _hunt(input: PlayerInput, m: PlayerMotor, foe: Rival) -> void:
 	var here := m.global_position
-	var out := _flat(foe.position - _arena.global_position)
+	var out := _flat(foe.position - _center(foe.position))
 	var way := _flat(foe.position - here)
 	var far := way.length()
 	_hunting += 1

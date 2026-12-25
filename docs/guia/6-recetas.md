@@ -131,9 +131,20 @@ Pruébalo offline contra bots difíciles. Si uno se queda siempre en el mismo si
 
 1. Arrastra `escenas/props/Portal.tscn` al nodo `Portales` de `Mundo.tscn`. El frente, -Z, tiene que dar a un sitio llano: por ahí se vuelve.
 2. Rellena en el inspector `id` (no lo cambies después: con él se guarda como descubierto), `title`, `color`, `map` y el grupo *Pantalla de carga*.
-3. `mode` es el tipo de partida. `carrera` y `arena` ya existen; uno nuevo es una clase que extiende `Match`, apuntada en `MatchMaker.MODES`.
+3. `mode` es el tipo de partida. `carrera`, `arena` y `banderas` ya existen; uno nuevo es una clase que extiende `Match`, apuntada en `MatchMaker.MODES`.
 4. Pon algún `Poste.tscn` en los cruces, del mismo color.
 5. Sube `Protocol.VERSION` y reinicia el servidor.
+
+## Cambiar la guerra de banderas
+
+- **Capturas y minutos:** `TO_WIN` y `MINUTES`, en `FlagField.gd`. Para probar sin tocar nada, `--capturas=1 --minutos=2`.
+- **Distancias y esperas** (coger, volver sola, reaparecer, protección, cuánta fuerza hace soltarla): arriba en `FlagMode.gd`.
+- **Cuánto frena llevarla:** `LOADED_SPEED`, en `PlayerMotor.gd`. Sube `Protocol.VERSION`.
+- **Los bots:** quién ataca, defiende o escolta lo reparte `FlagMode._assign`; qué hace cada papel está en `FlagBrain._goal`.
+- **Otro aviso de equipo:** una entrada en `Call` y otra en `CALL_NAMES`, al final de las dos. Sube `Protocol.VERSION`.
+- **El terreno:** mira [el campo de banderas](4-mundo-y-animales.md#el-campo-de-banderas).
+
+Después ejecuta `godot --headless --path . -- --pruebas-banderas --data=<carpeta temporal>`: ninguna línea debe decir `MAL`.
 
 ## Hacer una pantalla de carga
 

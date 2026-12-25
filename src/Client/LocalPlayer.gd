@@ -53,6 +53,7 @@ func spawn(c: CharacterData, at: Vector3, yaw: float, tick: int) -> void:
 	add_child(visual)
 	visual.apply(c, true)
 	motor.restore(MotorState.at(at + Vector3.UP * 0.05, tick))
+	_seq = tick
 	motor.yaw = yaw
 	motor.kind = c.kind
 	_yaw = yaw
@@ -96,6 +97,7 @@ func _physics_process(_delta: float) -> void:
 	var input := brain.think(motor) if brain else _read_controls()
 	_seq += 1
 	input.seq = _seq
+	input.round_as_sent()
 	if _celebrating and motor.grounded and motor.velocity.length() < 0.5:
 		_celebrating = false
 		_emote = 1 + Emotes.index_of(PlayerMotor.Anim.CHEER)
@@ -136,7 +138,8 @@ func _reconcile() -> void:
 			and mine.velocity.distance_to(s.me.velocity) < 0.2
 	var moved := mine.trips != s.me.trips # el servidor lo ha llevado a otro sitio: la prediccion no habia fallado
 	var pushed := mine.pushes != s.me.pushes and not moved
-	if hit and not moved and not pushed and mine.bout == s.me.bout and mine.clock == s.me.clock and mine.hold == s.me.hold:
+	var loaded := mine.loads != s.me.loads # le han dado o quitado la bandera, y con ella cambia su velocidad
+	if hit and not moved and not pushed and not loaded and mine.bout == s.me.bout and mine.clock == s.me.clock and mine.hold == s.me.hold:
 		return
 
 	# El servidor manda: volver a su estado y rehacer lo que aun no ha visto.
@@ -144,7 +147,7 @@ func _reconcile() -> void:
 	if pushed:
 		shoves += 1
 		shoved.emit()
-	elif not hit and not moved:
+	elif not hit and not moved and not loaded:
 		corrections += 1
 		if brain: # en las pruebas, para saber donde
 			print("[correccion] en %.2v, segun el servidor %.2v, velocidad %.2v y %.2v, reloj %d" % [mine.position, s.me.position, mine.velocity, s.me.velocity, s.me.clock])

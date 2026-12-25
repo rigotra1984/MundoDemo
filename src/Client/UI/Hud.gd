@@ -18,8 +18,8 @@ signal match_cancelled
 const Anim := PlayerMotor.Anim
 
 const HELP_MSEC := 10000 # la ayuda se ve al entrar y, despues, solo con el menu abierto
-const HELP_PAD := "Stick izquierdo moverse   Stick derecho cámara   Cruz saltar o subir   Círculo bucear   Triángulo entrar a tu partida   En la arena: Cuadrado empujar (mantener carga), Triángulo esquivar, R1 + Cuadrado habilidad   L1 acciones   L2 R2 zoom   R3 centrar cámara   Options menú"
-const HELP_KEYS := "W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   G entrar a tu partida   En la arena: F empujar (mantener carga), R esquivar, G habilidad   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   Tab acciones   Esc menú"
+const HELP_PAD := "Stick izquierdo moverse   Stick derecho cámara   Cruz saltar o subir   Círculo bucear   Triángulo entrar a tu partida   En la arena: Cuadrado empujar (mantener carga), Triángulo esquivar, R1 + Cuadrado habilidad   Con la bandera: Círculo soltarla   L1 acciones   L2 R2 zoom   R3 centrar cámara   Options menú"
+const HELP_KEYS := "W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   G entrar a tu partida   En la arena: F empujar (mantener carga), R esquivar, G habilidad   Con la bandera: X soltarla   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   Tab acciones   Esc menú"
 
 var _me: CharacterData
 var _state := Ui.label("", 15, Ui.MUTED)
@@ -29,6 +29,7 @@ var _underwater := ColorRect.new()
 var _menu: Control
 var _resume: Button
 var _wheel: ActionWheel
+var _compass := FlagCompass.new()
 var _race := VBoxContainer.new()
 var _timer := Ui.label("", 34, Ui.GOLD, true)
 var _point := Ui.label("", 16, Ui.TEXT)
@@ -58,6 +59,7 @@ var _invite_title := ""
 var _invite_until := 0
 var _notice := Ui.label("", 22, Ui.TEXT, true)
 var _notice_until := 0
+var _messages := VBoxContainer.new()
 var _portals := Ui.label("", 15, Ui.TEXT)
 var _help_until := Time.get_ticks_msec() + HELP_MSEC
 
@@ -97,10 +99,9 @@ func _ready() -> void:
 	_help.offset_top = -52
 	_help.offset_bottom = -10
 
-	var names: Array[String] = []
-	for e in Emotes.ALL:
-		names.append(e[0])
-	_wheel = ActionWheel.new(names)
+	_wheel = ActionWheel.new(_actions(false))
+	add_child(_compass)
+	_compass.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_wheel.toggled.connect(wheel_toggled.emit)
 	_wheel.chosen.connect(emote.emit)
 	add_child(_wheel)
@@ -138,11 +139,10 @@ func _build_race() -> void:
 	_countdown.set_anchors_and_offsets_preset(PRESET_CENTER)
 	_countdown.grow_horizontal = GROW_DIRECTION_BOTH
 	_countdown.grow_vertical = GROW_DIRECTION_BOTH
-	var messages := VBoxContainer.new()
-	messages.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(messages)
-	messages.set_anchors_and_offsets_preset(PRESET_CENTER_TOP, PRESET_MODE_MINSIZE, 150)
-	messages.grow_horizontal = GROW_DIRECTION_BOTH
+	_messages.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_messages)
+	_messages.set_anchors_and_offsets_preset(PRESET_CENTER_TOP, PRESET_MODE_MINSIZE, 150)
+	_messages.grow_horizontal = GROW_DIRECTION_BOTH
 	for l: Label in [_timer, _point, _place, _hint, _countdown, _queue, _invite, _notice]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
@@ -150,7 +150,7 @@ func _build_race() -> void:
 		if l in [_timer, _point, _place, _hint]:
 			_race.add_child(l)
 		elif l != _countdown:
-			messages.add_child(l)
+			_messages.add_child(l)
 	_race.visible = false
 	_countdown.visible = false
 	_build_moves()
@@ -169,6 +169,16 @@ func _build_race() -> void:
 	box.add_child(_again)
 	box.add_child(Ui.button("Salir", race_quit.emit))
 	_result.visible = false
+
+
+## Lo que hay en la rueda y en los atajos. En banderas, primero los avisos al equipo.
+static func _actions(with_calls: bool) -> Array[String]:
+	var names: Array[String] = []
+	if with_calls:
+		names.assign(FlagField.CALL_NAMES)
+	for e in Emotes.ALL.slice(0, Emotes.ALL.size() - names.size()):
+		names.append(e[0])
+	return names
 
 
 func _build_moves() -> void:
@@ -237,6 +247,59 @@ func refresh_arena(view: ArenaView, me: int) -> void:
 			_hint.text = "Miras a %s · %s: cambiar" % [view.name_of(watched), "Cruz" if Gamepad.active else "Espacio"]
 
 
+## La Guerra de Banderas, tambien con los rotulos de la carrera. Llamar despues de refresh_race.
+func refresh_flags(view: FlagView, me: int, motor: PlayerMotor) -> void:
+	_wheel.set_names(_actions(view.on()))
+	_compass.refresh(view, me)
+	var counting := view.state == FlagField.State.COUNTDOWN
+	if not counting and not view.playing():
+		return
+	var team := view.team_of(me)
+	var other := FlagField.rival_of(team)
+	var back := ceili((motor.hold - motor.clock) / float(Protocol.TICK_RATE)) if motor.held() and motor.hold != MotorState.FOREVER else 0
+	_race.visible = true
+	_race_buttons[1].visible = true
+	_countdown.visible = back > 0
+	_countdown.text = str(back)
+	var left := view.seconds_left()
+	_timer.text = "%d:%02d" % [left / 60, left % 60]
+	_place.visible = true
+	_place.text = "Azul %d · %d Rojo" % [view.score[0], view.score[1]]
+	_point.text = "Tu bandera: %s\nLa rival: %s" % [view.status(team, me), view.status(other, me)]
+	if counting:
+		_hint.text = "Eres del equipo %s" % Arena.TEAM_NAMES[team]
+	elif back > 0:
+		_hint.text = "Vuelves a tu base"
+	elif motor.carrying:
+		_hint.text = "¡A tu base! · %s: soltarla" % ("Círculo" if Gamepad.active else "X") if view.flags[team].state == FlagField.FlagState.HOME else "Sin tu bandera en casa no puntúas: recuperadla"
+	elif view.state == FlagField.State.SUDDEN:
+		_hint.text = "Muerte súbita: gana la próxima captura"
+	else:
+		_hint.text = ""
+
+
+func show_flags_result(view: FlagView, me: int, ticks_left: int, fresh: bool) -> void:
+	_wheel.close(false)
+	var won := view.winner()
+	_result_lines[0].text = "Empate" if won == 0 else "¡Habéis ganado!" if won == view.team_of(me) else "Gana el equipo %s" % Arena.TEAM_NAMES[won]
+	_result_lines[1].text = "%d - %d" % [view.score[0], view.score[1]]
+	_result_lines[1].visible = true
+	_result_lines[2].text = "Mejor jugador: %s" % view.rows[0][1] if not view.rows.is_empty() else ""
+	_clear_table()
+	_table.columns = 4
+	for title: String in ["", "Capturas", "Devueltas", "Derribos"]:
+		_table.add_child(Ui.label(title, 14, Ui.MUTED))
+	for r: Array in view.rows:
+		for text: String in [Arena.TEAM_MARKS[r[2]] + r[1], str(r[3]), str(r[4]), str(r[5])]:
+			_table.add_child(Ui.label(text, 16, Ui.GOLD if r[0] == me else Ui.TEXT))
+	_wait = "La revancha se puede pedir durante %d s"
+	_wait_until = Time.get_ticks_msec() + ticks_left * 1000 / Protocol.TICK_RATE
+	if fresh:
+		_again.text = "Revancha"
+		_again.disabled = false
+	_result.visible = true
+
+
 ## Empujar, esquivar y la habilidad, con lo que les falta. En la arena y en la zona de practica.
 func refresh_moves(motor: PlayerMotor, active: bool) -> void:
 	_moves.visible = active
@@ -253,6 +316,7 @@ func refresh_moves(motor: PlayerMotor, active: bool) -> void:
 	_ability_text.text = "%s · %s" % [mine.name, "R1 + Cuadrado" if pad else "G"]
 	if motor.ability_wait > 0:
 		_ability_text.text += " · %d" % ceili(motor.ability_wait / float(Protocol.TICK_RATE))
+	_ability.get_parent().modulate = Color(1, 1, 1, 0.35 if motor.carrying else 1.0)
 	_ability.show_state(motor.ability_wait / float(mine.wait), motor.ability > 0)
 
 
@@ -331,6 +395,7 @@ func _refresh_messages() -> void:
 	_invite.visible = now < _invite_until
 	_invite.text = "¡%s está lista!  %s para entrar · %d s" % [_invite_title, "Triángulo" if Gamepad.active else "G", (_invite_until - now) / 1000 + 1]
 	_notice.visible = now < _notice_until
+	_messages.position.y = maxf(150, _race.position.y + _race.size.y + 6 if _race.visible else 0.0) # debajo del marcador, tenga las lineas que tenga
 	_leave_queue.visible = _queue.visible or _invite.visible
 	if _wait != "":
 		_result_lines[3].text = _wait % maxi(0, (_wait_until - now) / 1000)
@@ -360,6 +425,7 @@ func show_result(ticks: int, previous_best: int, alone: bool) -> void:
 ## La clasificacion, de primero a ultimo. Hasta que es final va cambiando.
 func show_table(rows: Array, me: int, ticks_left: int, final: bool) -> void:
 	_clear_table()
+	_table.columns = 3
 	for i in rows.size():
 		var color := Ui.GOLD if rows[i][0] == me else Ui.TEXT
 		var time: String = RaceTrack.format(rows[i][2]) if rows[i][2] > 0 else "no llegó" if final else "corriendo…"

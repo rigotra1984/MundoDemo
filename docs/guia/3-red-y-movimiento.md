@@ -98,6 +98,21 @@ Siguen la misma división que el empujón. La clase llega al motor al crearlo (`
 - **El Parpadeo** avanza de metro en metro con `move_and_collide`, después de colocar los obstáculos. Si se hiciera antes, chocaría con el suelo de la arena según el reloj de otro jugador.
 - **Las trampas van en la foto**, no en un mensaje aparte: quien llega tarde las tiene sin más, y solo viajan las de tu lado y las que tienes a menos de 6 m. Un cliente tramposo no puede enseñar las demás.
 
+### La bandera
+
+- **Llevarla te frena**, así que va en `MotorState.carrying` y los dos lados lo calculan. Dónde está cada bandera y quién la tiene es de `FlagMode`.
+- **Dártela o quitártela no se puede predecir**, como un golpe: `MotorState.loads` suma uno (`PlayerMotor.load_up`) y tu cliente lo acepta sin contarlo como corrección. Usa el mismo contador para cualquier otra cosa que se lleve encima.
+- **Soltarla queriendo sí se predice:** es el botón de bucear, en tierra. `simulate` apaga `carrying` y deja `let_go` a verdadero en ese tick para que el servidor la ponga en el suelo.
+- **Quien la lleva viaja en todas las fotos**, aunque esté a más de 90 m (`Match.always_seen`): si no, no se le podría perseguir.
+
+### El rumbo, redondeado
+
+El rumbo viaja con 32 bits y GDScript calcula con 64. `LocalPlayer` llama a `PlayerInput.round_as_sent()` antes de simular, para usar el mismo número que recibirá el servidor. Sin eso salía una corrección suelta de vez en cuando, al rozar una pared o al empezar a nadar.
+
+### Los números de los inputs
+
+Empiezan en el tick de `Entered`, en los dos lados, y no en cero. Si sales del mundo y vuelves enseguida, un input de la visita anterior puede llegar tarde: así siempre es más viejo que los nuevos y se descarta solo.
+
 **Compruébalo tú:** arranca un servidor, cambia después `RUN_SPEED` y conecta el juego sin reiniciar el servidor. Cada uno calcula una velocidad y las correcciones se disparan. Al reiniciar el servidor, vuelven a cero.
 
 ## La física por dentro
@@ -137,7 +152,7 @@ Todos están en `src/Shared/NetApi.gd`. Hay dos clases:
 
 | Clase | Para qué | Mensajes |
 |---|---|---|
-| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores, carrera (estado, punto, puesto, resultado, tabla, cartel; volver), partidas (puerta, espera, aviso, viaje, quién falta, portales, arena, empujón acertado; apuntarse, aceptar, mapa cargado, revancha, salir) |
+| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores, carrera (estado, punto, puesto, resultado, tabla, cartel; volver), partidas (puerta, espera, aviso, viaje, quién falta, portales, arena, empujón acertado; apuntarse, aceptar, mapa cargado, revancha, salir), banderas (estado, noticias y avisos al equipo) |
 | **Sin garantía** (`unreliable`) | Lo que se repite: si uno se pierde, ya viene otro | Inputs (60/s), fotos (20/s), animales (10/s), ping (1/s) |
 
 La entrada al mundo:
@@ -196,7 +211,7 @@ Los datos frecuentes viajan como bytes para ocupar poco. Por eso `pack`/`unpack`
 
 - El cliente no manda posiciones: no puede teletransportarse.
 - Cada tick da permiso para **un** movimiento, acumulable hasta 20 (`credits`). Mandar inputs más rápido no te hace correr más, y un tirón de red se puede recuperar.
-- En una partida, el cliente solo puede pedir: apuntarse (y solo si está en la puerta), aceptar, revancha, volver al punto y salir. Los puntos y el tiempo los decide `RaceMode` con los ticks del servidor; los golpes y las caídas, `ArenaMode`.
+- En una partida, el cliente solo puede pedir: apuntarse (y solo si está en la puerta), aceptar, revancha, volver al punto y salir. Los puntos y el tiempo los decide `RaceMode` con los ticks del servidor; los golpes y las caídas, `ArenaMode`; las banderas, `FlagMode`. Los avisos al equipo van con un tope de uno por segundo y solo llegan a los tuyos.
 - Las recargas del empujón y de la habilidad van dentro de `simulate`: pedirlo 60 veces por segundo da uno por segundo.
 - Todo lo que llega se valida: `PlayerInput.unpack`, `CharacterData.from_dict` y `validate_name`.
 
