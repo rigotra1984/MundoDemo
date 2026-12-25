@@ -11,7 +11,8 @@ flowchart TB
         GC["GameClient<br/>coordina"] --> LP["LocalPlayer"]
         GC --> RP["RemotePlayer"]
         GC --> AV["AnimalVisual"]
-        GC --> RV["RaceView"]
+        GC --> RV["RaceView y Ghost"]
+        GC --> JO["Journey<br/>viaje y pantalla de carga"]
         GC --> UI["UI: pantallas"]
         LP --> CV["CharacterVisual"]
         RP --> CV
@@ -19,12 +20,15 @@ flowchart TB
     subgraph Server["src/Server: lo que se decide"]
         GS["GameServer<br/>coordina"] --> FS["FaunaSim"]
         GS --> CS["CharacterStore"]
-        GS --> RM["RaceMode<br/>carrera"]
+        GS --> MM["MatchMaker<br/>puertas, esperas, bots, mapas"]
+        MM --> MA["Match<br/>una partida"]
+        MA --> RM["RaceMode<br/>carrera"]
     end
     subgraph Shared["src/Shared: las reglas comunes"]
         NA["NetApi<br/>mensajes"]
         PM["PlayerMotor<br/>física"]
-        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack: mapa"]
+        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack, Portal, Door: mapa"]
+        BO["BotBrain, RaceBrain<br/>lo que pulsa un bot"]
         DA["PlayerInput, Snapshot, Fauna, CharacterData<br/>datos que viajan"]
     end
     Main --> GC
@@ -86,6 +90,39 @@ flowchart LR
 
 Consecuencia práctica: **lo que programes para online funciona offline**, siempre que pase por `NetApi`. Y al revés: si te saltas `NetApi`, solo funcionará en uno de los dos.
 
+## Partidas
+
+Todo lo que se juega pasa por el mismo camino, sea una contrarreloj o una carrera de ocho:
+
+```mermaid
+stateDiagram-v2
+    state "WAITING: cargan el mapa" as W
+    state "COUNTDOWN: quietos en la parrilla" as C
+    state "PLAYING" as P
+    state "RESULT: tabla y revancha" as R
+    [*] --> W: cruzas una puerta y eliges
+    W --> C: todos listos, o pasan 40 s
+    C --> P: 3 s
+    P --> R: llegan todos, o 45 s tras el primero
+    R --> C: revancha
+    R --> [*]: nadie la pide
+```
+
+| Pieza | De qué se ocupa |
+|---|---|
+| `Door` | Lo que se puede abrir en el valle: la salida de un circuito o un `Portal`. Se lee del mapa |
+| `MatchMaker` | Quién está en cada puerta, quién espera, los avisos, los bots y las copias de los mapas. **No sabe de qué va cada modo** |
+| `Match` | Una partida cualquiera: jugadores, estado y plazos. No sabe nada de carreras |
+| `RaceMode` | Extiende `Match`: parrilla, puntos, puestos y tabla |
+| `ServerPlayer` | Alguien en el mundo, persona o bot. La conexión es aparte: `GameServer.Session` |
+
+Un modo nuevo extiende `Match`, rellena las funciones `_on_...` y se apunta en `MatchMaker.MODES`.
+
+- **El circuito del valle** admite una carrera a la vez; las contrarreloj no estorban. Quien llega tarde espera turno.
+- **Un mapa aparte** se carga al entrar y se quita al salir, en los dos lados. Cada partida tiene su copia a más de 1500 m del valle y a 600 m de las demás (`Protocol.MAPS_AT`), así que nadie ve ni oye a los de otra.
+- **Si se corta la conexión** en un mapa aparte, el personaje vuelve delante del portal: esa posición no se guarda.
+- **Los bots** son un `PlayerMotor` con un cerebro que decide teclas. No tienen conexión ni se guardan, y su identificador es negativo. El nivel cambia sus reflejos, sus fallos y los atajos, nunca su velocidad.
+
 ## El árbol real, jugando online
 
 ```mermaid
@@ -97,11 +134,13 @@ flowchart TD
     Cl --> Ui["CanvasLayer con la pantalla actual"]
     Cl --> Pa["Gamepad"]
     Cl --> Am["Ambience"]
+    Cl --> Jo["Journey: pantalla de carga"]
     Mu --> Te["Terreno, Lago, Aldea, Bosque, Cueva..."]
     Mu --> Lo["LocalPlayer: PlayerMotor + CharacterVisual"]
     Mu --> Re["Un RemotePlayer por jugador"]
     Mu --> An["Un AnimalVisual por animal cercano"]
     Mu --> Av["Aves (Birds)"]
+    Mu --> Pt["El mapa de la partida, si estás en uno"]
 ```
 
 `Net` tiene que estar en la misma ruta (`Main/Net`) en cliente y servidor: Godot lo exige para los RPC.
@@ -113,12 +152,15 @@ flowchart TD
 | Teclas y rumbo | El cliente | El servidor los valida (`PlayerInput.unpack`) |
 | Posición de un jugador | El servidor | Su cliente la predice; los otros la interpolan |
 | Qué hace un animal | El servidor (`FaunaSim`) | El cliente elige clip y sonido |
-| Puntos, tiempo y récord de una carrera | El servidor (`RaceMode`) | El cliente enseña el cronómetro y lo ajusta en cada punto |
+| Puntos, tiempo, puesto y récord de una carrera | El servidor (`RaceMode`) | El cliente enseña el cronómetro y lo ajusta en cada punto |
+| Si has cruzado un portal y cuándo empieza la partida | El servidor (`MatchMaker`) | El cliente abre el panel y pide |
+| Lo que hace un bot | El servidor (`RaceBrain`) | Lo ven como a cualquier jugador |
+| Tu fantasma | Cada cliente, en su equipo (`Ghost`) | Nadie más se entera |
 | Personajes guardados | El servidor (`CharacterStore`) | El cliente recibe la lista |
 | Cámara, aves, sonido, gestos espontáneos | Cada cliente | Nadie más se entera |
 
 ## Guardado
 
-`CharacterStore` guarda un JSON: cuenta → lista de personajes. Se escribe al crear o borrar un personaje, cuando alguien sale, al batir un récord y cada 10 segundos si hay gente jugando. Escribe en un archivo temporal y lo renombra, para no dejarlo a medias.
+`CharacterStore` guarda un JSON: cuenta → lista de personajes. Se escribe al crear o borrar un personaje, cuando alguien sale, al batir un récord y cada 10 segundos si hay gente jugando. Escribe en un archivo temporal y lo renombra, para no dejarlo a medias. Con el personaje van también sus récords y los portales que ha descubierto.
 
 La cuenta es una clave aleatoria de `cliente.cfg`; el servidor solo guarda su huella. No hay contraseña ni cifrado: vale para casa, **no para internet**.

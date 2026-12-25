@@ -38,8 +38,8 @@ flowchart TD
 | `src/Shared` | Lo que cliente y servidor comparten: física, terreno, mensajes | Sí, con cuidado |
 | `src/Server` | Lo que solo decide el servidor: sesiones, animales, guardado | Sí |
 | `src/Client` | Lo que se ve, se oye y se pulsa | Sí, es lo más libre |
-| `escenas` | El mapa (`Mundo.tscn`) y los objetos para colocar (`props`) | Sí, desde el editor |
-| `shaders` | Agua, colores del personaje, telarañas y desenfoque de la rueda | A veces |
+| `escenas` | El valle (`Mundo.tscn`), los mapas aparte (`mapas`), los objetos para colocar (`props`) y las escenas de las pantallas de carga (`cargas`) | Sí, desde el editor |
+| `shaders` | Agua, colores del personaje, telarañas, portales y desenfoque de la rueda | A veces |
 | `assets` | Modelos, sonidos y tipografía, con sus licencias | Para añadir contenido |
 | `scripts`, `ps4` | Pruebas y empaquetado para PS4 | Rara vez |
 
@@ -71,6 +71,8 @@ Este proyecto construye casi todo **desde código**. `Main.tscn` solo tiene dos 
 | **Corrección** | El servidor no estaba de acuerdo y tu cliente rehace el movimiento |
 | **Interpolación** | Dibujar a los demás entre dos fotos, para que se vean fluidos |
 | **Prop** | Un objeto del mapa: modelo y colisión |
+| **Puerta** | Un sitio por el que se entra a jugar: un portal o la salida de un circuito |
+| **Partida** | Unos jugadores, personas o bots, en un modo de juego y con un principio y un final |
 
 ## Dónde se guardan las cosas
 
