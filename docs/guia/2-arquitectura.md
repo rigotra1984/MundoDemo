@@ -23,12 +23,13 @@ flowchart TB
         GS --> MM["MatchMaker<br/>puertas, esperas, bots, mapas"]
         MM --> MA["Match<br/>una partida"]
         MA --> RM["RaceMode<br/>carrera"]
-        MA --> AR["ArenaMode y Combat<br/>empujones"]
+        MA --> AR["ArenaMode y Combat<br/>empujones y habilidades"]
+        GS --> PR["Practice<br/>zona de la aldea"]
     end
     subgraph Shared["src/Shared: las reglas comunes"]
         NA["NetApi<br/>mensajes"]
         PM["PlayerMotor<br/>física"]
-        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack, Arena, Portal, Door: mapa"]
+        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack, Arena, PracticeZone, Portal, Door: mapa"]
         BO["BotBrain, RaceBrain, FightBrain<br/>lo que pulsa un bot"]
         DA["PlayerInput, Snapshot, Fauna, CharacterData<br/>datos que viajan"]
     end
@@ -116,7 +117,7 @@ stateDiagram-v2
 | `Match` | Una partida cualquiera: jugadores, estado y plazos. No sabe nada de carreras |
 | `RaceMode` | Extiende `Match`: parrilla, puntos, puestos y tabla |
 | `ArenaMode` | Extiende `Match`: rondas, equipos, quién ha caído y oleadas. Cada ronda pasa otra vez por `COUNTDOWN` |
-| `Combat` | A quién alcanza un empujón. No sabe de rondas: vale para otros modos |
+| `Combat` | A quién alcanza cada empujón y cada habilidad, y dónde hay trampas. No sabe de rondas: también lo usa `Practice`, que no es una partida |
 | `ServerPlayer` | Alguien en el mundo, persona o bot. La conexión es aparte: `GameServer.Session` |
 
 Un modo nuevo extiende `Match`, rellena las funciones `_on_...` y se apunta en `MatchMaker.MODES`. Si no caben 8 o admite equipos, dilo en `Door.most` y `Door.has_teams`; los textos de su panel van en `MatchPanel.TEXTS`.
@@ -156,7 +157,7 @@ flowchart TD
 | Posición de un jugador | El servidor | Su cliente la predice; los otros la interpolan |
 | Qué hace un animal | El servidor (`FaunaSim`) | El cliente elige clip y sonido |
 | Puntos, tiempo, puesto y récord de una carrera | El servidor (`RaceMode`) | El cliente enseña el cronómetro y lo ajusta en cada punto |
-| A quién alcanza un empujón, quién ha caído y quién gana | El servidor (`Combat`, `ArenaMode`) | Tu cliente predice tu golpe y tu esquiva, no el resultado |
+| A quién alcanza un empujón o una habilidad, dónde hay trampas, quién ha caído y quién gana | El servidor (`Combat`, `ArenaMode`) | Tu cliente predice tu golpe, tu esquiva y tu habilidad, no el resultado |
 | Si has cruzado un portal y cuándo empieza la partida | El servidor (`MatchMaker`) | El cliente abre el panel y pide |
 | Lo que hace un bot | El servidor (`RaceBrain`, `FightBrain`) | Lo ven como a cualquier jugador |
 | Tu fantasma | Cada cliente, en su equipo (`Ghost`) | Nadie más se entera |

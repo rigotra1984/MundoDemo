@@ -14,7 +14,7 @@ flowchart TD
     F --> T["Terreno (Terrain.gd)"]
     F --> K["Cueva (Cave.gd)"]
     F --> W["Lago y Laguna (WaterVolume.gd)"]
-    H --> P["Aldea, Bosque, Orilla, Isla, Mirador,<br/>Muelle, Saltos, Carrera, Portales, Horizonte"]
+    H --> P["Aldea, Bosque, Orilla, Isla, Mirador,<br/>Muelle, Práctica, Saltos, Carrera, Portales, Horizonte"]
     R --> S["PuntoDeAparicion: donde naces"]
     R --> E["EscenarioDePersonaje: fondo del creador"]
     R --> L["Sol y Ambiente"]
@@ -31,6 +31,7 @@ El mapa mide 200 × 200 m con el centro en (0, 0). **X** crece hacia el este, **
 | Lugar | X, Z |
 |---|---|
 | Aldea | -36, 14 |
+| Zona de práctica | -41, 17,5 |
 | Lago (centro) | 36, 4 |
 | Isla | 46, 0 |
 | Salida de la carrera | -24, 9 |
@@ -91,6 +92,10 @@ Entre el recorrido de la balsa y cualquier borde debe quedar **1 m**: el persona
 `escenas/mapas/ArenaDelLago.tscn` tiene un nodo `Arena`, que construye la plataforma por código: un hexágono central y dos anillos, de 6 y 12 trozos. Dentro lleva `Grada`, donde esperan los que caen.
 
 Cada trozo es un `Slab`, un `Obstacle` que tiembla segundo y medio y se hunde. El anillo de fuera cae entre los segundos 20 y 35, el de dentro entre el 38 y el 51, y el centro en el 57. El orden cambia en cada ronda. Los radios se cambian en el inspector; los tiempos, en `Arena._ready`.
+
+## La zona de práctica
+
+El nodo `Practica` de `Mundo.tscn` es una `PracticeZone`: un círculo de radio `radius` donde se puede pelear sin apuntarse. Su hijo `Muneco` dice dónde va el bot quieto y hacia dónde mira. Si lo sacan de su sitio, vuelve en segundo y medio. De los golpes se ocupa `Practice`, en el servidor. Como el movimiento la consulta, moverla obliga a subir `Protocol.VERSION`.
 
 ## Los portales
 

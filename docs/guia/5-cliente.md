@@ -101,6 +101,10 @@ En contrarreloj, `Ghost` graba tu vuelta 10 veces por segundo y la guarda si es 
 `ArenaView` guarda lo que dice el servidor (ronda, marcador, quién queda) y elige a quién mira la cámara si has caído (`LocalPlayer.watching`). Los rótulos están en `Hud.refresh_arena` y el resultado en `Hud.show_arena_result`.
 
 - **Animaciones de pelea:** `CharacterVisual.MOVES` dice qué trozo del clip se usa y en cuánto tiempo.
+- **Habilidades:** el motor solo dice la animación (`GUARD`, `SPIN`...) y `CharacterVisual._ability_effect` pone el sonido y el destello, que están en `AbilityFx`. Así se ven igual las tuyas y las de los demás.
+- **Armas:** `CharacterVisual.arm` las saca donde se puede pelear. Cuáles son lo dice `weapons`, en `CharacterOptions.CLASSES`.
+- **Recargas:** `Hud.refresh_moves`, con el icono de `AbilityIcon`, que se dibuja por código.
+- **R1 + Cuadrado:** `LocalPlayer` lo decide al pulsar Cuadrado. Si R1 estaba pulsado es la habilidad hasta que lo sueltes, y nunca un empujón.
 - **Equipos:** `CharacterVisual.mark` pone color, una letra en el nombre y un aro de forma distinta, para que no dependa solo del color.
 - **Vibración:** `Gamepad.rumble`, al dar y al recibir.
 
