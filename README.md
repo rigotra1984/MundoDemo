@@ -1,21 +1,28 @@
-# Valle del Lago: demo de MMO en Godot 4.8 y C#
+# Valle del Lago: demo de MMO en Godot 4.7 (GDScript), para PC y PS4 homebrew
 
 Creas un personaje, entras a un mundo compartido y puedes caminar, saltar y nadar. Hay un cliente y un servidor de verdad: el servidor decide dónde está cada quien.
 
 ## Instalar
 
-1. **Godot 4.8, edición .NET** (la que dice ".NET" o "C#", no la normal): https://godotengine.org/download
-2. **SDK de .NET 10**: https://dotnet.microsoft.com/download
+**Godot 4.7.2**, la edición normal (sin .NET): https://godotengine.org/download/archive/4.7.2-stable
+
+Es la versión del port de PS4. Con otra, el paquete de la consola no serviría.
 
 ## Jugar
 
 1. Descomprime la carpeta. En Godot, **Importar** y elige `project.godot`.
-2. Espera a que termine de importar los modelos y pulsa **F5**. La primera vez compila solo.
-3. Pulsa **Jugar en este equipo**, crea tu personaje y entra.
+2. Espera a que termine de importar los modelos y pulsa **F5**.
+3. Pulsa **Jugar offline**, crea tu personaje y entra.
 
-**Para verte con otro jugador:** en Godot, *Depurar > Personalizar instancias de ejecución*, activa varias instancias y pon 2. En la primera ventana pulsa *Jugar en este equipo*. En la segunda, *Conectar*. Cada ventana debe usar un personaje distinto.
+**Para verte con otro jugador:** en Godot, *Depurar > Personalizar instancias de ejecución*, activa varias instancias y pon 2. Arranca el servidor y pulsa *Jugar online* en las dos. Cada ventana debe usar un personaje distinto.
 
-**Desde otra computadora de tu red:** escribe la IP de la que tiene el servidor. Permite el puerto **UDP 7777** en el firewall.
+**Jugar online:** el juego nunca hace de servidor. Arráncalo en una terminal, en la carpeta del proyecto, y déjalo abierto (`godot` es el ejecutable de Godot 4.7.2):
+
+```
+godot --headless --path . -- --server
+```
+
+En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **Jugar online**. Permite el puerto **UDP 7777** en su firewall. Los personajes online se guardan en el servidor; los offline, en tu equipo.
 
 | Tecla | Acción |
 |---|---|
@@ -31,6 +38,37 @@ Creas un personaje, entras a un mundo compartido y puedes caminar, saltar y nada
 | Los dos botones | Avanzar |
 | Rueda | Zoom |
 | Esc | Menú y volumen |
+
+**Con mando** (pensado para DualShock 4; conéctalo por USB o Bluetooth y toca cualquier botón). Sirve también para los menús, con teclado en pantalla para el nombre y la IP:
+
+| Mando | Acción |
+|---|---|
+| Stick izquierdo | Moverse hacia donde apuntas, según la cámara; a medio recorrido, caminar despacio |
+| Stick derecho | Cámara (y apuntar hacia dónde nadas); en los menús, girar al personaje |
+| Cruz | Saltar; en el agua, subir; en la superficie, salir de un salto. En los menús, aceptar |
+| Círculo | Bucear. En los menús, volver |
+| L1 | Caminar despacio |
+| L2 / R2 | Alejar / acercar la cámara |
+| R3 | Poner la cámara a la espalda |
+| Cruceta | Gestos 1 a 4; con R1 pulsado, 5 a 8 |
+| Options | Menú y volumen |
+
+Con varias ventanas abiertas, el mando solo controla la que tiene el foco.
+
+## Jugar en PS4
+
+Hace falta una consola con homebrew. El paquete se crea con Docker en marcha:
+
+```
+./scripts/ps4-godot.sh
+```
+
+Deja `build/ps4/MDMO00001.pkg`. La primera vez compila el motor (unos 20 minutos); después tarda segundos. En la consola:
+
+- **Jugar offline** no usa la red ni necesita un PC.
+- **Jugar online** entra en el servidor de un PC de tu red.
+
+Detalles y resultados: `docs/ps4-viabilidad.md`.
 
 ## Qué hay en el valle
 
@@ -58,11 +96,14 @@ Opciones, siempre después de `--`:
 | `--data=RUTA` | Carpeta donde se guardan los personajes |
 | `--bot` | Cliente que juega solo. Abre varios para llenar el mundo |
 | `--connect=IP` | Servidor para el bot |
+| `--console` | Prueba en PC el modo consola: 60 FPS, sin MSAA, sombras más ligeras y servidor dentro del propio juego |
 | `--lag=150` | Latencia artificial en el cliente, para probar como en internet |
 
 Ejemplo de bot sin ventana: `godot --headless --path . -- --bot`
 
-Ctrl+C guarda y cierra el servidor. Los personajes están en `personajes.json`; el servidor imprime la ruta al arrancar.
+Para probar el renderer Compatibility (OpenGL): `godot --path . --rendering-method gl_compatibility -- --console`
+
+El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en el acto, así que puede perder hasta 10 segundos de recorrido, nunca personajes. Los personajes están en `personajes.json`; el servidor imprime la ruta al arrancar.
 
 ## Cómo funciona
 
@@ -75,7 +116,7 @@ Ctrl+C guarda y cierra el servidor. Los personajes están en `personajes.json`; 
 ```
 
 1. **El cliente nunca manda su posición**, solo sus teclas. Por eso no puede teletransportarse ni correr de más.
-2. **Predicción:** tu personaje se mueve al instante porque el cliente ejecuta la misma física que el servidor (`PlayerMotor.cs`).
+2. **Predicción:** tu personaje se mueve al instante porque el cliente ejecuta la misma física que el servidor (`PlayerMotor.gd`).
 3. **Corrección:** si el servidor no coincide, el cliente vuelve al estado oficial y repite los inputs pendientes. El contador "Correcciones" del juego debe quedarse casi en cero.
 4. **Interpolación:** a los demás los ves 100 ms en el pasado, suavizados.
 
@@ -83,34 +124,37 @@ Ctrl+C guarda y cierra el servidor. Los personajes están en `personajes.json`; 
 
 | Archivo | Qué contiene |
 |---|---|
-| `src/Main.cs` | Decide si arranca como cliente o servidor |
-| `src/Shared/NetApi.cs` | Todos los mensajes de red |
-| `src/Shared/PlayerMotor.cs` | Caminar, saltar y nadar. **Aquí se ajustan velocidades y salto** |
-| `src/Shared/CharacterData.cs` | Clases, colores y validación del personaje |
-| `src/Shared/Terrain.cs` | Forma del terreno |
-| `src/Shared/Cave.cs` | Forma de la cueva |
-| `src/Shared/Emotes.cs` | Lista de gestos |
-| `src/Server/FaunaSim.cs` | Rutinas y reacciones de los animales. **Aquí se decide cuántos hay y dónde** |
-| `src/Server/GameServer.cs` | Sesiones, simulación y envío del mundo |
-| `src/Server/CharacterStore.cs` | Guardado de personajes |
-| `src/Client/LocalPlayer.cs` | Predicción y corrección |
-| `src/Client/RemotePlayer.cs` | Cómo se dibuja a los demás |
-| `src/Client/CharacterVisual.cs` | Animaciones del personaje, gestos espontáneos y pasos |
-| `src/Client/GestureAnimations.cs` | Los gestos hechos por código |
-| `src/Client/AnimalVisual.cs` | Modelo, tamaño y voz de cada animal |
-| `src/Client/Birds.cs` | Aves (solo decorado, no pasan por el servidor) |
-| `src/Client/Ambience.cs`, `Sfx.cs` | Sonido de fondo, luz de la cueva y efectos |
+| `src/Main.gd` | Decide si arranca como cliente o servidor |
+| `src/Shared/NetApi.gd` | Todos los mensajes de red |
+| `src/Shared/PlayerMotor.gd` | Caminar, saltar y nadar. **Aquí se ajustan velocidades y salto** |
+| `src/Shared/CharacterData.gd` | Clases, colores y validación del personaje |
+| `src/Shared/Terrain.gd` | Forma del terreno |
+| `src/Shared/Cave.gd` | Forma de la cueva |
+| `src/Shared/Emotes.gd` | Lista de gestos |
+| `src/Server/FaunaSim.gd` | Rutinas y reacciones de los animales. **Aquí se decide cuántos hay y dónde** |
+| `src/Server/GameServer.gd` | Sesiones, simulación y envío del mundo |
+| `src/Server/CharacterStore.gd` | Guardado de personajes |
+| `src/Client/Controls.gd`, `Gamepad.gd` | Teclas y botones. **Aquí se cambian los controles** |
+| `src/Shared/Platform.gd` | Argumentos de arranque y qué cambia en el modo consola |
+| `src/Client/UI/` | Las pantallas y el teclado para el mando |
+| `src/Client/LocalPlayer.gd` | Predicción y corrección |
+| `src/Client/RemotePlayer.gd` | Cómo se dibuja a los demás |
+| `src/Client/CharacterVisual.gd` | Animaciones del personaje, gestos espontáneos y pasos |
+| `src/Client/GestureAnimations.gd` | Los gestos hechos por código |
+| `src/Client/AnimalVisual.gd` | Modelo, tamaño y voz de cada animal |
+| `src/Client/Birds.gd` | Aves (solo decorado, no pasan por el servidor) |
+| `src/Client/Ambience.gd`, `Sfx.gd` | Sonido de fondo, luz de la cueva y efectos |
 | `escenas/Mundo.tscn` | El mapa. Se edita con el editor |
 
-**Editar el mapa:** abre `escenas/Mundo.tscn` y arrastra objetos desde `escenas/props`. Si no ves el terreno, compila (icono de martillo) y vuelve a abrir la escena. Si cambias la fórmula de `Terrain.cs`, los objetos ya colocados no se mueven solos. Lo mismo pasa con `Cave.cs` y lo que hay dentro de la cueva. Cliente y servidor deben tener siempre el mismo mapa.
+**Editar el mapa:** abre `escenas/Mundo.tscn` y arrastra objetos desde `escenas/props`. Si cambias la fórmula de `Terrain.gd`, los objetos ya colocados no se mueven solos. Lo mismo pasa con `Cave.gd` y lo que hay dentro de la cueva. Cliente y servidor deben tener siempre el mismo mapa.
 
 ## Para crecer, en este orden
 
 1. **Chat**: un mensaje nuevo en `NetApi`. Es el mejor primer ejercicio.
-2. **Cuentas reales y base de datos**: hoy la "cuenta" es una clave aleatoria guardada en cada equipo. Implementa `ICharacterStore` con PostgreSQL y añade un login cifrado.
+2. **Cuentas reales y base de datos**: hoy la "cuenta" es una clave aleatoria guardada en cada equipo. Escribe otra clase con las funciones de `CharacterStore.gd` que use una base de datos y añade un login cifrado.
 3. **NPC y combate**: el cliente pide "atacar", el servidor decide si acierta.
 4. **Varias zonas**: un proceso de servidor por mapa.
-5. **Cientos de jugadores**: hoy se comparan todos con todos; cambia a celdas del mapa (`SendSnapshots`).
+5. **Cientos de jugadores**: hoy se comparan todos con todos; cambia a celdas del mapa (`_send_snapshots`).
 
 **Antes de abrirlo a internet** faltan el login real, el cifrado de la conexión (ENet admite DTLS) y límites de mensajes por jugador. Para jugar en casa o en red local está bien así.
 

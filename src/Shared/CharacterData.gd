@@ -1,0 +1,71 @@
+class_name CharacterData
+## Un personaje: lo que se elige al crearlo y donde se quedo.
+
+var id := ""
+var name := ""
+var kind := 0 # posicion en CharacterOptions.CLASSES
+var skin := 0
+var hair := 0
+var cloth := 0
+var cape := true
+var head_gear := true
+var height := 1.0
+
+# Estado en el mundo. Solo lo escribe el servidor.
+var has_position := false
+var position: Vector3
+var yaw := 0.0
+
+
+func to_dict() -> Dictionary:
+	return {"id": id, "name": name, "class": kind, "skin": skin, "hair": hair,
+		"cloth": cloth, "cape": cape, "gear": head_gear, "height": height}
+
+
+## Lee un personaje de la red y recorta cualquier valor fuera de rango.
+static func from_dict(d: Dictionary) -> CharacterData:
+	var c := CharacterData.new()
+	c.id = _typed(d, "id", "")
+	c.name = _typed(d, "name", "")
+	c.kind = clampi(_typed(d, "class", 0), 0, CharacterOptions.CLASSES.size() - 1)
+	c.skin = clampi(_typed(d, "skin", 0), 0, CharacterOptions.SKINS.size() - 1)
+	c.hair = clampi(_typed(d, "hair", 0), 0, CharacterOptions.HAIRS.size() - 1)
+	c.cloth = clampi(_typed(d, "cloth", 0), 0, CharacterOptions.CLOTHS.size() - 1)
+	c.cape = _typed(d, "cape", false)
+	c.head_gear = _typed(d, "gear", false)
+	var h: float = _typed(d, "height", 1.0)
+	c.height = clampf(h, 0.9, 1.1) if is_finite(h) else 1.0
+	return c
+
+
+## El valor, o el de por defecto si falta o es de otro tipo.
+static func _typed(d: Dictionary, key: String, default: Variant) -> Variant:
+	var v: Variant = d.get(key)
+	return v if typeof(v) == typeof(default) else default
+
+
+# Los nombres de los campos en disco son los de la primera version del servidor: las partidas viejas siguen valiendo.
+func to_save() -> Dictionary:
+	return {"Id": id, "Name": name, "Class": kind, "Skin": skin, "Hair": hair, "Cloth": cloth, "Cape": cape,
+		"HeadGear": head_gear, "Height": height, "HasPosition": has_position,
+		"X": position.x, "Y": position.y, "Z": position.z, "Yaw": yaw}
+
+
+static func from_save(d: Dictionary) -> CharacterData:
+	var c := from_dict({"id": d.get("Id"), "name": d.get("Name"), "class": int(d.get("Class", 0)), "skin": int(d.get("Skin", 0)),
+		"hair": int(d.get("Hair", 0)), "cloth": int(d.get("Cloth", 0)), "cape": d.get("Cape"), "gear": d.get("HeadGear"),
+		"height": float(d.get("Height", 1.0))})
+	c.has_position = d.get("HasPosition", false)
+	c.position = Vector3(d.get("X", 0.0), d.get("Y", 0.0), d.get("Z", 0.0))
+	c.yaw = d.get("Yaw", 0.0)
+	return c
+
+
+## Devuelve "" si el nombre es valido, o el motivo si no lo es.
+static func validate_name(text: String) -> String:
+	if text.length() < 3 or text.length() > 14:
+		return "El nombre debe tener entre 3 y 14 letras."
+	for ch in text:
+		if ch.to_upper() == ch.to_lower(): # solo las letras tienen mayuscula y minuscula
+			return "El nombre solo puede llevar letras, sin espacios ni números."
+	return ""

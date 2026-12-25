@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_p651j"]
+[ext_resource type="Script" path="res://src/Shared/Prop.gd" id="1_p651j"]
 [ext_resource type="PackedScene" path="res://assets/escenario/building_tavern_blue.gltf" id="2_qt8dh"]
 
 [node name="Taberna" type="StaticBody3D" unique_id=2072087014]
 script = ExtResource("1_p651j")
-Model = ExtResource("2_qt8dh")
-ModelScale = 7.0
+model = ExtResource("2_qt8dh")
+model_scale = 7.0

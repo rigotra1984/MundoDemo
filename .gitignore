@@ -3,3 +3,4 @@ bin/
 obj/
 *.translation
 .DS_Store
+build/

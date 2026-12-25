@@ -1,0 +1,187 @@
+class_name AnimalVisual
+extends Node3D
+## Un animal en pantalla: modelo, animacion y voz. Donde esta y que hace lo decide el servidor (FaunaSim).
+
+const Kind := Fauna.Kind
+const Act := Fauna.Act
+const NONE := -1
+
+# walk y run: metros por segundo a los que la animacion pisa sin patinar.
+const DEFAULTS := {walk = 1.0, run = 4.0, voice = "", fright = "", alert = "", pitch = 1.0, loudness = -8.0}
+const LOOKS := {
+	Kind.HEN: {model = "Gallina", scale = 0.62, walk = 0.8, run = 1.5, voice = "cacareo", fright = "cacareo_susto", loudness = -10.0},
+	Kind.CHICK: {model = "Pollito", scale = 0.3, walk = 0.5, run = 1.0, voice = "cacareo", fright = "cacareo", pitch = 2.1, loudness = -20.0},
+	Kind.HUSKY: {model = "Husky", scale = 0.25, walk = 1.1, run = 5.0, alert = "ladrido", pitch = 0.85},
+	Kind.SHIBA: {model = "Shiba", scale = 0.21, run = 4.6, alert = "ladrido", pitch = 1.15},
+	Kind.CAT: {model = "Gato", scale = 0.36, walk = 0.8, run = 3.0, voice = "maullido", fright = "maullido", loudness = -12.0},
+	Kind.STAG: {model = "Ciervo", scale = 0.42, walk = 1.3, run = 7.0},
+	Kind.DOE: {model = "Cierva", scale = 0.37, walk = 1.2, run = 6.5},
+	Kind.FOX: {model = "Zorro", scale = 0.23, walk = 1.1, run = 5.5},
+	Kind.FROG: {model = "Rana", scale = 0.17, run = 1.0, fright = "croar", alert = "croar", loudness = -6.0},
+	Kind.TROUT: {model = "PezTrucha", scale = 0.13, walk = 0.8, run = 2.5},
+	Kind.BLUE_FISH: {model = "PezAzul", scale = 0.09, walk = 0.8, run = 2.5},
+	Kind.ORANGE_FISH: {model = "PezNaranja", scale = 0.09, walk = 0.8, run = 2.5},
+	Kind.BIG_SPIDER: {model = "Arana", scale = 0.32, walk = 1.5, run = 3.0, alert = "arana", pitch = 0.7, loudness = -4.0},
+	Kind.SMALL_SPIDER: {model = "Arana", scale = 0.09, walk = 0.5, run = 1.1},
+	Kind.BAT: {model = "Murcielago", scale = 0.16, walk = 2.0, run = 5.0, voice = "murcielago", fright = "murcielago", pitch = 1.1, loudness = -14.0},
+	Kind.RAT: {model = "Rata", scale = 0.11, walk = 0.7, run = 3.0, fright = "murcielago", pitch = 1.8, loudness = -24.0},
+}
+
+# Para cada accion, nombres de clip por orden de preferencia (cada modelo trae los suyos).
+const CLIPS := {
+	Act.IDLE: ["Idle", "Frog_Idle", "Spider_Idle", "Rat_Idle", "Swim", "Swim_001", "Bat_Flying"],
+	Act.LOOK: ["Idle_2", "Idle", "Spider_Idle", "Rat_Idle"],
+	Act.EAT: ["Eating", "Idle_Eating", "Idle_Peck", "Rat_Idle", "Spider_Idle"],
+	Act.WALK: ["Walk", "Spider_Walk", "Rat_Walk", "Swim", "Swim_001", "Bat_Flying", "Run", "Frog_Idle"],
+	Act.RUN: ["Gallop", "Run", "Spider_Walk", "Rat_Run", "Swim", "Swim_001", "Bat_Flying"],
+	Act.JUMP: ["Frog_Jump", "Swim", "Swim_001"],
+	Act.ALERT: ["Spider_Attack", "Frog_Idle", "Idle_2"],
+}
+
+static var _last_fright := 0
+
+var _times := PackedFloat64Array()
+var _states: Array[Fauna.State] = []
+var _clips := {}
+var _look: Dictionary
+var _kind := 0
+var _player: AnimationPlayer
+var _act := NONE
+var _speed := 0.0
+var _pitch := 0.0
+var _voice_in := 0.0
+var _bark_in := 0.0
+var _was_under := true
+
+
+func last_seen() -> float:
+	return 0.0 if _times.is_empty() else _times[-1]
+
+
+func setup(s: Fauna.State) -> void:
+	_kind = s.kind
+	_look = LOOKS[s.kind].merged(DEFAULTS)
+	var model: Node3D = load("res://assets/animales/%s.glb" % _look.model).instantiate()
+	model.rotation = Vector3(0, PI, 0) # los modelos miran a +Z
+	model.scale = Vector3.ONE * _look.scale * (1 + 0.1 * sin(s.id * 2.4)) # ninguno mide exactamente igual
+	add_child(model)
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var m := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+			if m: # mate, como KayKit
+				m.roughness = 0.9
+				m.metallic = 0
+				m.metallic_specular = 0.2
+
+	_player = model.find_children("*", "AnimationPlayer", true, false)[0]
+	for act: int in CLIPS:
+		_clips[act] = _find_clip(CLIPS[act])
+	_voice_in = randf_range(2, 30)
+	visible = false
+
+
+func _find_clip(options: Array) -> String:
+	var names := _player.get_animation_list()
+	for option: String in options:
+		for n in names:
+			if n == option or n.ends_with("|" + option):
+				return n
+	return names[0]
+
+
+func push(time: float, s: Fauna.State) -> void:
+	if time - last_seen() > 1:
+		_times.clear()
+		_states.clear()
+	_times.append(time)
+	_states.append(s)
+	if _times.size() > 20:
+		_drop_oldest()
+
+
+func _drop_oldest() -> void:
+	_times.remove_at(0)
+	_states.remove_at(0)
+
+
+func render(time: float, delta: float) -> void:
+	while _times.size() > 2 and _times[1] <= time:
+		_drop_oldest()
+	var was := visible
+	visible = not _times.is_empty() and time - _times[-1] < 1
+	if not visible or delta <= 0:
+		return
+
+	var next := mini(1, _times.size() - 1)
+	var a := _states[0]
+	var b := _states[next]
+	var span := _times[next] - _times[0]
+	var f := clampf((time - _times[0]) / span, 0, 1) if span > 0 else 1.0
+	var velocity := (b.position - a.position) / span if span > 0 else Vector3.ZERO
+	global_position = a.position.lerp(b.position, f)
+
+	# La inclinacion sale del movimiento: cuestas, saltos y peces que suben o bajan.
+	var flat := Vector2(velocity.x, velocity.z).length()
+	_speed = lerpf(_speed, velocity.length(), 1 - exp(-8 * delta)) if was else velocity.length()
+	var limit := 0.4 if _kind == Kind.BAT else 0.9
+	_pitch = lerpf(_pitch, clampf(atan2(velocity.y, flat), -limit, limit) if flat > 0.3 else 0.0, 1 - exp(-6 * delta))
+	rotation = Vector3(_pitch, lerp_angle(a.yaw, b.yaw, f), 0)
+
+	_set_act(a.act if f < 0.5 else b.act)
+	if _act == Act.WALK or _act == Act.RUN:
+		_player.speed_scale = clampf(_speed / (_look.run if _act == Act.RUN else _look.walk), 0.4, 2.6)
+	_voice(delta)
+	if _kind >= Kind.FROG and _kind <= Kind.ORANGE_FISH:
+		_water()
+
+
+func _set_act(act: int) -> void:
+	if act == _act:
+		return
+	var before := _act
+	_act = act
+	var clip: String = _clips[act]
+	var leap := act == Act.JUMP and _kind == Kind.FROG
+	_player.get_animation(clip).loop_mode = Animation.LOOP_NONE if leap else Animation.LOOP_LINEAR
+	_player.speed_scale = 1.5 if leap else 1.0
+	if _player.current_animation != clip:
+		_player.play(clip, 0.12 if act == Act.RUN or act == Act.JUMP else 0.3)
+	if before == NONE: # que no vayan todos a la vez
+		_player.seek(randf() * _player.current_animation_length)
+		return
+
+	var now := Time.get_ticks_msec()
+	if act == Act.RUN and _look.fright != "" and now - _last_fright > 1600: # si huye todo el gallinero, chilla solo una
+		_last_fright = now
+		_say(_look.fright, -3)
+	if act == Act.ALERT:
+		_say(_look.alert, 2)
+		_bark_in = 0.45
+	if leap and randf() < 0.3:
+		_say(_look.fright, 0)
+
+
+func _say(sound: String, extra: float) -> void:
+	if sound != "":
+		Sfx.play(sound, global_position, _look.loudness + extra, _look.pitch, 32)
+
+
+func _voice(delta: float) -> void:
+	if _act == Act.ALERT and (_kind == Kind.HUSKY or _kind == Kind.SHIBA):
+		_bark_in -= delta
+		if _bark_in <= 0:
+			_bark_in = randf_range(0.35, 0.8)
+			_say(_look.alert, 2)
+	_voice_in -= delta
+	if _voice_in <= 0:
+		_voice_in = randf_range(14, 45)
+		_say(_look.voice, 0)
+
+
+## Salpica cuando una rana o un pez cruza la superficie.
+func _water() -> void:
+	var under := WaterVolume.depth_at(global_position) > 0.12
+	if under != _was_under:
+		Sfx.play("gota_grande", global_position, -5.0 if under else -12.0, 1, 26)
+		Sfx.splash(Vector3(global_position.x, 0, global_position.z), 0.15)
+	_was_under = under

@@ -1,10 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_f2lti"]
+[ext_resource type="Script" path="res://src/Shared/Prop.gd" id="1_f2lti"]
 [ext_resource type="PackedScene" path="res://assets/escenario/cloud_big.gltf" id="2_rfdli"]
 
 [node name="NubeGrande" type="StaticBody3D" unique_id=1997242788]
 script = ExtResource("1_f2lti")
-Model = ExtResource("2_rfdli")
-ModelScale = 7.0
-Collision = 0
+model = ExtResource("2_rfdli")
+model_scale = 7.0
+collision = 0

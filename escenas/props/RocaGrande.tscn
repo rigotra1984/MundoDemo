@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_wdwmc"]
+[ext_resource type="Script" path="res://src/Shared/Prop.gd" id="1_wdwmc"]
 [ext_resource type="PackedScene" path="res://assets/escenario/rock_single_E.gltf" id="2_0rmh2"]
 
 [node name="RocaGrande" type="StaticBody3D" unique_id=1035191868]
 script = ExtResource("1_wdwmc")
-Model = ExtResource("2_0rmh2")
-ModelScale = 10.0
+model = ExtResource("2_0rmh2")
+model_scale = 10.0

@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/Shared/Terrain.cs" id="1_x6xha"]
-[ext_resource type="Script" path="res://src/Shared/WaterVolume.cs" id="2_xtki8"]
+[ext_resource type="Script" path="res://src/Shared/Terrain.gd" id="1_x6xha"]
+[ext_resource type="Script" path="res://src/Shared/WaterVolume.gd" id="2_xtki8"]
 [ext_resource type="PackedScene" path="res://escenas/props/Pozo.tscn" id="3_i8qvf"]
 [ext_resource type="PackedScene" path="res://escenas/props/Taberna.tscn" id="4_mkkhy"]
 [ext_resource type="PackedScene" path="res://escenas/props/CasaA.tscn" id="5_yoguo"]
@@ -36,7 +36,7 @@
 [ext_resource type="PackedScene" path="res://escenas/props/MontanaC.tscn" id="34_o578s"]
 [ext_resource type="PackedScene" path="res://escenas/props/NubeGrande.tscn" id="35_32xvf"]
 [ext_resource type="PackedScene" path="res://escenas/props/NubeChica.tscn" id="36_7kbik"]
-[ext_resource type="Script" path="res://src/Shared/Cave.cs" id="cueva"]
+[ext_resource type="Script" path="res://src/Shared/Cave.gd" id="cueva"]
 [ext_resource type="PackedScene" path="res://escenas/props/Antorcha.tscn" id="Antorcha"]
 [ext_resource type="PackedScene" path="res://escenas/props/Cofre.tscn" id="Cofre"]
 [ext_resource type="PackedScene" path="res://escenas/props/CristalAzul.tscn" id="CristalAzul"]
@@ -324,7 +324,7 @@ script = ExtResource("1_x6xha")
 [node name="Lago" type="Node3D" parent="." unique_id=306140784]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, 4)
 script = ExtResource("2_xtki8")
-Size = Vector3(92, 12, 92)
+size = Vector3(92, 12, 92)
 
 [node name="PuntoDeAparicion" type="Marker3D" parent="." unique_id=1799936803]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -31, 2.5, 17)
@@ -1569,7 +1569,7 @@ script = ExtResource("cueva")
 [node name="Laguna" type="Node3D" parent="Cueva"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.6, -2.75, -64.8)
 script = ExtResource("2_xtki8")
-Size = Vector3(13, 3, 13)
+size = Vector3(13, 3, 13)
 
 [node name="Antorcha1" parent="Cueva" instance=ExtResource("Antorcha")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.393, 4, -34.9)

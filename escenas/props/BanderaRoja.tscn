@@ -1,10 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_6f7vu"]
+[ext_resource type="Script" path="res://src/Shared/Prop.gd" id="1_6f7vu"]
 [ext_resource type="PackedScene" path="res://assets/escenario/flag_red.gltf" id="2_g217m"]
 
 [node name="BanderaRoja" type="StaticBody3D" unique_id=2058894201]
 script = ExtResource("1_6f7vu")
-Model = ExtResource("2_g217m")
-ModelScale = 11.0
-Collision = 0
+model = ExtResource("2_g217m")
+model_scale = 11.0
+collision = 0

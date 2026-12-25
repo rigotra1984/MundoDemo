@@ -1,10 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_hgh4u"]
+[ext_resource type="Script" path="res://src/Shared/Prop.gd" id="1_hgh4u"]
 [ext_resource type="PackedScene" path="res://assets/escenario/waterlily_A.gltf" id="2_d2205"]
 
 [node name="NenufarA" type="StaticBody3D" unique_id=1126277201]
 script = ExtResource("1_hgh4u")
-Model = ExtResource("2_d2205")
-ModelScale = 7.0
-Collision = 0
+model = ExtResource("2_d2205")
+model_scale = 7.0
+collision = 0

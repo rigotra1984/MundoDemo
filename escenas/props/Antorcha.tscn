@@ -1,14 +1,14 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1"]
+[ext_resource type="Script" path="res://src/Shared/Prop.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/escenario/torch_lit.glb" id="2"]
-[ext_resource type="Script" path="res://src/Client/Flicker.cs" id="3"]
+[ext_resource type="Script" path="res://src/Client/Flicker.gd" id="3"]
 
 [node name="Antorcha" type="StaticBody3D"]
 script = ExtResource("1")
-Model = ExtResource("2")
-ModelScale = 1.7
-Collision = 0
+model = ExtResource("2")
+model_scale = 1.7
+collision = 0
 
 [node name="Fuego" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)

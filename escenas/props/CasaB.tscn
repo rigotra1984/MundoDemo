@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_wk6j0"]
+[ext_resource type="Script" path="res://src/Shared/Prop.gd" id="1_wk6j0"]
 [ext_resource type="PackedScene" path="res://assets/escenario/building_home_B_blue.gltf" id="2_iun0m"]
 
 [node name="CasaB" type="StaticBody3D" unique_id=2049987121]
 script = ExtResource("1_wk6j0")
-Model = ExtResource("2_iun0m")
-ModelScale = 6.5
+model = ExtResource("2_iun0m")
+model_scale = 6.5
