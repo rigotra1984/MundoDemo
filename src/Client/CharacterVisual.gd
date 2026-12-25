@@ -34,6 +34,7 @@ const MOVES := {
 	Anim.BLINK: ["Spellcast_Shoot", 0.15, 0.6, 0.22], Anim.TRIP: ["Dodge_Forward", 0.0, 0.4, 0.32],
 	Anim.SET_TRAP: ["PickUp", 0.15, 1.0, 0.32], Anim.TRAPPED: ["Hit_A", 0.0, 0.6, 0.4],
 	Anim.DOWN: ["Lie_StandUp", 0.0, 2.1, 0.88],
+	Anim.PICK_UP: ["PickUp", 0.15, 1.0, 0.3],
 }
 
 # Lo que hace el personaje por su cuenta cuando esta parado, y con que frecuencia relativa.
@@ -54,6 +55,9 @@ var _team := 0
 var _ring: MeshInstance3D # el aro del equipo
 var _flag: Node3D         # la bandera que lleva a la espalda
 var _flag_team := 0
+var _pet: Node3D          # la gallina que lleva en brazos
+var _pet_kind := NONE
+var _arms: ArmsAround
 var _armed := false
 var _weapons: Array = [] # nombres de malla
 var _shield: Node3D      # el arco de luz del escudo
@@ -115,6 +119,7 @@ func apply(c: CharacterData, show_name := false) -> void:
 
 ## Saca o guarda las armas: solo se llevan donde se puede pelear.
 func arm(armed: bool) -> void:
+	armed = armed and _pet_kind == NONE # con las manos ocupadas, no
 	if armed == _armed or not _model:
 		return
 	_armed = armed
@@ -167,6 +172,38 @@ func carry(team: int) -> void:
 	# A la espalda y a un lado, con la tela hacia atras: asi no tapa a quien la lleva.
 	_flag.transform = Transform3D(Basis(Vector3.RIGHT, 0.25) * Basis(Vector3.UP, 2.2) * Basis.from_scale(Vector3(0.36, 0.6, 0.5)), Vector3(0.2, 0.1, 0.32))
 	_tilt.add_child(_flag)
+
+
+## Un animal en brazos (Fauna.Kind), o -1.
+func hold(kind: int) -> void:
+	if kind == _pet_kind:
+		return
+	_pet_kind = kind
+	if _pet:
+		_pet.queue_free()
+		_pet = null
+	if _arms:
+		_arms.queue_free()
+		_arms = null
+	if kind == NONE:
+		if audible:
+			Sfx.play("cacareo_susto", global_position, -6)
+		return
+	if audible:
+		Sfx.play("cacareo_susto", global_position, -4, 0.75 if kind == Fauna.Kind.ROOSTER else 1.0)
+	if not Platform.draws:
+		return
+	_pet = AnimalVisual.make_model(kind)
+	_pet.position = Vector3(0.26, 0.3 - SWIM_PIVOT, -0.44)
+	_pet.rotation.y += deg_to_rad(-75) # de lado: asoma la cabeza, y se ve tambien desde la espalda
+	_tilt.add_child(_pet)
+	var player: AnimationPlayer = _pet.find_children("*", "AnimationPlayer", true, false)[0]
+	for clip in player.get_animation_list():
+		if clip.ends_with("|Idle"):
+			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+			player.play(clip, 0, 2.5) # inquieta
+	_arms = ArmsAround.new()
+	_skeleton.add_child(_arms)
 
 
 func _set_model(scene: String) -> void:

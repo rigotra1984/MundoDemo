@@ -1,7 +1,7 @@
 class_name MotorState
 ## Todo lo necesario para reanudar la simulacion de un jugador desde un punto exacto.
 
-const SIZE := 48
+const SIZE := 50
 const FOREVER := 0xFFFFFFFF
 
 var position: Vector3
@@ -32,8 +32,10 @@ var parry := 0      # acaba de parar un golpe con el escudo; solo cambia como se
 var fallen := false # el aturdimiento es de estar tirado en el suelo
 var ability_held := false
 
-# Guerra de Banderas
-var carrying := false  # lleva una bandera: mas lento y sin habilidad
+# Llevar algo encima
+var carrying := false  # lleva una bandera o una gallina: mas lento y sin habilidad
+var full_hands := false # la lleva en brazos: tampoco empuja
+var lift := 0          # ticks que le quedan agachado, cogiendola
 var loads := 0         # veces que el servidor se la ha dado o quitado (vuelve a 0 tras 255): no es una correccion
 var drop_held := false
 
@@ -58,6 +60,8 @@ func write(b: StreamPeerBuffer) -> void:
 	for v: int in [bout, charge, push_wait, dodge_wait, dodge, stun, shield, pushes, ability, slow, parry, loads]:
 		b.put_u8(v)
 	b.put_u16(ability_wait)
+	b.put_u8(1 if full_hands else 0)
+	b.put_u8(lift)
 
 
 static func read(b: StreamPeerBuffer) -> MotorState:
@@ -89,4 +93,6 @@ static func read(b: StreamPeerBuffer) -> MotorState:
 	s.parry = b.get_u8()
 	s.loads = b.get_u8()
 	s.ability_wait = b.get_u16()
+	s.full_hands = b.get_u8() != 0
+	s.lift = b.get_u8()
 	return s

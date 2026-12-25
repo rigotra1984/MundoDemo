@@ -7,7 +7,7 @@ const Act := Fauna.Act
 const NONE := -1
 
 # walk y run: metros por segundo a los que la animacion pisa sin patinar.
-const DEFAULTS := {walk = 1.0, run = 4.0, voice = "", fright = "", alert = "", pitch = 1.0, loudness = -8.0}
+const DEFAULTS := {walk = 1.0, run = 4.0, voice = "", fright = "", alert = "", pitch = 1.0, loudness = -8.0, tint = Color.WHITE}
 const LOOKS := {
 	Kind.HEN: {model = "Gallina", scale = 0.62, walk = 0.8, run = 1.5, voice = "cacareo", fright = "cacareo_susto", loudness = -10.0},
 	Kind.CHICK: {model = "Pollito", scale = 0.3, walk = 0.5, run = 1.0, voice = "cacareo", fright = "cacareo", pitch = 2.1, loudness = -20.0},
@@ -17,6 +17,7 @@ const LOOKS := {
 	Kind.STAG: {model = "Ciervo", scale = 0.42, walk = 1.3, run = 7.0},
 	Kind.DOE: {model = "Cierva", scale = 0.37, walk = 1.2, run = 6.5},
 	Kind.FOX: {model = "Zorro", scale = 0.23, walk = 1.1, run = 5.5},
+	Kind.ROOSTER: {model = "Gallina", scale = 0.85, walk = 1.0, run = 2.0, voice = "gallo", fright = "cacareo_susto", pitch = 0.9, tint = Color(1.0, 0.42, 0.2)},
 	Kind.FROG: {model = "Rana", scale = 0.17, run = 1.0, fright = "croar", alert = "croar", loudness = -6.0},
 	Kind.TROUT: {model = "PezTrucha", scale = 0.13, walk = 0.8, run = 2.5},
 	Kind.BLUE_FISH: {model = "PezAzul", scale = 0.09, walk = 0.8, run = 2.5},
@@ -61,22 +62,41 @@ func last_seen() -> float:
 func setup(s: Fauna.State) -> void:
 	_kind = s.kind
 	_look = LOOKS[s.kind].merged(DEFAULTS)
-	var model: Node3D = load("res://assets/animales/%s.glb" % _look.model).instantiate()
-	model.rotation = Vector3(0, PI, 0) # los modelos miran a +Z
-	model.scale = Vector3.ONE * _look.scale * (1 + 0.1 * sin(s.id * 2.4)) # ninguno mide exactamente igual
+	var model := make_model(s.kind)
+	model.scale *= 1 + 0.1 * sin(s.id * 2.4) # ninguno mide exactamente igual
 	add_child(model)
-	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		for i in mesh.mesh.get_surface_count():
-			var m := mesh.mesh.surface_get_material(i) as StandardMaterial3D
-			if m: # mate, como KayKit
-				m.roughness = 0.9
-				m.metallic = 0
-				m.metallic_specular = 0.2
-
 	_player = model.find_children("*", "AnimationPlayer", true, false)[0]
 	for act: int in CLIPS:
 		_clips[act] = _find_clip(CLIPS[act])
 	_voice_in = randf_range(2, 30)
+	visible = false
+
+
+## Solo el modelo, con su tamaño y su color. Tambien para el que va en brazos.
+static func make_model(kind: int) -> Node3D:
+	var look: Dictionary = LOOKS[kind].merged(DEFAULTS)
+	var model: Node3D = load("res://assets/animales/%s.glb" % look.model).instantiate()
+	model.rotation = Vector3(0, PI, 0) # los modelos miran a +Z
+	model.scale = Vector3.ONE * look.scale
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var m := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+			if not m:
+				continue
+			m.roughness = 0.9 # mate, como KayKit
+			m.metallic = 0
+			m.metallic_specular = 0.2
+			if look.tint != Color.WHITE: # el material es de todos los que usan ese modelo: este necesita el suyo
+				var own: StandardMaterial3D = m.duplicate()
+				own.albedo_color = look.tint
+				mesh.set_surface_override_material(i, own)
+	return model
+
+
+## Ya no esta suelto: lo lleva alguien. Cuando vuelva a verse, sera en otro sitio.
+func forget() -> void:
+	_times.clear()
+	_states.clear()
 	visible = false
 
 

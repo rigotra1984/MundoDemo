@@ -52,6 +52,7 @@
 [ext_resource type="Script" path="res://src/Shared/RouteStep.gd" id="paso"]
 [ext_resource type="PackedScene" path="res://escenas/props/Portal.tscn" id="portal"]
 [ext_resource type="PackedScene" path="res://escenas/props/Poste.tscn" id="poste"]
+[ext_resource type="Script" path="res://src/Shared/Fence.gd" id="valla"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kg17h"]
 albedo_color = Color(0.5411765, 0.38431373, 0.21960784, 1)
@@ -1899,6 +1900,54 @@ color = Color(1, 0.36, 0.28, 1)
 [node name="Poste6" parent="Portales" instance=ExtResource("poste")]
 transform = Transform3D(-0.97, 0, -0.243, 0, 1, 0, 0.243, 0, -0.97, -2.6, 2.9, 43)
 color = Color(0.3, 0.58, 1, 1)
+
+[node name="PortalGallinero" parent="Portales" instance=ExtResource("portal")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -58, 2.45, 20)
+id = "gallinero"
+mode = "gallinero"
+title = "Gran Gallinero"
+color = Color(0.62, 0.92, 0.42, 1)
+map = "res://escenas/mapas/Gallinero.tscn"
+image = "res://assets/cargas/gallinero.webp"
+goal = "Mete gallinas en tu corral. Al acabar el tiempo, cada una vale 1 y el gallo, 3."
+tips = PackedStringArray("Solo cuenta lo que haya en los corrales al final: el último minuto decide.", "Las gallinas huyen de ti: ponte detrás y llévalas hacia tu corral.", "Despacio, te dejan acercarte mucho más.", "Un toque de empujar coge la gallina que tengas delante. Si hay un rival, lo empujas a él.", "El gallo vale por tres, pero se te escapa de los brazos a los 6 segundos.", "Un empujón a quien lleva una gallina, y se le escapa.", "Una gallina en brazos no cuenta: suéltala dentro antes de que acabe.", "Las vallas se saltan. También con una gallina en brazos.")
+
+[node name="Poste7" parent="Portales" instance=ExtResource("poste")]
+transform = Transform3D(0.35, 0, 0.9367, 0, 1, 0, -0.9367, 0, 0.35, -45.5, 2.4, 23)
+color = Color(0.62, 0.92, 0.42, 1)
+
+[node name="CorralViejo" type="Node3D" parent="Portales"]
+
+[node name="VallaSur" type="StaticBody3D" parent="Portales/CorralViejo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55, 2.2, 31)
+script = ExtResource("valla")
+length = 6.0
+
+[node name="VallaOeste" type="StaticBody3D" parent="Portales/CorralViejo"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -58, 2.12, 28.5)
+script = ExtResource("valla")
+length = 5.0
+
+[node name="VallaEste" type="StaticBody3D" parent="Portales/CorralViejo"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -52, 2.32, 28.5)
+script = ExtResource("valla")
+length = 5.0
+
+[node name="VallaNorteA" type="StaticBody3D" parent="Portales/CorralViejo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -57, 2.18, 26)
+script = ExtResource("valla")
+length = 2.0
+
+[node name="VallaNorteB" type="StaticBody3D" parent="Portales/CorralViejo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -53, 2.32, 26)
+script = ExtResource("valla")
+length = 2.0
+
+[node name="Comedero" parent="Portales/CorralViejo" instance=ExtResource("19_b2fia")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55, 2.24, 29.9)
+
+[node name="Carretilla" parent="Portales/CorralViejo" instance=ExtResource("13_cp60d")]
+transform = Transform3D(0.8776, 0, 0.4794, 0, 1, 0, -0.4794, 0, 0.8776, -59.9, 2.05, 27)
 
 [node name="Horizonte" type="Node3D" parent="." unique_id=827096961]
 

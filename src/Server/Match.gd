@@ -15,6 +15,7 @@ var state := State.WAITING
 var door: Door
 ## El mapa propio de la partida, o null si se juega en el valle.
 var map: Node3D
+var place := 0 # el hueco de ese mapa: ver Protocol.origin_of
 var level := 1 # de los bots
 var alone := false # una sola persona y ningun bot: contrarreloj, supervivencia...
 var teams := false # por equipos, si el modo los tiene
@@ -165,6 +166,9 @@ func has_seat(_p: ServerPlayer) -> bool: return false
 
 ## A quien hay que ver aunque este lejos.
 func always_seen(_p: ServerPlayer) -> bool: return false
+
+## Los animales de su mapa, o null si no hay.
+func fauna() -> FaunaSim: return null
 
 ## Un aviso rapido a su equipo.
 func call_out(_p: ServerPlayer, _what: int) -> void: pass

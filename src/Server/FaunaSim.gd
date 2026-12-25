@@ -1,7 +1,8 @@
 class_name FaunaSim
-## La vida de los animales. No usan fisica: andan sobre las formulas del terreno y de la cueva, y
-## rodean los objetos por su radio, asi que cuestan muy poco. Cada especie tiene su rutina y su
-## manera de reaccionar. Si caminas despacio (Shift) o te quedas quieto, tardan mas en asustarse.
+## La vida de los animales. No usan fisica: el suelo se lo dice un Habitat con formulas, y rodean los
+## objetos por su radio, asi que cuestan muy poco. Cada especie tiene su rutina y su manera de
+## reaccionar. Si caminas despacio (Shift) o te quedas quieto, tardan mas en asustarse.
+## Las ranas, los peces, los murcielagos y la arana grande solo saben vivir en el valle.
 
 const Kind := Fauna.Kind
 const Act := Fauna.Act
@@ -58,6 +59,7 @@ static var _table := {
 	Kind.HUSKY: Species.new(1.5, 6.2, 10, 0.45, 5), Kind.SHIBA: Species.new(1.4, 5.8, 8, 0.4, 5),
 	Kind.CAT: Species.new(1.0, 5.5, 4.5, 0.3, 7), Kind.STAG: Species.new(1.3, 9, 15, 0.8, 3.5),
 	Kind.DOE: Species.new(1.3, 9, 16, 0.7, 3.5), Kind.FOX: Species.new(1.3, 7.5, 11, 0.45, 5),
+	Kind.ROOSTER: Species.new(0.9, 4.4, 3.6, 0.3, 7),
 	Kind.FROG: Species.new(0.5, 3.4, 4.5, 0.2, 9),
 	Kind.TROUT: Species.new(0.9, 5, 4.5, 0.3, 5), Kind.BLUE_FISH: Species.new(0.7, 4.5, 4.5, 0.3, 5),
 	Kind.ORANGE_FISH: Species.new(0.8, 4.5, 4.5, 0.3, 5),
@@ -66,7 +68,9 @@ static var _table := {
 }
 
 var _animals: Array[Animal] = []
+var _habitat: Habitat
 var _obstacles := {} # casilla -> Array de Vector3(x, z, radio)
+var _fences: Array[PackedVector2Array] = [] # pocas: se miran todas
 var _people: Array[Person] = []
 var _now := 0.0
 var _turn := 0
@@ -76,13 +80,16 @@ var _felt := INF
 var _real := INF
 
 
-func _init(world: Node3D) -> void:
+func _init(world: Node3D, habitat: Habitat) -> void:
+	_habitat = habitat
 	for prop in world.find_children("*", "StaticBody3D", true, false):
 		if prop is Prop and prop.footprint > 0:
 			_add_obstacle(prop.global_position, prop.footprint * prop.global_basis.get_scale().x)
 		elif prop is Portal:
 			_add_obstacle(prop.global_position, Portal.INNER.x / 2 + Portal.PILLAR)
-	_populate(world)
+		elif prop is Fence:
+			_fences.append(prop.ends())
+	habitat.populate(self, world)
 
 
 # Cada obstaculo se apunta en todas las casillas a las que llega, contando el cuerpo del animal mas gordo.
@@ -93,63 +100,9 @@ func _add_obstacle(at: Vector3, radius: float) -> void:
 			_obstacles.get_or_add(Vector2i(x, z), []).append(Vector3(at.x, at.z, radius))
 
 
-# ---------- Poblacion: aqui se decide que animales hay y donde ----------
-
-func _populate(world: Node3D) -> void:
-	# Aldea
-	for yard: Vector2 in [Vector2(-39, 20), Vector2(-31, 8)]:
-		for i in 3:
-			var hen := _add(Kind.HEN, yard, 6)
-			if i == 0:
-				for c in 3:
-					_add(Kind.CHICK, yard, 1.6, hen)
-	_add(Kind.HUSKY, Vector2(-33, 17), 12)
-	_add(Kind.SHIBA, Vector2(-44, 12), 10)
-	_add(Kind.CAT, Vector2(-40, 9), 8)
-	_add(Kind.CAT, Vector2(-30, 25), 8)
-
-	# Bosque
-	for glade: Vector2 in [Vector2(2, -48), Vector2(-62, -32), Vector2(-8, 52)]:
-		var stag := _add(Kind.STAG, glade, 14)
-		for i in 3:
-			_add(Kind.DOE, glade, 6, stag)
-	for den: Vector2 in [Vector2(-46, -30), Vector2(10, -64), Vector2(-30, 58), Vector2(-68, 36)]:
-		_add(Kind.FOX, den, 16)
-
-	# Lago: ranas en la orilla y sobre algunos nenufares, y bancos de peces
-	for i in 9:
-		var dir := Vector2.from_angle(2.2 + i * 0.42)
-		var p := Terrain.LAKE + dir * 15
-		while Terrain.surface_at(p.x, p.y) < 0.2 and p.distance_to(Terrain.LAKE) < 60:
-			p += dir * 0.4
-		_add(Kind.FROG, p, 2.5)
-	var pads := world.find_children("NenufarA*", "StaticBody3D", true, false)
-	for i in range(0, mini(pads.size(), 12), 3):
-		var at: Vector3 = pads[i].global_position
-		_add(Kind.FROG, Vector2(at.x, at.z), 0, null, at.y + 0.05)
-	for school: Array in [[Vector2(16, 10), Kind.TROUT], [Vector2(26, -8), Kind.ORANGE_FISH], [Vector2(30, 22), Kind.TROUT], [Vector2(38, 12), Kind.BLUE_FISH]]:
-		var leader := _add(school[1], school[0], 12)
-		for i in 4:
-			_add(school[1], school[0], 1.4, leader)
-
-	# Cueva
-	var room := Vector2(Cave.BIG_ROOM.x, Cave.BIG_ROOM.z)
-	var pool := Vector2(Cave.POOL_ROOM.x, Cave.POOL_ROOM.z)
-	_add(Kind.BIG_SPIDER, room + Vector2(-1, -1), 4.5)
-	for i in 4:
-		_add(Kind.SMALL_SPIDER, room, 5.5)
-	for i in 2:
-		_add(Kind.SMALL_SPIDER, pool + Vector2(-4, 0), 3)
-	for i in 2:
-		_add(Kind.RAT, Vector2(-18.2, -45), 4)
-	for i in 6:
-		_add(Kind.BAT, room, 4.2, null, Cave.BIG_ROOM.y + 4.6)
-	for i in 3:
-		_add(Kind.BAT, pool, 3, null, Cave.POOL_ROOM.y + 3.4)
-
-
-func _add(kind: int, home: Vector2, roam: float, leader: Animal = null, height := NAN) -> Animal:
-	var a := Animal.new()
+## Un animal nuevo, cerca de home (x, z) y sin alejarse mas de roam. Lo llama Habitat.populate.
+func add(kind: int, home: Vector2, roam: float, leader: Animal = null, height := NAN) -> Animal:
+	var a := _new_animal()
 	a.id = _animals.size()
 	a.kind = kind
 	a.species = _table[kind]
@@ -168,11 +121,15 @@ func _add(kind: int, home: Vector2, roam: float, leader: Animal = null, height :
 	if not is_nan(height):
 		a.position.y = height
 	else:
-		a.position.y = -1.2 if _is_fish(kind) else _ground_at(a, a.position)
+		a.position.y = -1.2 if _is_fish(kind) else _habitat.height_at(kind, a.position)
 	a.home.y = a.position.y
 	a.target = a.position
 	_animals.append(a)
 	return a
+
+
+func _new_animal() -> Animal:
+	return Animal.new()
 
 
 # ---------- Simulacion ----------
@@ -476,18 +433,22 @@ func _go(a: Animal, dir: Vector3, speed: float, act: int, turn := true) -> bool:
 		var d := dir.rotated(Vector3.UP, angle if a.id % 2 == 0 else -angle)
 		if not _can_stand(a, a.position + d * (s.body + 0.35 + speed * 0.12)):
 			continue
-		if turn:
-			_face(a, d, s.turn)
-			# Avanza hacia donde mira, y frena si aun esta girando: asi describe curvas y no patina.
-			var facing := Vector3(-sin(a.yaw), 0, -cos(a.yaw))
-			var next := a.position + facing * (speed * clampf(facing.dot(d), 0.15, 1) * DT)
-			a.position = next if _can_stand(a, next) else a.position + d * (speed * 0.5 * DT)
-		else:
-			a.position += d * (speed * DT)
-		a.position.y = _ground_at(a, a.position)
-		a.act = act
+		_advance(a, d, speed, act, turn)
 		return true
 	return false
+
+
+func _advance(a: Animal, d: Vector3, speed: float, act: int, turn := true) -> void:
+	if turn:
+		_face(a, d, a.species.turn)
+		# Avanza hacia donde mira, y frena si aun esta girando: asi describe curvas y no patina.
+		var facing := Vector3(-sin(a.yaw), 0, -cos(a.yaw))
+		var next := a.position + facing * (speed * clampf(facing.dot(d), 0.15, 1) * DT)
+		a.position = next if _can_stand(a, next) else a.position + d * (speed * 0.5 * DT)
+	else:
+		a.position += d * (speed * DT)
+	a.position.y = _habitat.height_at(a.kind, a.position)
+	a.act = act as Act
 
 
 func _can_stand(a: Animal, p: Vector3) -> bool:
@@ -500,28 +461,18 @@ func _can_stand(a: Animal, p: Vector3) -> bool:
 		# Si ya estaba dentro (aparecio pegado a una pared), se le deja salir.
 		if d < (o.z + body) * (o.z + body) and d <= now.distance_squared_to(center):
 			return false
-	if _is_fish(a.kind):
-		return Terrain.surface_at(p.x, p.z) < -1.6
-	if _in_cave(a.kind):
-		var spot := Cave.locate(p.x, p.z)
-		return spot.t > 0.8 and absf(spot.u) * spot.half < spot.half - body - 0.7 and Cave.floor_in(spot) > Cave.POOL_SURFACE + 0.05
-	if absf(p.x) > 84 or absf(p.z) > 84:
-		return false
-	if absf(p.x - Cave.MOUTH_X) < 6 and p.z < -27 and p.z > -40:
-		return false # la trinchera de la cueva
-	var h := Terrain.surface_at(p.x, p.z)
-	if h < 0.6:
-		return false
-	var run := maxf(0.2, flat.distance_to(now))
-	return run > 3 or absf(h - Terrain.surface_at(now.x, now.y)) < run * 0.8
+	return not fenced(now, flat, body) and _habitat.allows(a.kind, body, now, flat)
 
 
-func _ground_at(a: Animal, p: Vector3) -> float:
-	return Cave.floor_at(p.x, p.z) if _in_cave(a.kind) else Terrain.surface_at(p.x, p.z)
-
-
-func _in_cave(kind: int) -> bool:
-	return kind >= Kind.BIG_SPIDER # aranas, murcielagos y ratas son los ultimos de la lista
+## Si hay una valla entre dos puntos, o si el segundo se acerca demasiado a una.
+func fenced(from: Vector2, to: Vector2, body := 0.0) -> bool:
+	for f in _fences:
+		if Geometry2D.segment_intersects_segment(from, to, f[0], f[1]) != null:
+			return true
+		var d := to.distance_to(Geometry2D.get_closest_point_to_segment(to, f[0], f[1]))
+		if body > 0 and d < body + Fence.THICK and d <= from.distance_to(Geometry2D.get_closest_point_to_segment(from, f[0], f[1])):
+			return true
+	return false
 
 
 func _is_fish(kind: int) -> bool:

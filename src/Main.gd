@@ -8,8 +8,9 @@ extends Node
 ##   --clase=2           el bot: su clase, por posicion en CharacterOptions.CLASSES; sin esto, al azar
 ##   --espera=20         servidor: segundos que se espera a mas gente antes de una partida
 ##   --capturas=3        servidor o sin conexion: las que hacen falta para ganar en banderas
-##   --minutos=8         servidor o sin conexion: lo que dura una partida de banderas
+##   --minutos=8         servidor o sin conexion: lo que dura una partida de banderas o del gallinero
 ##   --pruebas-banderas  comprueba los casos raros de ese modo y sale: ver FlagTrial
+##   --pruebas-gallinero lo mismo con el Gran Gallinero: ver HenTrial
 ##   --torneo            mide el equilibrio entre clases y sale: ver Tournament
 
 
@@ -19,6 +20,9 @@ func _ready() -> void:
 		return
 	if Platform.has_flag("pruebas-banderas"):
 		add_child(FlagTrial.new())
+		return
+	if Platform.has_flag("pruebas-gallinero"):
+		add_child(HenTrial.new())
 		return
 	var net: NetApi = $Net
 	var port := Platform.arg("port", str(Protocol.DEFAULT_PORT)).to_int()

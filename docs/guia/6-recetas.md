@@ -25,7 +25,7 @@ flowchart LR
 | Colores y clases | `Shared/CharacterOptions.gd` | Sí |
 | Habilidades de clase | `Shared/Abilities.gd` | Sí |
 | Gestos | `Shared/Emotes.gd` y otros tres | Sí |
-| Animales | `Server/FaunaSim.gd` | Solo si cambias `Fauna.Kind` |
+| Animales | `Server/FaunaSim.gd` y `ValleyHabitat.gd` | Solo si cambias `Fauna.Kind` |
 | Objetos del mapa | `escenas/Mundo.tscn` | Sí, si tienen colisión |
 | Forma del terreno | `Shared/Terrain.gd` | Sí |
 | Textos y botones | `Client/UI/` | No |
@@ -131,7 +131,7 @@ Pruébalo offline contra bots difíciles. Si uno se queda siempre en el mismo si
 
 1. Arrastra `escenas/props/Portal.tscn` al nodo `Portales` de `Mundo.tscn`. El frente, -Z, tiene que dar a un sitio llano: por ahí se vuelve.
 2. Rellena en el inspector `id` (no lo cambies después: con él se guarda como descubierto), `title`, `color`, `map` y el grupo *Pantalla de carga*.
-3. `mode` es el tipo de partida. `carrera`, `arena` y `banderas` ya existen; uno nuevo es una clase que extiende `Match`, apuntada en `MatchMaker.MODES`.
+3. `mode` es el tipo de partida. `carrera`, `arena`, `banderas` y `gallinero` ya existen; uno nuevo es una clase que extiende `Match`, apuntada en `MatchMaker.MODES`.
 4. Pon algún `Poste.tscn` en los cruces, del mismo color.
 5. Sube `Protocol.VERSION` y reinicia el servidor.
 
@@ -145,6 +145,16 @@ Pruébalo offline contra bots difíciles. Si uno se queda siempre en el mismo si
 - **El terreno:** mira [el campo de banderas](4-mundo-y-animales.md#el-campo-de-banderas).
 
 Después ejecuta `godot --headless --path . -- --pruebas-banderas --data=<carpeta temporal>`: ninguna línea debe decir `MAL`.
+
+## Cambiar el gallinero
+
+- **Minutos, número de gallinas, lo que vale el gallo y la distancia para cogerlas:** arriba en `HenYard.gd`. Para probar sin tocar nada, `--minutos=1`.
+- **Sustos:** arriba en `HenFlock.gd`: a cuántos metros huyen, cuánto tardan en calmarse y cuánto tiran unas de otras.
+- **Lo que aguanta el gallo en brazos y el minuto extra:** arriba en `HenMode.gd`.
+- **Los bots:** quién arrea, roba o defiende lo reparte `HenMode`; qué hace cada papel está en `HenBrain`.
+- **El terreno:** mira [la granja](4-mundo-y-animales.md#la-granja-del-gallinero).
+
+Después ejecuta `godot --headless --path . -- --pruebas-gallinero --data=<carpeta temporal>`: ninguna línea debe decir `MAL`.
 
 ## Hacer una pantalla de carga
 
@@ -199,10 +209,10 @@ Si el modelo ya trae el clip, como `Cheer`, sáltate el paso 4 y pon su nombre e
 
 ## Añadir un animal
 
-**Más de los que ya hay:** una línea en `FaunaSim._populate`. Los números son el lugar (X, Z) y cuántos metros se aleja.
+**Más de los que ya hay:** una línea en `ValleyHabitat.populate`. Los números son el lugar (X, Z) y cuántos metros se aleja.
 
 ```gdscript
-_add(Kind.FOX, Vector2(20, -60), 14)
+sim.add(Kind.FOX, Vector2(20, -60), 14)
 ```
 
 **Una especie nueva.** Ejemplo: un lobo que reutiliza el modelo del husky.
@@ -213,14 +223,14 @@ _add(Kind.FOX, Vector2(20, -60), 14)
 enum Kind { ..., DOE, FOX, WOLF, FROG, ... }
 ```
 
-**2.** `src/Server/FaunaSim.gd`: en `_table`, sus números (andar, correr, vista, cuerpo, giro); en `_populate`, su sitio.
+**2.** `src/Server/FaunaSim.gd`: en `_table`, sus números (andar, correr, vista, cuerpo, giro). En `ValleyHabitat.populate`, su sitio.
 
 ```gdscript
 Kind.WOLF: Species.new(1.4, 8, 12, 0.5, 5),
 ```
 
 ```gdscript
-_add(Kind.WOLF, Vector2(20, -60), 14)
+sim.add(Kind.WOLF, Vector2(20, -60), 14)
 ```
 
 **3.** `src/Client/AnimalVisual.gd`, en `LOOKS`. `model` es el nombre del `.glb` de `assets/animales`.

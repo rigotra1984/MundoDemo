@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Client/LoadingArt.gd" id="arte"]
+[ext_resource type="Script" path="res://src/Client/Pose.gd" id="pose"]
+[ext_resource type="Script" path="res://src/Client/AnimalPose.gd" id="animal"]
+[ext_resource type="PackedScene" path="res://escenas/mapas/Gallinero.tscn" id="mapa"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_x7vq6"]
+sky_top_color = Color(0.24705882, 0.50980395, 0.7882353, 1)
+sky_horizon_color = Color(0.8117647, 0.8901961, 0.91764706, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.49803922, 0.6392157, 0.6901961, 1)
+ground_horizon_color = Color(0.8117647, 0.8901961, 0.91764706, 1)
+
+[sub_resource type="Sky" id="Sky_66et6"]
+sky_material = SubResource("ProceduralSkyMaterial_x7vq6")
+
+[sub_resource type="Environment" id="Environment_67jcw"]
+background_mode = 2
+sky = SubResource("Sky_66et6")
+ambient_light_source = 3
+ambient_light_energy = 0.55
+fog_enabled = true
+fog_light_color = Color(0.7647059, 0.85490197, 0.89411765, 1)
+fog_density = 0.0018
+fog_sky_affect = 0.0
+
+[node name="Gallinero" type="Node3D"]
+script = ExtResource("arte")
+output = "res://assets/cargas/gallinero.webp"
+
+[node name="Mapa" parent="." instance=ExtResource("mapa")]
+
+[node name="Camara" type="Camera3D" parent="."]
+transform = Transform3D(0.74900, 0.08518, -0.65708, 0.00000, 0.99170, 0.12856, 0.66257, -0.09629, 0.74278, -13.2, 1.9, 4.6)
+fov = 50
+
+[node name="Personaje1" type="Node3D" parent="."]
+transform = Transform3D(-0.44721, 0, 0.89443, 0, 1, 0, -0.89443, 0, -0.44721, -10.6, 0.03, 1.6)
+script = ExtResource("pose")
+kind = 3
+clip = "Running_A"
+moment = 0.3
+skin = 0
+hair = 2
+cloth = 2
+pet = 0
+
+[node name="Personaje2" type="Node3D" parent="."]
+transform = Transform3D(-0.54499, 0, 0.83844, 0, 1, 0, -0.83844, 0, -0.54499, -6.6, 0.03, -1.4)
+script = ExtResource("pose")
+kind = 1
+clip = "Running_A"
+moment = 0.75
+skin = 1
+hair = 4
+cloth = 1
+
+[node name="Personaje3" type="Node3D" parent="."]
+transform = Transform3D(-0.12855, 0, 0.99170, 0, 1, 0, -0.99170, 0, -0.12855, -7.6, 0.03, -5.2)
+script = ExtResource("pose")
+kind = 4
+clip = "Running_A"
+moment = 0.45
+skin = 2
+hair = 1
+cloth = 0
+pet = 0
+
+[node name="Animal1" type="Node3D" parent="."]
+transform = Transform3D(-0.29116, 0, 0.95667, 0, 1, 0, -0.95667, 0, -0.29116, -8.7, 0.03, 1.2)
+script = ExtResource("animal")
+kind = 8
+
+[node name="Animal2" type="Node3D" parent="."]
+transform = Transform3D(0.60000, 0, 0.80000, 0, 1, 0, -0.80000, 0, 0.60000, -11.6, 0.03, -1.2)
+script = ExtResource("animal")
+kind = 0
+
+[node name="Animal3" type="Node3D" parent="."]
+transform = Transform3D(0.24254, 0, 0.97014, 0, 1, 0, -0.97014, 0, 0.24254, -12.6, 0.03, -0.4)
+script = ExtResource("animal")
+kind = 0
+
+[node name="Animal4" type="Node3D" parent="."]
+transform = Transform3D(0.78087, 0, -0.62470, 0, 1, 0, 0.62470, 0, 0.78087, -4, 0.03, -3.5)
+script = ExtResource("animal")
+kind = 0
+
+[node name="Ambiente" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_67jcw")
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.7880108, -0.4575257, 0.41195792, 0, 0.66913056, 0.74314487, -0.6156615, -0.58560616, 0.5272821, 0, 0, 0)
+light_color = Color(1, 0.9411765, 0.8392157, 1)
+light_energy = 0.85
+shadow_enabled = true
+shadow_bias = 0.06
+shadow_normal_bias = 2.5
+directional_shadow_mode = 1
+directional_shadow_max_distance = 90.0

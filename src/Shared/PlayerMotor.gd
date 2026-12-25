@@ -7,7 +7,8 @@ extends CharacterBody3D
 enum Anim { IDLE, WALK, RUN, BACK, STRAFE_LEFT, STRAFE_RIGHT, AIR, SWIM_IDLE, SWIM,
 	WAVE, DANCE, SCRATCH, CHEER, SIT, STRETCH, BOW, CLAP,
 	CHARGE, PUSH, HIT, DODGE, DODGE_BACK, DODGE_LEFT, DODGE_RIGHT,
-	GUARD, PARRY, SPIN_UP, SPIN, BLINK, TRIP, SET_TRAP, DOWN, TRAPPED }
+	GUARD, PARRY, SPIN_UP, SPIN, BLINK, TRIP, SET_TRAP, DOWN, TRAPPED,
+	PICK_UP }
 
 # --- Numeros para ajustar la sensacion del juego ---
 const RUN_SPEED := 7.0
@@ -34,7 +35,9 @@ const DODGE_TICKS := 15
 const DODGE_SPEED := 16.0      # 4 m en total
 const DODGE_EVERY := 180
 const PUSH_POSE := 18          # ticks que se le ve golpear
-const LOADED_SPEED := 0.9      # con una bandera a cuestas, en tierra y en el agua
+const LOADED_SPEED := 0.9      # con una bandera o una gallina encima, en tierra y en el agua
+const LIFT_TICKS := 18         # lo que se tarda en coger algo en brazos...
+const LIFT_SPEED := 0.45       # ...y a que parte de tu velocidad te mueves mientras
 
 # Profundidad medida desde los pies hasta la superficie del agua.
 const FLOAT_DEPTH := 1.2       # donde flotas
@@ -80,8 +83,10 @@ var used := false
 ## La habilidad (Abilities.Type) que alcanza a otros en este tick, o NONE. A quien, lo decide el servidor.
 var cast := Abilities.NONE
 
-# Bandera: ver MotorState.
+# Lo que lleva encima: ver MotorState.
 var carrying := false
+var full_hands := false
+var lift := 0
 var loads := 0
 ## Ha soltado en este tick lo que llevaba, porque ha querido.
 var let_go := false
@@ -136,6 +141,8 @@ func capture() -> MotorState:
 	s.fallen = fallen
 	s.ability_held = _ability_held
 	s.carrying = carrying
+	s.full_hands = full_hands
+	s.lift = lift
 	s.loads = loads
 	s.drop_held = _drop_held
 	return s
@@ -166,6 +173,8 @@ func restore(s: MotorState) -> void:
 	fallen = s.fallen
 	_ability_held = s.ability_held
 	carrying = s.carrying
+	full_hands = s.full_hands
+	lift = s.lift
 	loads = s.loads
 	_drop_held = s.drop_held
 
@@ -242,9 +251,14 @@ func parried() -> void:
 	pushes = (pushes + 1) & 0xFF
 
 
-## El servidor le da la bandera, o se la quita. Como los golpes, el cliente se entera por un contador: loads.
-func load_up(now: bool) -> void:
+## El servidor le da algo que llevar, o se lo quita. Como los golpes, el cliente se entera por un contador: loads.
+## in_arms: le ocupa las manos, como una gallina; una bandera va a la espalda.
+func load_up(now: bool, in_arms := false) -> void:
 	carrying = now
+	full_hands = now and in_arms
+	lift = LIFT_TICKS if full_hands else 0
+	if full_hands:
+		charge = 0
 	loads = (loads + 1) & 0xFF
 	if now:
 		ability = 0
@@ -325,13 +339,15 @@ static func _still(input: PlayerInput) -> PlayerInput:
 	return i
 
 
-## Soltar la bandera: bucear, pero en tierra.
+## Soltar lo que lleva: bucear, pero en tierra.
 func _drop_step(input: PlayerInput) -> void:
 	var held_now := input.has(PlayerInput.DOWN)
 	let_go = carrying and held_now and not _drop_held and not swimming
 	_drop_held = held_now
 	if let_go:
 		carrying = false
+		full_hands = false
+		lift = 0
 
 
 ## Recargas, empujon, esquiva y habilidad. Solo cuenta lo que haces tu: a quien le das no se predice.
@@ -347,6 +363,7 @@ func _fight_step(input: PlayerInput) -> void:
 	ability_wait = maxi(0, ability_wait - 1)
 	slow = maxi(0, slow - 1)
 	parry = maxi(0, parry - 1)
+	lift = maxi(0, lift - 1)
 	if ability > 0:
 		_ability_step()
 	if dodge > 0:
@@ -369,7 +386,7 @@ func _fight_step(input: PlayerInput) -> void:
 	if wants_dodge and dodge_wait == 0 and grounded and slow == 0: # con el cepo en el pie, ni esquivas ni habilidades
 		_start_dodge(input)
 	elif input.has(PlayerInput.PUSH):
-		if push_wait == 0:
+		if push_wait == 0 and not full_hands:
 			charge = mini(charge + 1, CHARGE_TICKS)
 	elif charge > 0:
 		struck = clampf((charge - CHARGE_TAP) / float(CHARGE_TICKS - CHARGE_TAP), 0, 1)
@@ -455,6 +472,8 @@ func _fight_anim() -> Anim:
 			Abilities.Type.TRAP: return Anim.SET_TRAP
 	if dodge > 0:
 		return _dodge_anim
+	if lift > 0:
+		return Anim.PICK_UP
 	if push_wait > PUSH_EVERY - PUSH_POSE:
 		return Anim.PUSH
 	return Anim.CHARGE if charge > 0 else Anim.IDLE
@@ -488,6 +507,8 @@ func _ground_step(input: PlayerInput, depth: float, jump_pressed: bool) -> bool:
 		speed *= Abilities.SLOW_SPEED
 	if carrying:
 		speed *= LOADED_SPEED
+	if lift > 0:
+		speed *= LIFT_SPEED
 
 	# En el suelo respondes al instante; en el aire casi conservas la inercia.
 	var accel := 70.0 if grounded else 9.0

@@ -1,7 +1,7 @@
 class_name Protocol
 ## Constantes que cliente y servidor deben compartir. Si cambias el formato de un mensaje, sube VERSION.
 
-const VERSION := 7
+const VERSION := 8
 const DEFAULT_PORT := 7777
 const MAX_PEERS := 64
 
@@ -28,3 +28,16 @@ const MAP_SPACING := 600.0
 const MAP_SLOTS := 16
 
 const MAX_CHARACTERS_PER_ACCOUNT := 6
+
+
+## Donde esta cada sitio: 0 es el valle y desde 1, los huecos de los mapas aparte.
+static func origin_of(place: int) -> Vector3:
+	return MAPS_AT + Vector3((place - 1) % 4, 0, (place - 1) / 4) * MAP_SPACING if place > 0 else Vector3.ZERO
+
+
+## Al reves: que sitio empieza ahi.
+static func place_at(origin: Vector3) -> int:
+	for place in range(1, MAP_SLOTS + 1):
+		if origin_of(place) == origin:
+			return place
+	return 0
