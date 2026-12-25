@@ -278,6 +278,7 @@ func _on_input(peer: int, data: PackedByteArray) -> void:
 	if not _sessions.has(peer) or not _sessions[peer].player:
 		return
 	var p := _sessions[peer].player
+	p.seen = maxi(p.seen, PlayerInput.seen_in(data)) # los paquetes pueden llegar desordenados
 	for input in PlayerInput.unpack(data):
 		if input.seq <= p.last_received:
 			continue # repetido o viejo

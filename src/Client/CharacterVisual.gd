@@ -21,6 +21,16 @@ const CLIPS := {
 	Anim.BOW: ["gestos/reverencia", 1.0], Anim.CLAP: ["gestos/aplaudir", 1.0],
 }
 
+# Pelea: clip, segundo en el que empieza, segundo en el que acaba y en cuanto tiempo se hace. Al llegar al final
+# se queda en esa postura hasta la animacion siguiente.
+const MOVES := {
+	Anim.CHARGE: ["Unarmed_Melee_Attack_Punch_A", 0.0, 0.42, 0.22],
+	Anim.PUSH: ["Unarmed_Melee_Attack_Punch_A", 0.45, 0.95, 0.3],
+	Anim.HIT: ["Hit_B", 0.0, 0.8, 0.6],
+	Anim.DODGE: ["Dodge_Forward", 0.0, 0.4, 0.28], Anim.DODGE_BACK: ["Dodge_Backward", 0.0, 0.4, 0.28],
+	Anim.DODGE_LEFT: ["Dodge_Left", 0.0, 0.4, 0.28], Anim.DODGE_RIGHT: ["Dodge_Right", 0.0, 0.4, 0.28],
+}
+
 # Lo que hace el personaje por su cuenta cuando esta parado, y con que frecuencia relativa.
 const FIDGETS := {
 	"gestos/mirar": 4.0, "gestos/rascarse": 2.5, "gestos/estirarse": 2.0, "gestos/impaciente": 2.0,
@@ -34,6 +44,10 @@ var _tilt := Node3D.new()
 var _model: Node3D
 var _player: AnimationPlayer
 var _label: Label3D
+var _name := ""
+var _team := 0
+var _ring: MeshInstance3D # el aro del equipo
+var _stop_at := INF # segundo del clip en el que se queda parado
 var _skeleton: Skeleton3D
 var _current := NONE
 var _tilt_angle := 0.0
@@ -75,7 +89,7 @@ func apply(c: CharacterData, show_name := false) -> void:
 	if not show_name:
 		return
 	_label = Label3D.new()
-	_label.text = c.name
+	_name = c.name
 	_label.position = Vector3.UP * 2.45
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.pixel_size = 0.0045
@@ -84,6 +98,34 @@ func apply(c: CharacterData, show_name := false) -> void:
 	_label.modulate = Color("ffe9a8")
 	_label.outline_modulate = Color(0, 0, 0, 0.85)
 	add_child(_label)
+	mark(_team)
+
+
+## Señala su equipo con el color, una letra en el nombre y un aro de forma distinta. 0 lo quita.
+func mark(team: int) -> void:
+	_team = team
+	if _label:
+		_label.text = Arena.TEAM_MARKS[team] + _name
+		_label.modulate = Arena.TEAM_COLORS[team]
+	if _ring:
+		_ring.queue_free()
+		_ring = null
+	if team == 0 or not Platform.draws:
+		return
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = 0.52
+	mesh.outer_radius = 0.64
+	mesh.rings = 32 if team == 1 else 4 # redondo o en rombo
+	mesh.ring_segments = 4
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Arena.TEAM_COLORS[team]
+	mesh.material = glow
+	_ring = MeshInstance3D.new()
+	_ring.mesh = mesh
+	_ring.position.y = 0.05
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_ring)
 
 
 func _set_model(scene: String) -> void:
@@ -138,13 +180,22 @@ static func _is_swim(a: int) -> bool:
 
 
 func play(anim: int) -> void:
-	if anim == _current or not _player or not CLIPS.has(anim):
+	if anim == _current or not _player or not CLIPS.has(anim) and not MOVES.has(anim):
 		return
 	var before := _current
 	_current = anim
 	_busy = 0
 	_next_fidget = randf_range(2.5, 7)
+	_stop_at = INF
 	_sound_of_change(before, anim)
+
+	if MOVES.has(anim):
+		var move: Array = MOVES[anim]
+		_player.get_animation(move[0]).loop_mode = Animation.LOOP_NONE
+		_player.play(move[0], 0.06, (move[2] - move[1]) / move[3])
+		_player.seek(move[1])
+		_stop_at = move[2]
+		return
 
 	if anim == Anim.IDLE and before == Anim.AIR: # dobla las rodillas al caer
 		_play_once("Jump_Land", 0.08)
@@ -190,6 +241,8 @@ func _play_once(clip: String, blend: float) -> void:
 func animate(delta: float) -> void:
 	if not _player:
 		return
+	if _stop_at < INF and _player.is_playing() and _player.current_animation_position >= _stop_at:
+		_player.pause()
 	if _busy > 0:
 		# Se funde con la animacion base un poco antes de acabar, para que no haya corte.
 		_busy -= delta
@@ -216,6 +269,19 @@ func _pick_fidget() -> String:
 
 func _sound_of_change(before: int, now: int) -> void:
 	if not audible or before == NONE:
+		return
+	if now == Anim.PUSH:
+		Sfx.play("empujon", global_position, -5)
+		return
+	if now == Anim.HIT:
+		Sfx.play("golpe", global_position, 0, 1, 45)
+		Sfx.dust(global_position + Vector3.UP * 0.9, 1)
+		return
+	if now >= Anim.DODGE and now <= Anim.DODGE_RIGHT:
+		Sfx.play("esquiva", global_position, -7)
+		Sfx.dust(global_position + Vector3.UP * 0.1, 0.4)
+		return
+	if now == Anim.CHARGE:
 		return
 	if _is_swim(now) and not _is_swim(before):
 		var dive := before == Anim.AIR

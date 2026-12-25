@@ -1,7 +1,7 @@
 class_name MotorState
 ## Todo lo necesario para reanudar la simulacion de un jugador desde un punto exacto.
 
-const SIZE := 34
+const SIZE := 42
 const FOREVER := 0xFFFFFFFF
 
 var position: Vector3
@@ -12,6 +12,17 @@ var jump_held := false
 var clock := 0 # tick del jugador: dice donde estan los obstaculos moviles
 var hold := 0  # mientras clock no llegue aqui, los controles no le mueven: es la parrilla de salida
 var trips := 0 # veces que el servidor lo ha cambiado de sitio (vuelve a 0 tras 255): asi no parece una correccion
+
+# Pelea. Todo en ticks que faltan, salvo charge, que sube.
+var bout := 0       # ronda de la arena, desde 1; con 0 no se puede empujar ni esquivar
+var charge := 0     # lo que lleva cargando el empujon
+var push_wait := 0  # para poder volver a empujar
+var dodge_wait := 0
+var dodge := 0      # de esquiva: nadie le alcanza
+var stun := 0       # sin control
+var shield := 0     # a salvo de otro empujon, para que no lo encadenen
+var pushes := 0     # empujones recibidos (vuelve a 0 tras 255): asi no parecen una correccion
+var dodge_held := false
 
 
 static func at(p: Vector3, tick: int) -> MotorState:
@@ -26,10 +37,12 @@ func write(b: StreamPeerBuffer) -> void:
 		b.put_float(v.x)
 		b.put_float(v.y)
 		b.put_float(v.z)
-	b.put_u8((1 if grounded else 0) | (2 if swimming else 0) | (4 if jump_held else 0))
+	b.put_u8((1 if grounded else 0) | (2 if swimming else 0) | (4 if jump_held else 0) | (8 if dodge_held else 0))
 	b.put_u32(clock)
 	b.put_u32(hold)
 	b.put_u8(trips)
+	for v: int in [bout, charge, push_wait, dodge_wait, dodge, stun, shield, pushes]:
+		b.put_u8(v)
 
 
 static func read(b: StreamPeerBuffer) -> MotorState:
@@ -40,7 +53,16 @@ static func read(b: StreamPeerBuffer) -> MotorState:
 	s.grounded = f & 1 != 0
 	s.swimming = f & 2 != 0
 	s.jump_held = f & 4 != 0
+	s.dodge_held = f & 8 != 0
 	s.clock = b.get_u32()
 	s.hold = b.get_u32()
 	s.trips = b.get_u8()
+	s.bout = b.get_u8()
+	s.charge = b.get_u8()
+	s.push_wait = b.get_u8()
+	s.dodge_wait = b.get_u8()
+	s.dodge = b.get_u8()
+	s.stun = b.get_u8()
+	s.shield = b.get_u8()
+	s.pushes = b.get_u8()
 	return s

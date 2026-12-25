@@ -35,6 +35,7 @@ El mapa mide 200 × 200 m con el centro en (0, 0). **X** crece hacia el este, **
 | Isla | 46, 0 |
 | Salida de la carrera | -24, 9 |
 | Portal del gran circuito | -21, -56 |
+| Portal de la Arena del Lago | 46, -4 |
 | Colina del mirador | -22, -52 |
 | Boca de la cueva | -17, -38 |
 | Sala grande de la cueva | -23, -55 |
@@ -84,6 +85,12 @@ Hay dos: el nodo `Carrera` del valle y `escenas/mapas/CircuitoGrande.tscn`, en s
 Cada `RouteStep` dice cómo se llega a él: `RUN` corriendo, `JUMP` de un salto, `RIDE` en una balsa o `CROSS` esperando a que el mazo deje pasar.
 
 Entre el recorrido de la balsa y cualquier borde debe quedar **1 m**: el personaje mide 76 cm de ancho y así nadie queda atrapado.
+
+## La arena
+
+`escenas/mapas/ArenaDelLago.tscn` tiene un nodo `Arena`, que construye la plataforma por código: un hexágono central y dos anillos, de 6 y 12 trozos. Dentro lleva `Grada`, donde esperan los que caen.
+
+Cada trozo es un `Slab`, un `Obstacle` que tiembla segundo y medio y se hunde. El anillo de fuera cae entre los segundos 20 y 35, el de dentro entre el 38 y el 51, y el centro en el 57. El orden cambia en cada ronda. Los radios se cambian en el inspector; los tiempos, en `Arena._ready`.
 
 ## Los portales
 

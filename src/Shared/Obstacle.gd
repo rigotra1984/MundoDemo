@@ -5,7 +5,8 @@ extends StaticBody3D
 ## servidor coinciden, y el cliente puede repetir inputs. Nunca AnimatableBody3D: no se deja recolocar en el acto.
 ## Solo la viajera tiene colision. El tronco y el mazo golpean por formula, asi que no pueden aplastar a nadie.
 
-enum Type { TRAVELER, SPINNER, PENDULUM }
+## SLAB es un trozo de la arena: ver Slab.
+enum Type { TRAVELER, SPINNER, PENDULUM, SLAB }
 
 const NEAR := 25.0        # mas lejos no puede tocarte: ni se recoloca
 const BAR_HEIGHT := 0.3   # tronco: altura del eje sobre el suelo
@@ -71,8 +72,8 @@ static func near(world: World3D, p: Vector3) -> Array[Obstacle]:
 	return list
 
 
-## Mueve la colision al sitio que toca en ese tick.
-func place(clock: int) -> void:
+## Mueve la colision al sitio que toca en ese tick. bout y elapsed, la ronda de arena y sus ticks, solo los usa Slab.
+func place(clock: int, _bout := 0, _elapsed := 0) -> void:
 	if type != Type.TRAVELER or clock == _placed:
 		return
 	_placed = clock
@@ -164,10 +165,10 @@ func _head_at(clock: float) -> Vector3:
 # ---------- Dibujo ----------
 
 ## Coloca los modelos de todos los obstaculos. El reloj puede ir entre dos ticks.
-static func draw_all(clock: float) -> void:
+static func draw_all(clock: float, bout := 0, elapsed := 0.0) -> void:
 	for o in _all:
 		if o._view:
-			o._draw_at(clock)
+			o._draw_at(clock, bout, elapsed)
 
 
 ## Todas las viajeras que se ven, para que el cliente les ponga barquero.
@@ -185,7 +186,7 @@ func drawn_phase() -> float:
 	return _phase(_drawn)
 
 
-func _draw_at(clock: float) -> void:
+func _draw_at(clock: float, _bout := 0, _elapsed := 0.0) -> void:
 	_drawn = clock
 	match type:
 		Type.TRAVELER: _view.global_position = _home.origin + _offset(clock)

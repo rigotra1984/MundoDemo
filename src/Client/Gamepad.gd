@@ -6,12 +6,15 @@ extends Node
 ## Lo ultimo que se toco fue un mando. En consola se empieza ya con el.
 static var active := Platform.console
 
+static var _device := 0 # el ultimo mando que se ha tocado
+
 ## Pantalla visible, para saber que enfocar.
 var screen: PadScreen
 
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventJoypadButton and e.pressed or e is InputEventJoypadMotion and absf(e.axis_value) > 0.5:
+		_device = e.device
 		_set_active(true)
 	elif e is InputEventKey or e is InputEventMouseButton or e is InputEventMouseMotion and e.relative.length() > 2:
 		_set_active(false)
@@ -36,6 +39,12 @@ func focus_screen() -> bool:
 		return false
 	first.grab_focus()
 	return true
+
+
+## Vibra, si se esta jugando con mando. light y strong, de 0 a 1: los dos motores.
+static func rumble(light: float, strong: float, seconds: float) -> void:
+	if active:
+		Input.start_joy_vibration(_device, light, strong, seconds)
 
 
 static func _set_active(now: bool) -> void:

@@ -16,6 +16,7 @@ var has_position := false
 var position: Vector3
 var yaw := 0.0
 var best_times := {} # id del circuito -> ticks
+var records := {} # id del reto -> marca, cuanto mas alta mejor: oleadas de la arena
 var portals: Array[String] = [] # id de los que ha descubierto
 
 
@@ -63,7 +64,7 @@ static func _typed(d: Dictionary, key: String, default: Variant) -> Variant:
 func to_save() -> Dictionary:
 	return {"Id": id, "Name": name, "Class": kind, "Skin": skin, "Hair": hair, "Cloth": cloth, "Cape": cape,
 		"HeadGear": head_gear, "Height": height, "HasPosition": has_position,
-		"X": position.x, "Y": position.y, "Z": position.z, "Yaw": yaw, "BestTimes": best_times, "Portals": portals}
+		"X": position.x, "Y": position.y, "Z": position.z, "Yaw": yaw, "BestTimes": best_times, "Records": records, "Portals": portals}
 
 
 static func from_save(d: Dictionary) -> CharacterData:
@@ -77,6 +78,10 @@ static func from_save(d: Dictionary) -> CharacterData:
 	for track: String in times:
 		if int(times[track]) > 0:
 			c.best_times[track] = int(times[track]) # JSON devuelve decimales
+	var marks: Dictionary = _typed(d, "Records", {})
+	for what: String in marks:
+		if int(marks[what]) > 0:
+			c.records[what] = int(marks[what])
 	for portal: Variant in _typed(d, "Portals", []):
 		if portal is String and not c.portals.has(portal):
 			c.portals.append(portal)

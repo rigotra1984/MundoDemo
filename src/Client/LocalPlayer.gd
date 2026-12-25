@@ -5,6 +5,8 @@ extends Node3D
 
 ## Un tick mas simulado.
 signal stepped
+## Te han empujado.
+signal shoved
 
 const ERROR_TOLERANCE := 0.02 # metros
 const TURN_SPEED := 3.1
@@ -14,6 +16,11 @@ const INPUTS_PER_PACKET := 4
 var motor := PlayerMotor.new()
 var visual := CharacterVisual.new()
 var corrections := 0
+var shoves := 0 # empujones recibidos: tampoco se pueden predecir, y no son fallos
+## Tick del servidor en el que se esta viendo a los demas. Lo pone GameClient.
+var seen := 0
+## Si se asigna, la camara sigue a este en vez de a ti.
+var watching: Node3D
 ## Si se asigna (modo --bot), decide los inputs en lugar del teclado o el mando.
 var brain: BotBrain
 
@@ -101,7 +108,7 @@ func _physics_process(_delta: float) -> void:
 		_pending.pop_front()
 		_predicted.pop_front()
 
-	_net.send_input(PlayerInput.pack(_pending, INPUTS_PER_PACKET))
+	_net.send_input(PlayerInput.pack(_pending, INPUTS_PER_PACKET, seen))
 	stepped.emit()
 
 
@@ -120,12 +127,16 @@ func _reconcile() -> void:
 	var hit := mine.position.distance_to(s.me.position) < ERROR_TOLERANCE and mine.swimming == s.me.swimming \
 			and mine.velocity.distance_to(s.me.velocity) < 0.2
 	var moved := mine.trips != s.me.trips # el servidor lo ha llevado a otro sitio: la prediccion no habia fallado
-	if hit and not moved and mine.clock == s.me.clock and mine.hold == s.me.hold:
+	var pushed := mine.pushes != s.me.pushes and not moved
+	if hit and not moved and not pushed and mine.bout == s.me.bout and mine.clock == s.me.clock and mine.hold == s.me.hold:
 		return
 
 	# El servidor manda: volver a su estado y rehacer lo que aun no ha visto.
 	# Que cambie solo el reloj o la espera de la salida tampoco es un fallo.
-	if not hit and not moved:
+	if pushed:
+		shoves += 1
+		shoved.emit()
+	elif not hit and not moved:
 		corrections += 1
 		if brain: # en las pruebas, para saber donde
 			print("[correccion] en %.2v, segun el servidor %.2v, velocidad %.2v y %.2v, reloj %d" % [mine.position, s.me.position, mine.velocity, s.me.velocity, s.me.clock])
@@ -150,12 +161,18 @@ func _read_controls() -> PlayerInput:
 
 	var jump := Input.is_action_pressed("jump")
 	var dive := Input.is_action_pressed("dive")
-	if not jump and not dive:
+	var push := Input.is_action_pressed("push")
+	var dodge := Input.is_action_pressed("dodge")
+	if not jump and not dive and not push and not dodge:
 		_wait_release = false
 	if jump and not _wait_release:
 		input.buttons |= PlayerInput.JUMP
 	if dive and not _wait_release:
 		input.buttons |= PlayerInput.DOWN
+	if push and not _wait_release:
+		input.buttons |= PlayerInput.PUSH
+	if dodge and not _wait_release:
+		input.buttons |= PlayerInput.DODGE
 	if Input.is_action_pressed("walk"):
 		input.buttons |= PlayerInput.WALK
 
@@ -212,4 +229,4 @@ func _process(delta: float) -> void:
 	visual.update_tilt(motor.velocity.y, delta)
 	if brain:
 		_camera.yaw = lerp_angle(_camera.yaw, motor.yaw, 1 - exp(-3 * delta))
-	_camera.follow(global_position, delta)
+	_camera.follow(watching.global_position if watching else global_position, delta)

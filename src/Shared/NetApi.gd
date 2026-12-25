@@ -5,7 +5,7 @@ extends Node
 ## ToServer... lo manda el cliente; ToClient... lo manda el servidor.
 ## Sin conexion no hay red: los dos extremos viven en el juego y se entregan los mensajes en mano.
 
-## Formas de jugar en una puerta: contra el reloj, solo con bots, o esperando a mas gente.
+## Formas de jugar en una puerta: contra el reloj (o las oleadas), solo con bots, o esperando a mas gente.
 enum Join { SOLO, BOTS, SEEK }
 
 # ---------- Cliente -> Servidor ----------
@@ -15,7 +15,7 @@ signal delete_received(peer: int, id: String)
 signal enter_received(peer: int, id: String)
 signal leave_received(peer: int)
 signal input_received(peer: int, data: PackedByteArray)
-signal join_received(peer: int, door: String, kind: int, bots: int, level: int)
+signal join_received(peer: int, door: String, kind: int, bots: int, level: int, teams: bool)
 signal accept_received(peer: int)
 signal loaded_received(peer: int)
 signal rematch_received(peer: int)
@@ -33,8 +33,8 @@ signal race_return_received(peer: int)
 @rpc("any_peer") func ToServerLeave() -> void:
 	if _serves(): leave_received.emit(_sender())
 ## Jugar en la puerta en la que estas. kind es un Join.
-@rpc("any_peer") func ToServerJoin(door: String, kind: int, bots: int, level: int) -> void:
-	if _serves(): join_received.emit(_sender(), door, kind, bots, level)
+@rpc("any_peer") func ToServerJoin(door: String, kind: int, bots: int, level: int, teams: bool) -> void:
+	if _serves(): join_received.emit(_sender(), door, kind, bots, level, teams)
 ## La partida a la que te apuntaste esta lista: entras.
 @rpc("any_peer") func ToServerAccept() -> void:
 	if _serves(): accept_received.emit(_sender())
@@ -61,7 +61,7 @@ func send_delete(id: String) -> void: _send(1, ToServerDelete, [id])
 func send_enter(id: String) -> void: _send(1, ToServerEnter, [id])
 func send_leave() -> void: _send(1, ToServerLeave, [])
 func send_race_return() -> void: _send(1, ToServerRaceReturn, [])
-func send_join(door: String, kind: Join, bots: int, level: int) -> void: _send(1, ToServerJoin, [door, kind, bots, level])
+func send_join(door: String, kind: Join, bots: int, level: int, teams: bool) -> void: _send(1, ToServerJoin, [door, kind, bots, level, teams])
 func send_accept() -> void: _send(1, ToServerAccept, [])
 func send_loaded() -> void: _send(1, ToServerLoaded, [])
 func send_rematch() -> void: _send(1, ToServerRematch, [])
@@ -92,6 +92,8 @@ signal invited(door: String, seconds: int)
 signal travel_received(door: String, at: Vector3)
 signal match_waiting_received(missing: Array)
 signal portals_received(known: Array, found: String)
+signal arena_received(state: int, bout: int, winner: String, rows: Array, ticks_left: int, best: int)
+signal push_landed(power: float)
 
 @rpc func ToClientCharacters(list: Array) -> void: characters_received.emit(list)
 @rpc func ToClientError(message: String) -> void: error_received.emit(message)
@@ -113,6 +115,9 @@ signal portals_received(known: Array, found: String)
 @rpc func ToClientTravel(door: String, at: Vector3) -> void: travel_received.emit(door, at)
 @rpc func ToClientMatchWaiting(missing: Array) -> void: match_waiting_received.emit(missing)
 @rpc func ToClientPortals(known: Array, found: String) -> void: portals_received.emit(known, found)
+@rpc func ToClientArena(state: int, bout: int, winner: String, rows: Array, ticks_left: int, best: int) -> void:
+	arena_received.emit(state, bout, winner, rows, ticks_left, best)
+@rpc func ToClientPushLanded(power: float) -> void: push_landed.emit(power)
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientSnapshot(data: PackedByteArray) -> void:
 	_delayed(snapshot_received.emit.bind(data))
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientFauna(data: PackedByteArray) -> void:
@@ -150,6 +155,12 @@ func send_travel(peer: int, door: String, at: Vector3) -> void: _send(peer, ToCl
 func send_match_waiting(peer: int, missing: Array) -> void: _send(peer, ToClientMatchWaiting, [missing])
 ## Los portales que conoces; found es el que acabas de descubrir, o "".
 func send_portals(peer: int, known: Array, found: String) -> void: _send(peer, ToClientPortals, [known, found])
+## state es un Arena.State. rows: lista de [id, nombre, equipo, rondas ganadas, rivales tirados, ha caido], de mejor a peor.
+## winner: quien gana la ronda o la partida, o "" si hay empate. best: record de oleadas, o -1 si no es supervivencia.
+func send_arena(peer: int, state: int, bout: int, winner: String, rows: Array, ticks_left: int, best: int) -> void:
+	_send(peer, ToClientArena, [state, bout, winner, rows, ticks_left, best])
+## Tu empujon ha dado a alguien. Al empujado se lo dice su foto.
+func send_push_landed(peer: int, power: float) -> void: _send(peer, ToClientPushLanded, [power])
 func send_snapshot(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientSnapshot, [data])
 func send_fauna(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientFauna, [data])
 

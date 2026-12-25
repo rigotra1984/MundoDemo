@@ -5,8 +5,11 @@ class_name PlayerInput
 const JUMP := 1
 const DOWN := 2
 const WALK := 4
+const PUSH := 8   # mantener carga el empujon; soltar lo lanza
+const DODGE := 16
 
 const SIZE := 16 # bytes de cada input en la red
+const HEADER := 5
 
 var seq := 0        # numero de orden, para saber cuales ya proceso el servidor
 var move_x := 0     # -1 izquierda, +1 derecha
@@ -22,12 +25,14 @@ func has(button: int) -> bool:
 
 
 ## Empaqueta los ultimos inputs. Se repiten varios por si se pierde un paquete UDP.
-static func pack(list: Array[PlayerInput], most: int) -> PackedByteArray:
+## seen: tick del servidor en el que estas viendo a los demas; sirve para juzgar tus empujones.
+static func pack(list: Array[PlayerInput], most: int, seen: int) -> PackedByteArray:
 	var start := maxi(0, list.size() - most)
 	var b := PackedByteArray()
-	b.resize(1 + (list.size() - start) * SIZE)
+	b.resize(HEADER + (list.size() - start) * SIZE)
 	b[0] = list.size() - start
-	var at := 1
+	b.encode_u32(1, seen)
+	var at := HEADER
 	for i in range(start, list.size()):
 		var p := list[i]
 		b.encode_u32(at, p.seq)
@@ -44,10 +49,10 @@ static func pack(list: Array[PlayerInput], most: int) -> PackedByteArray:
 ## Lee inputs de la red. Todo lo que llega de un cliente se valida: puede estar manipulado.
 static func unpack(b: PackedByteArray) -> Array[PlayerInput]:
 	var list: Array[PlayerInput] = []
-	if b.size() < 1 or b[0] > 16 or b.size() != 1 + b[0] * SIZE:
+	if b.size() < HEADER or b[0] > 16 or b.size() != HEADER + b[0] * SIZE:
 		return list
 	for i in b[0]:
-		var at := 1 + i * SIZE
+		var at := HEADER + i * SIZE
 		var p := PlayerInput.new()
 		p.seq = b.decode_u32(at)
 		p.move_x = clampi(b.decode_s8(at + 4), -1, 1)
@@ -64,3 +69,8 @@ static func unpack(b: PackedByteArray) -> Array[PlayerInput]:
 		p.pitch = clampf(p.pitch, -1.4, 1.4)
 		list.append(p)
 	return list
+
+
+## El tick en el que veia a los demas. Puede mentir: quien lo use, que lo limite (Combat).
+static func seen_in(b: PackedByteArray) -> int:
+	return b.decode_u32(1) if b.size() >= HEADER else 0

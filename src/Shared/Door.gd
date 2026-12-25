@@ -38,6 +38,15 @@ static func all_in(world: Node) -> Dictionary[String, Door]:
 	return list
 
 
+## Cuantos caben en una partida.
+func most() -> int:
+	return Arena.MAX_FIGHTERS if mode == "arena" else RaceTrack.MAX_RACERS
+
+
+func has_teams() -> bool:
+	return mode == "arena"
+
+
 func center() -> Vector3:
 	return portal.global_position if portal else track.start.global_position
 

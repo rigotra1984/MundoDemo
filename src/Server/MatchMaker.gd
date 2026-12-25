@@ -4,11 +4,10 @@ class_name MatchMaker
 ## mueve y sale.
 
 ## Modo escrito en el portal -> la clase que lo juega. Un modo nuevo se añade aqui.
-static var MODES := {"carrera": RaceMode}
+static var MODES := {"carrera": RaceMode, "arena": ArenaMode}
 
 const QUEUE_SECONDS := 20  # desde que se apunta el primero
 const INVITE_SECONDS := 20 # para aceptar cuando esta lista
-const MAX_PEOPLE := RaceTrack.MAX_RACERS
 const TOP := 5
 const BOT_NAMES := ["Alba", "Bruno", "Candela", "Dario", "Elvira", "Fermin", "Greta", "Hugo", "Irene", "Jacinto",
 	"Lola", "Martin", "Nieves", "Oriol", "Petra", "Quique", "Rocio", "Simon", "Teo", "Vera"]
@@ -23,6 +22,7 @@ class Group:
 	var until := 0
 	var bots := 0
 	var level := 1
+	var teams := false
 
 ## Las pruebas no esperan tanto: --espera=5 en el servidor.
 var _queue_seconds := Platform.arg("espera", str(QUEUE_SECONDS)).to_int()
@@ -98,7 +98,7 @@ func moved(p: ServerPlayer) -> void:
 func step(tick: int) -> void:
 	_tick = tick
 	for g: Group in _groups.duplicate():
-		if tick >= g.until or g.people.size() >= MAX_PEOPLE and not g.inviting or g.inviting and g.accepted.size() == g.people.size():
+		if tick >= g.until or g.people.size() >= g.door.most() and not g.inviting or g.inviting and g.accepted.size() == g.people.size():
 			_advance(g)
 	for m: Match in _matches.duplicate():
 		if m.state != Match.State.CLOSED:
@@ -109,27 +109,28 @@ func step(tick: int) -> void:
 
 # ---------- Lo que pide el cliente ----------
 
-func _on_join(peer: int, id: String, kind: int, bots: int, level: int) -> void:
+func _on_join(peer: int, id: String, kind: int, bots: int, level: int, teams: bool) -> void:
 	var p := _host.player(peer)
 	# Tiene que estar en la puerta: el panel solo se abre alli.
 	if not p or p.game or p.door != id or not doors.has(id):
 		return
-	bots = clampi(bots, 0, RaceTrack.MAX_RACERS - 1)
-	level = clampi(level, 0, RaceBrain.LEVELS.size() - 1)
 	var d := doors[id]
+	bots = clampi(bots, 0, d.most() - 1)
+	level = clampi(level, 0, RaceBrain.LEVELS.size() - 1)
+	teams = teams and d.has_teams()
 	match kind:
 		NetApi.Join.SOLO:
 			_leave_groups(p)
-			_start(d, [p], 0, level)
+			_start(d, [p], 0, level, false)
 		NetApi.Join.BOTS:
 			_leave_groups(p)
 			if _busy(d):
-				_queue(p, d, bots, level) # en el valle solo cabe una carrera: a esperar turno
+				_queue(p, d, bots, level, teams) # en el valle solo cabe una carrera: a esperar turno
 			else:
-				_start(d, [p], maxi(1, bots), level)
+				_start(d, [p], maxi(1, bots), level, teams)
 		NetApi.Join.SEEK:
 			_leave_groups(p)
-			_queue(p, d, bots, level)
+			_queue(p, d, bots, level, teams)
 
 
 func _on_accept(peer: int) -> void:
@@ -177,10 +178,10 @@ func _group_of(p: ServerPlayer) -> Group:
 	return null
 
 
-func _queue(p: ServerPlayer, d: Door, bots: int, level: int) -> void:
+func _queue(p: ServerPlayer, d: Door, bots: int, level: int, teams: bool) -> void:
 	var group: Group
 	for g in _groups:
-		if g.door == d and not g.inviting and g.people.size() < MAX_PEOPLE:
+		if g.door == d and g.teams == teams and not g.inviting and g.people.size() < d.most():
 			group = g
 	if not group:
 		group = Group.new()
@@ -188,6 +189,7 @@ func _queue(p: ServerPlayer, d: Door, bots: int, level: int) -> void:
 		group.until = _tick + _queue_seconds * Protocol.TICK_RATE
 		group.bots = bots
 		group.level = level
+		group.teams = teams
 		_groups.append(group)
 	group.people.append(p)
 	_tell_queue(group)
@@ -218,6 +220,9 @@ func _tell_queue(g: Group) -> void:
 
 
 func _send_queue_to(p: ServerPlayer, g: Group) -> void:
+	var own := _group_of(p)
+	if own and own != g and own.door == g.door:
+		return # espera en la misma puerta a otra cosa: por equipos, o no
 	_net.send_queue(p.id, g.door.id, 0 if g.inviting else g.people.size(), _seconds(g), g.people.has(p) and not g.inviting)
 
 
@@ -228,7 +233,7 @@ func _advance(g: Group) -> void:
 		for p in g.people:
 			_net.send_invite(p.id, g.door.id, 0)
 		if not g.accepted.is_empty():
-			_start(g.door, g.accepted, g.bots, g.level)
+			_start(g.door, g.accepted, g.bots, g.level, g.teams)
 		return
 	if _busy(g.door):
 		if not g.held_up:
@@ -252,7 +257,9 @@ func _busy(d: Door) -> bool:
 
 # ---------- Partidas ----------
 
-func _start(d: Door, who: Array[ServerPlayer], bots: int, level: int) -> void:
+func _start(d: Door, who: Array[ServerPlayer], bots: int, level: int, teams: bool) -> void:
+	if teams: # tantos en un lado como en otro: 2 contra 2 o 3 contra 3
+		bots = (4 if who.size() + bots <= 4 else 6) - who.size()
 	var map: Node3D
 	if d.map != "":
 		map = _open_map(d)
@@ -264,6 +271,7 @@ func _start(d: Door, who: Array[ServerPlayer], bots: int, level: int) -> void:
 	m.setup(self, _net, d, map, _tick)
 	m.level = level
 	m.alone = who.size() + bots == 1
+	m.teams = teams
 	_matches.append(m)
 	for p in who:
 		p.door = d.id
@@ -274,7 +282,7 @@ func _start(d: Door, who: Array[ServerPlayer], bots: int, level: int) -> void:
 			_net.send_travel(p.id, d.id, map.position)
 		else:
 			m.ready(p)
-	for i in mini(bots, RaceTrack.MAX_RACERS - who.size()):
+	for i in mini(bots, d.most() - who.size()):
 		add_bot(m)
 
 
@@ -347,7 +355,7 @@ func sees(who: ServerPlayer, bot: ServerPlayer) -> bool:
 	return bot.game != null and (not bot.game.map or bot.game == who.game)
 
 
-# ---------- Circuitos ----------
+# ---------- Records ----------
 
 func send_board(p: ServerPlayer, track: String) -> void:
 	_net.send_race_board(p.id, track, p.character.best_times.get(track, 0), _store.best_times(track, TOP))
@@ -358,3 +366,8 @@ func record_changed(track: String) -> void:
 	for p in _host.people():
 		send_board(p, track)
 
+
+
+## Un record que solo ve su dueño, como las oleadas de la arena.
+func record_broken() -> void:
+	_store.save()

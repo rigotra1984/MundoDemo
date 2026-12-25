@@ -4,6 +4,7 @@ extends Node
 ##   --data=RUTA         carpeta de guardado            --lag=150       latencia artificial (cliente)
 ##   --bot               cliente que juega solo         --connect=IP    servidor para el bot
 ##   --offline           el bot juega sin conexion      --race[=MODO]   el bot corre (modos en RunnerBot)
+##   --bots=4 --nivel=2  el bot: cuantos rivales pide y de que nivel, de 0 a 2
 ##   --espera=20         servidor: segundos que se espera a mas gente antes de una partida
 
 

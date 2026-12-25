@@ -32,7 +32,7 @@ flowchart LR
 | `CreateScreen` | El creador |
 | `Hud` | Lo que ves jugando, el cronómetro y el resultado de la carrera, y el menú de Esc |
 | `ActionWheel` | La rueda de acciones |
-| `MatchPanel` | Lo que sale al cruzar una puerta: contrarreloj, bots o más gente |
+| `MatchPanel` | Lo que sale al cruzar una puerta: solo, con bots o con más gente |
 | `LoadingScreen` | La imagen entre mapas. La maneja `Journey` |
 | `OnScreenKeyboard` | Teclado para el mando |
 | `PadScreen` | Base de las pantallas: dice qué se enfoca primero con el mando |
@@ -95,6 +95,14 @@ En contrarreloj, `Ghost` graba tu vuelta 10 veces por segundo y la guarda si es 
 ## La carrera
 
 `RaceView` enseña lo que dice el servidor: el haz de luz del siguiente punto, el cartel y el cronómetro. Entre punto y punto cuenta por su cuenta y, al llegar cada aviso, se ajusta al tiempo oficial. Los textos están en `Hud.refresh_race`, `Hud.show_result` y `Hud.show_table`.
+
+## La arena
+
+`ArenaView` guarda lo que dice el servidor (ronda, marcador, quién queda) y elige a quién mira la cámara si has caído (`LocalPlayer.watching`). Los rótulos están en `Hud.refresh_arena` y el resultado en `Hud.show_arena_result`.
+
+- **Animaciones de pelea:** `CharacterVisual.MOVES` dice qué trozo del clip se usa y en cuánto tiempo.
+- **Equipos:** `CharacterVisual.mark` pone color, una letra en el nombre y un aro de forma distinta, para que no dependa solo del color.
+- **Vibración:** `Gamepad.rumble`, al dar y al recibir.
 
 ## Sonido y ambiente
 

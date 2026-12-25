@@ -18,6 +18,16 @@ func setup(c: CharacterData) -> void:
 	visible = false # hasta recibir la primera posicion
 
 
+## Su equipo en la arena, o 0.
+func mark(team: int) -> void:
+	_visual.mark(team)
+
+
+## Como se le esta viendo ahora mismo, para los bots de las pruebas.
+func shown() -> Snapshot.Remote:
+	return _states[0] if visible and not _states.is_empty() else null
+
+
 func push(time: float, s: Snapshot.Remote) -> void:
 	# Si estuvo fuera de alcance, o ha cambiado de sitio de golpe, no lo arrastres desde donde estaba.
 	if not _times.is_empty() and (time - _times[-1] > 1 or _states[-1].position.distance_to(s.position) > JUMP):

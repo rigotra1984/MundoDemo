@@ -6,25 +6,46 @@ extends BotBrain
 ## Del pueblo a cada puerta. El ultimo tramo cruza el portal.
 const WAYS := {
 	"valle": [Vector2(-24, 9)],
+	"arena": [Vector2(-20, 18), Vector2(-6, 13), Vector2(1.5, 8), Vector2(19, 8), Vector2(24, 6), Vector2(38, 2), Vector2(45.5, 0.5), Vector2(46, -5)],
 	"circuito": [Vector2(-33, 8), Vector2(-37, -8), Vector2(-31, -27), Vector2(-22.5, -45), Vector2(-21, -53), Vector2(-21, -57.5)],
 }
 
+## Ya salio a mitad de una pelea y ha vuelto a entrar: a partir de ahi, solo pasea.
+static var came_back := false
+
 var runner := RaceBrain.new()
+var fighter := FightBrain.new()
+## Devuelve los rivales que se ven. Lo pone GameClient.
+var show_rivals: Callable
 var door := "valle"
 var kind := NetApi.Join.SOLO
 var trips := false
+var bots := Platform.arg("bots", "4").to_int()
+var level := Platform.arg("nivel", "2").to_int()
+var teams := false
+var leaves := false
 
 var _view: RaceView
+var _arena: ArenaView
+var _cheats := false
 var _was := RaceTrack.State.FREE
 var _leg := 0
 var _still := 0
 var _away := 0
 
 
-## mode es lo que va tras --race=: nada (contrarreloj), viajera, tronco, bots, gente, grande, grande-gente o
-## viajes (entra y sale del mapa aparte sin parar).
-func _init(view: RaceView, mode: String) -> void:
+## mode es lo que va tras --race=: nada (contrarreloj), viajera, tronco, bots, gente, grande, grande-gente,
+## viajes (entra y sale del mapa aparte sin parar), arena, arena-gente, arena-equipos, arena-oleadas,
+## arena-tramposo (empuja en todos los ticks) o arena-vuelve (se va en plena pelea y entra otra vez).
+func _init(view: RaceView, arena: ArenaView, mode: String) -> void:
 	_view = view
+	_arena = arena
+	if mode.begins_with("arena"):
+		door = "arena"
+		kind = NetApi.Join.SOLO if mode.ends_with("oleadas") else NetApi.Join.BOTS
+		teams = mode.ends_with("equipos")
+		_cheats = mode.ends_with("tramposo")
+		leaves = mode.ends_with("vuelve")
 	trips = mode == "viajes"
 	if trips:
 		door = "circuito"
@@ -39,7 +60,22 @@ func _init(view: RaceView, mode: String) -> void:
 		"tronco": runner.stay = Obstacle.Type.SPINNER
 
 
+## Empieza una ronda.
+func fight(me: int) -> void:
+	var row := _arena.row_of(me)
+	fighter.start(_arena.arena, RaceBrain.Level.MEDIUM, me, Arena.TEAM_NAMES[row[2]] if row[2] > 0 else str(me))
+
+
 func think(m: PlayerMotor) -> PlayerInput:
+	if came_back:
+		return super(m)
+	if _arena.state != Arena.State.FREE:
+		fighter.rivals = show_rivals.call()
+		var fighting := fighter.think(m)
+		_ticks += 1
+		if _cheats and not m.held():
+			fighting.buttons = PlayerInput.PUSH if _ticks % 2 else 0
+		return fighting
 	var state := _view.state
 	if state == RaceTrack.State.COUNTDOWN and _was != state:
 		runner.start(_view.track, RaceBrain.Level.PERFECT)
@@ -68,7 +104,7 @@ func think(m: PlayerMotor) -> PlayerInput:
 	input.yaw = _yaw
 	input.move_z = 1
 	_still = _still + 1 if m.velocity.length() < 0.8 else 0
-	if _still > 15 and _still % 30 < 4:
+	if _still > 15 and _still % 30 < 4 or m.swimming and here.y < -1.5:
 		input.buttons |= PlayerInput.JUMP
 	return input
 

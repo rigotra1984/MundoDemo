@@ -22,6 +22,7 @@ var _preview := CharacterVisual.new()
 var _preview_placed := false
 var _ambience: Ambience
 var _race: RaceView
+var _arena := ArenaView.new()
 var _journey: Journey
 var _ghost: Ghost # null si no hay donde guardarlo
 var _doors: Dictionary[String, Door] = {}
@@ -76,6 +77,7 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	add_child(_ambience)
 	_race = RaceView.new(_world)
 	_world.add_child(_race)
+	_world.add_child(_arena)
 	_add_ferrymen(_world)
 	_doors = Door.all_in(_world)
 	for d: Door in _doors.values():
@@ -86,8 +88,10 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	add_child(_journey)
 	_journey.map_added.connect(func(map: Node3D) -> void:
 		_race.add_map(map)
+		_arena.add_map(map)
 		_add_ferrymen(map))
 	_journey.map_removed.connect(_race.remove_map)
+	_journey.map_removed.connect(_arena.remove_map)
 	_journey.loaded.connect(_on_map_loaded)
 	_journey.failed.connect(_on_map_failed)
 	if not _bot or Platform.arg("data") != "":
@@ -111,6 +115,8 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 		_race.place = place
 		_race.racers = of)
 	net.race_table_received.connect(_on_race_table)
+	net.arena_received.connect(_on_arena)
+	net.push_landed.connect(func(power: float) -> void: Gamepad.rumble(0.5, 0.2 + 0.5 * power, 0.12))
 	net.door_opened.connect(_on_door)
 	net.queue_received.connect(_on_queue)
 	net.invited.connect(_on_invited)
@@ -353,11 +359,14 @@ func _on_entered(id: int, at: Vector3, yaw: float, tick: int) -> void:
 	_local = LocalPlayer.new(_net, _camera)
 	if _bot:
 		var race := Platform.has_flag("race") or Platform.arg("race") != ""
-		_local.brain = RunnerBot.new(_race, Platform.arg("race")) if race else BotBrain.new()
+		_local.brain = RunnerBot.new(_race, _arena, Platform.arg("race")) if race else BotBrain.new()
 		if race:
 			_local.brain.runner.lost.connect(_net.send_race_return)
+			_local.brain.show_rivals = _rivals
+		print("[bot] entra en %.1v" % at)
 	_world.add_child(_local)
 	_local.spawn(_entering, at, yaw, tick)
+	_local.shoved.connect(func() -> void: Gamepad.rumble(0.8, 1.0, 0.3))
 	if _ghost:
 		_local.stepped.connect(func() -> void:
 			var elapsed := _race.run_clock(_local.motor.clock)
@@ -413,7 +422,7 @@ func _on_door(door: String) -> void:
 	if _bot:
 		if _local.brain is RunnerBot and _local.brain.door == door:
 			_local.brain.stop_here()
-			_net.send_join(door, _local.brain.kind, 4, RaceBrain.Level.HARD)
+			_net.send_join(door, _local.brain.kind, _local.brain.bots, _local.brain.level, _local.brain.teams)
 		return
 	if _screen.menu_open():
 		_toggle_menu()
@@ -423,8 +432,8 @@ func _on_door(door: String) -> void:
 	_pad.focus_screen()
 
 
-func _on_match_chosen(door: String, kind: NetApi.Join, bots: int, level: int) -> void:
-	_net.send_join(door, kind, bots, level)
+func _on_match_chosen(door: String, kind: NetApi.Join, bots: int, level: int, teams: bool) -> void:
+	_net.send_join(door, kind, bots, level, teams)
 	_close_match()
 
 
@@ -516,11 +525,7 @@ func _on_race_state(track: String, state: int, racers: int) -> void:
 	_race.change(track, state, racers)
 	match state:
 		RaceTrack.State.COUNTDOWN:
-			_close_result()
-			if _journey.busy():
-				_journey.arrive()
-				_camera.enabled = true
-			_close_match()
+			_begin_match()
 			if _ghost:
 				if racers == 1:
 					_ghost.start(_race.track, _entering)
@@ -539,6 +544,15 @@ func _on_race_state(track: String, state: int, racers: int) -> void:
 			_trips_done += 1
 			print("[viaje] %d, correcciones %d, %d nodos, %.1f MB" % [_trips_done, _local.corrections, get_tree().get_node_count(), OS.get_static_memory_usage() / 1e6])
 			_net.send_quit()
+
+
+## Empieza la cuenta atras de lo que sea: fuera la pantalla de carga y los paneles.
+func _begin_match() -> void:
+	_close_result()
+	if _journey.busy():
+		_journey.arrive()
+		_camera.enabled = true
+	_close_match()
 
 
 func _on_race_point(next: int, ticks: int) -> void:
@@ -612,6 +626,88 @@ func _leave_race_menu() -> void:
 		_toggle_menu()
 
 
+# ---------- Arena ----------
+
+func _on_arena(state: int, bout: int, winner: String, rows: Array, ticks_left: int, best: int) -> void:
+	if not _local:
+		return
+	var before := _arena.state
+	_arena.change(state, bout, winner, rows, best)
+	_local.watching = null
+	_mark_teams()
+	match state:
+		Arena.State.COUNTDOWN:
+			_begin_match()
+		Arena.State.FREE:
+			_close_result()
+		Arena.State.OVER:
+			if not _arena.is_out(_my_id):
+				_local.celebrate()
+		Arena.State.RESULT:
+			_open_arena_result(ticks_left, before != Arena.State.RESULT)
+	if _bot:
+		print("[arena] %s, ronda %d, quedan %d, ganador «%s», empujones recibidos %d, correcciones %d" % [Arena.State.find_key(state), bout,
+			_arena.standing(), winner, _local.shoves, _local.corrections])
+		if _local.brain is RunnerBot:
+			if state == Arena.State.COUNTDOWN:
+				_local.brain.fight(_my_id)
+			elif state == Arena.State.FIGHT and _local.brain.leaves:
+				RunnerBot.came_back = true
+				_net.send_leave()
+
+
+## Con equipos, cada uno con su marca; en supervivencia no hace falta.
+func _mark_teams() -> void:
+	_local.visual.mark(0)
+	for r: RemotePlayer in _remotes.values():
+		r.mark(0)
+	if _arena.is_survival():
+		return
+	for row: Array in _arena.rows:
+		if row[0] == _my_id:
+			_local.visual.mark(row[2])
+		elif _remotes.has(row[0]):
+			_remotes[row[0]].mark(row[2])
+
+
+func _open_arena_result(ticks_left: int, fresh: bool) -> void:
+	if _screen is not Hud:
+		return
+	if fresh:
+		if _screen.menu_open():
+			_toggle_menu()
+		var record := _arena.is_survival() and _arena.bout - 1 > _arena.best
+		Sfx.play_ui("carrera_record" if record or _arena.won(_my_id) else "carrera_meta", -6)
+	_screen.show_arena_result(_arena, _my_id, ticks_left, fresh)
+	if fresh:
+		_camera.disable()
+		_pad.focus_screen()
+
+
+## Lo que ve un bot de las pruebas: lo mismo que una persona, 100 ms en el pasado.
+func _rivals() -> Array[FightBrain.Rival]:
+	var list: Array[FightBrain.Rival] = []
+	for id: int in _remotes:
+		var row := _arena.row_of(id)
+		var shown := _remotes[id].shown()
+		if row.is_empty() or row[5] or not shown:
+			continue
+		var r := FightBrain.Rival.new()
+		r.id = id
+		r.side = Arena.TEAM_NAMES[row[2]] if row[2] > 0 else str(id)
+		r.position = shown.position
+		r.yaw = shown.yaw
+		r.anim = shown.anim
+		list.append(r)
+	return list
+
+
+## Quien ha caido mira a otro. Saltar cambia de persona.
+func _watch() -> void:
+	var id := _arena.watched(_my_id, _camera.enabled and Input.is_action_just_pressed("jump"))
+	_local.watching = _remotes.get(id)
+
+
 func _on_player_joined(id: int, c: CharacterData) -> void:
 	_on_player_left(id)
 	var r := RemotePlayer.new()
@@ -630,6 +726,7 @@ func _clear_world() -> void:
 	_camera.disable()
 	_journey.cancel()
 	_race.reset()
+	_arena.reset()
 	if _ghost:
 		_ghost.stop()
 	if _local:
@@ -738,7 +835,9 @@ func _process(delta: float) -> void:
 	_ambience.update(_camera.global_position, delta)
 
 	# En los menus no hay partida, pero el lago se ve de fondo: que se mueva igual.
-	Obstacle.draw_all(_local.drawn_clock() if _local else Time.get_ticks_msec() * 0.001 * Protocol.TICK_RATE)
+	var clock := _local.drawn_clock() if _local else Time.get_ticks_msec() * 0.001 * Protocol.TICK_RATE
+	Obstacle.draw_all(clock, _arena.drawn_bout(), _arena.elapsed(clock))
+	_arena.update(_local.motor if _local else null)
 	_race.update(_local.motor if _local else null)
 
 	if not _local:
@@ -748,6 +847,8 @@ func _process(delta: float) -> void:
 		return
 
 	_clock += delta
+	_local.seen = maxi(0, int(_clock * Protocol.TICK_RATE))
+	_watch()
 	for r: RemotePlayer in _remotes.values():
 		r.render(_clock, _last_tick / float(Protocol.TICK_RATE), delta)
 	if _ghost:
@@ -761,11 +862,12 @@ func _process(delta: float) -> void:
 		_net.send_ping()
 		_bot_seconds += 1
 		if _bot and _bot_seconds % 10 == 0:
-			print("[bot] %d s, ping %d ms, correcciones %d, ve a %d, %s en %.1v" % [_bot_seconds, _ping, _local.corrections,
+			print("[bot] %d s, ping %d ms, correcciones %d, empujones %d, ve a %d, %s en %.1v" % [_bot_seconds, _ping, _local.corrections, _local.shoves,
 				visible_remotes, PlayerMotor.Anim.find_key(_local.motor.anim), _local.motor.global_position])
 	if _screen is Hud:
 		_screen.refresh(_local.motor.anim, _remotes.keys().filter(func(id: int) -> bool: return id > 0).size() + 1, -1 if _offline else _ping, _local.corrections, WaterVolume.depth_at(_camera.global_position) > 0)
 		_screen.refresh_race(_race)
+		_screen.refresh_arena(_arena, _local.motor, _my_id)
 
 
 ## Camara de los menus: panoramica del lago, o primer plano del personaje.
