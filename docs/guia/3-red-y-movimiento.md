@@ -1,0 +1,138 @@
+# 3. Red y movimiento
+
+[2. Arquitectura](2-arquitectura.md) · [Índice](README.md) · Siguiente: [4. Mundo y animales](4-mundo-y-animales.md)
+
+Es el capítulo más difícil y el que más errores evita.
+
+## El problema
+
+Un mensaje tarda en ir y volver, por ejemplo, 100 ms. Si el cliente esperase permiso para moverse, todo iría con retraso. Si se moviera por su cuenta, cualquiera podría hacer trampas. La solución es hacer las dos cosas: **moverse ya y dejar que el servidor corrija**.
+
+## El viaje de una tecla
+
+```mermaid
+sequenceDiagram
+    participant T as Teclado
+    participant L as LocalPlayer (cliente)
+    participant S as GameServer
+    participant O as Los demás
+    T->>L: W pulsada
+    Note over L: input 512 = adelante + rumbo
+    L->>L: simulate(512): te mueves YA
+    L->>S: inputs 509 a 512
+    Note over S: ya tenía hasta el 511, usa solo el 512
+    S->>S: simulate(512): resultado oficial
+    S-->>L: foto: "tras el 512 estás aquí"
+    S-->>O: foto: "ese jugador está aquí"
+    L->>L: ¿coincide con lo que predije?
+    Note over O: lo dibujan 100 ms en el pasado
+```
+
+1. **Leer.** `LocalPlayer._read_controls` crea un `PlayerInput`: teclas, rumbo y número de orden. **Nunca lleva la posición.**
+2. **Predecir.** `motor.simulate(input)` te mueve al instante. Se guardan el input y el estado resultante.
+3. **Enviar.** Van los 4 últimos inputs, no solo el nuevo: si se pierde un paquete, el siguiente lo repite.
+4. **Decidir.** El servidor descarta repetidos y ejecuta la misma `simulate`.
+5. **Repartir.** Cada 3 ticks manda a cada jugador su estado y los vecinos a menos de 90 m.
+6. **Comparar.** `LocalPlayer._reconcile` mira si acertó.
+
+## Cuando no coincide
+
+```mermaid
+flowchart TD
+    F["Llega una foto: hasta el input 512"] --> T["Olvida los inputs hasta el 512"]
+    T --> Q{"¿Mi estado tras el 512<br/>era casi igual? (menos de 2 cm)"}
+    Q -- "sí" --> N["Nada que hacer"]
+    Q -- "no" --> R["Vuelve al estado del servidor"]
+    R --> A["Repite 513, 514, 515..."]
+    A --> S["Reparte la diferencia en unas décimas<br/>para que no se note"]
+    S --> C["Correcciones + 1"]
+```
+
+El contador **Correcciones**, arriba a la derecha, es tu termómetro. Casi en cero: cliente y servidor calculan lo mismo. Si sube sin parar, has roto la regla de oro.
+
+## La regla de oro
+
+> `PlayerMotor.simulate()` solo puede depender del **estado**, del **input** y del **mapa**.
+
+Dentro de `simulate` no uses azar, la hora, la cámara, otros jugadores ni datos que solo tenga un lado. Lee el tiempo de `Protocol.DT`, no de `delta`. Tampoco la llames fuera de `_physics_process`.
+
+Si una mecánica nueva necesita **recordar algo entre ticks** y eso cambia el movimiento (un doble salto, una barra de energía), ese dato debe entrar en `MotorState`: en `capture` y `restore`, y en `write` y `read`. Si no, al repetir inputs se parte de un estado incompleto y aparecen correcciones.
+
+**Compruébalo tú:** arranca un servidor, cambia después `RUN_SPEED` y conecta el juego sin reiniciar el servidor. Cada uno calcula una velocidad y las correcciones se disparan. Al reiniciar el servidor, vuelven a cero.
+
+## La física por dentro
+
+`simulate` hace siempre lo mismo, en este orden:
+
+```mermaid
+flowchart LR
+    A["Lee el input"] --> B{"¿Profundidad?"}
+    B -- "poca" --> C["_ground_step<br/>andar, saltar, caer"]
+    B -- "mucha" --> D["_swim_step<br/>nadar, flotar, bucear"]
+    C --> E["move_and_slide<br/>choca con el mundo"]
+    D --> E
+    E --> F["Pega los pies al suelo<br/>en las cuestas"]
+    F --> G["Gesto y animación"]
+```
+
+Empiezas a nadar a 1,25 m de profundidad y dejas de hacerlo a 1,05 m. Son dos números distintos a propósito: con uno solo, en la orilla cambiarías de estado sin parar.
+
+Los jugadores están en la capa de colisión 2 y solo chocan con la 1, el mundo. Por eso se atraviesan entre ellos.
+
+## Cómo se ve a los demás
+
+A los otros no se les predice, porque no sabes qué van a pulsar. `RemotePlayer` guarda las fotos y dibuja **100 ms en el pasado**, siempre entre dos que ya tiene:
+
+```mermaid
+flowchart LR
+    A["foto 1<br/>0 ms"] --> B["foto 2<br/>50 ms"] --> C["foto 3<br/>100 ms"] --> D["foto 4<br/>150 ms: la última"]
+    X(["se dibuja aquí:<br/>50 ms"]) -.-> B
+```
+
+Los animales usan la misma técnica (`AnimalVisual`) con 200 ms, porque sus fotos llegan cada 100 ms.
+
+## Los mensajes
+
+Todos están en `src/Shared/NetApi.gd`. Hay dos clases:
+
+| Clase | Para qué | Mensajes |
+|---|---|---|
+| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores |
+| **Sin garantía** (`unreliable`) | Lo que se repite: si uno se pierde, ya viene otro | Inputs (60/s), fotos (20/s), animales (10/s), ping (1/s) |
+
+La entrada al mundo:
+
+```mermaid
+sequenceDiagram
+    participant C as GameClient
+    participant S as GameServer
+    C->>S: Login (versión, clave)
+    alt versión distinta
+        S-->>C: Error
+    else
+        S-->>C: Characters (lista)
+    end
+    C->>S: Create (personaje)
+    S-->>C: Characters o Error
+    C->>S: Enter (id)
+    S-->>C: Entered (posición)
+    S-->>C: PlayerJoined, uno por cada jugador
+    loop jugando
+        C->>S: Input
+        S-->>C: Snapshot y Fauna
+    end
+    C->>S: Leave
+    S-->>C: Left y Characters
+```
+
+Los datos frecuentes viajan como bytes para ocupar poco. Por eso `pack`/`unpack` y `write`/`read` deben coincidir campo a campo y en el mismo orden.
+
+**`Protocol.VERSION`:** súbelo cuando cambies un mensaje, el formato de unos bytes o el significado de un número que viaja (por ejemplo, insertar un animal en `Fauna.Kind`). Así un juego viejo recibe un aviso en vez de fallar de forma rara.
+
+## Contra las trampas
+
+- El cliente no manda posiciones: no puede teletransportarse.
+- Cada tick da permiso para **un** movimiento, acumulable hasta 20 (`credits`). Mandar inputs más rápido no te hace correr más, y un tirón de red se puede recuperar.
+- Todo lo que llega se valida: `PlayerInput.unpack`, `CharacterData.from_dict` y `validate_name`.
+
+Regla para lo que añadas: **trata cada dato del cliente como si lo hubiera escrito un tramposo.**

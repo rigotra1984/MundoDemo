@@ -1,0 +1,106 @@
+# 4. Mundo y animales
+
+[3. Red y movimiento](3-red-y-movimiento.md) · [Índice](README.md) · Siguiente: [5. Cliente](5-cliente.md)
+
+## De qué está hecho el mapa
+
+`escenas/Mundo.tscn` mezcla dos cosas: superficies calculadas con **fórmulas** y objetos **colocados a mano**.
+
+```mermaid
+flowchart TD
+    M["Mundo.tscn"] --> F["Calculado por código"]
+    M --> H["Colocado a mano"]
+    M --> R["Marcas y luz"]
+    F --> T["Terreno (Terrain.gd)"]
+    F --> K["Cueva (Cave.gd)"]
+    F --> W["Lago y Laguna (WaterVolume.gd)"]
+    H --> P["Aldea, Bosque, Orilla, Isla, Mirador,<br/>Muelle, Saltos, Horizonte"]
+    R --> S["PuntoDeAparicion: donde naces"]
+    R --> E["EscenarioDePersonaje: fondo del creador"]
+    R --> L["Sol y Ambiente"]
+```
+
+El servidor carga el mismo mapa, pero solo crea colisiones (`Platform.draws` es falso). **Cliente y servidor deben tener el mismo mapa**; si no, chocarás con cosas invisibles y habrá correcciones.
+
+No cambies el nombre de los nodos `PuntoDeAparicion`, `EscenarioDePersonaje`, `Ambiente`, `Sol` y `Horizonte`: el código los busca así. También busca los que empiezan por `Nube` (se mueven), `NenufarA` (llevan ranas) y `Roca` (suenan a piedra al pisarlos).
+
+## Orientarse
+
+El mapa mide 200 × 200 m con el centro en (0, 0). **X** crece hacia el este, **Z** hacia el sur e **Y** hacia arriba. El agua del lago está a altura 0.
+
+| Lugar | X, Z |
+|---|---|
+| Aldea | -36, 14 |
+| Lago (centro) | 36, 4 |
+| Isla | 46, 0 |
+| Colina del mirador | -22, -52 |
+| Boca de la cueva | -17, -38 |
+| Sala grande de la cueva | -23, -55 |
+
+Están como constantes al principio de `Terrain.gd` y `Cave.gd`.
+
+## Terreno
+
+`Terrain.height_at(x, z)` devuelve la altura del suelo. Es una suma: ondulación suave, más aldea llana, más colina, menos lago, más isla, más montañas en el borde.
+
+| Función | Úsala para |
+|---|---|
+| `height_at` | La fórmula. Es cara; solo se usa para construir la malla |
+| `surface_at` | La altura exacta que se pisa. Es barata: **usa esta** |
+| `ground_at` | Saber si es hierba, tierra, arena o piedra |
+
+Si cambias la fórmula, los objetos ya colocados **no** suben ni bajan solos.
+
+## Agua, cueva y objetos
+
+- **Agua** (`WaterVolume.gd`): el nodo está en la superficie y `size` dice cuánto ocupa. `WaterVolume.depth_at(punto)` da los metros de agua por encima; un valor negativo significa fuera.
+- **Cueva** (`Cave.gd`): un tubo que pasa por una lista de estaciones (`STATIONS`), cada una con posición, suelo, anchura y altura. El hueco de la entrada lo deja `Terrain`.
+- **Objetos** (`Prop.gd`): un modelo más una colisión que se crea sola.
+
+| `collision` | Forma | Para |
+|---|---|---|
+| `NONE` | Ninguna | Antorchas, plantas |
+| `TRUNK` | Cilindro de radio `trunk_radius` | Árboles: chocas con el tronco, no con las hojas |
+| `BOX` | Caja | Barriles, cajas |
+| `MESH` | La forma exacta | Casas y rocas. Es la más cara |
+
+## Animales
+
+El servidor decide dónde está y **qué hace** cada animal; el cliente lo dibuja.
+
+```mermaid
+flowchart LR
+    FS["FaunaSim (servidor)<br/>rutinas y reacciones"] -- "id, especie, acción, posición, giro<br/>10 veces por segundo, a menos de 80 m" --> AV["AnimalVisual (cliente)<br/>modelo, clip y voz"]
+```
+
+Casi todos siguen este ciclo:
+
+```mermaid
+stateDiagram-v2
+    state "Rutina: pasear, comer, mirar" as Rutina
+    state "Huye corriendo" as Huye
+    state "Se para y mira atrás" as Calma
+    [*] --> Rutina
+    Rutina --> Huye: te acercas demasiado
+    Rutina --> Huye: huye su líder
+    Huye --> Calma: ya estás lejos
+    Calma --> Rutina
+```
+
+Algunas especies tienen su propia función: perros (`_step_dog`), gatos, ranas, peces, murciélagos y la araña grande. El reparto está en `FaunaSim.step`.
+
+**Sigilo:** el animal no usa la distancia real sino la que *nota*. Quieto pareces 2,2 veces más lejos; despacio, 1,7 (`_nearest`).
+
+**Por qué son baratos:** no usan la física de Godot. Andan sobre las fórmulas y esquivan los objetos como si fueran círculos. Además cada uno piensa solo 1 de cada 3 ticks, y si no hay jugadores se detienen todos.
+
+| Quiero cambiar | Dónde |
+|---|---|
+| Cuántos hay y dónde | `FaunaSim._populate` |
+| Velocidad, vista, tamaño del cuerpo | `FaunaSim._table` |
+| Cómo se comporta | Los `_step_...` de `FaunaSim` |
+| Modelo, tamaño, voz | `AnimalVisual.LOOKS` |
+| Qué animación usa | `AnimalVisual.CLIPS` |
+
+> **Cuidado con el orden de `Fauna.Kind`.** El código usa rangos: de `TROUT` a `ORANGE_FISH` son peces, de `FROG` a `ORANGE_FISH` salpican, y **de `BIG_SPIDER` en adelante viven en la cueva**. Un animal terrestre nuevo va antes de `FROG`, nunca al final.
+
+El identificador y la cantidad viajan en un byte, así que el máximo es **255 animales**. Hoy hay 83.
