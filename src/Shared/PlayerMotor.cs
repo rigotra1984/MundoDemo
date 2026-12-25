@@ -3,7 +3,8 @@ using Godot;
 
 namespace Mundo.Shared;
 
-public enum MoveAnim : byte { Idle, Walk, Run, Back, StrafeLeft, StrafeRight, Air, SwimIdle, Swim }
+public enum MoveAnim : byte { Idle, Walk, Run, Back, StrafeLeft, StrafeRight, Air, SwimIdle, Swim,
+    Wave, Dance, Scratch, Cheer, Sit, Stretch, Bow, Clap }
 
 /// <summary>Todo lo necesario para reanudar la simulacion desde un punto exacto.</summary>
 public struct MotorState
@@ -64,6 +65,8 @@ public partial class PlayerMotor : CharacterBody3D
 
     private bool _jumpHeld;
     private int _airTicks;
+    private MoveAnim _emote;
+    private int _emoteTicks; // lo que le queda al gesto; a cero, no hay ninguno
 
     public override void _Ready()
     {
@@ -127,7 +130,20 @@ public partial class PlayerMotor : CharacterBody3D
         }
         Grounded = IsOnFloor() && !Swimming;
         _airTicks = Grounded || Swimming ? 0 : _airTicks + 1;
-        Anim = PickAnim(input);
+        UpdateEmote(input, jumped);
+        Anim = _emoteTicks > 0 ? _emote : PickAnim(input);
+    }
+
+    // Un gesto no mueve al personaje: solo cambia como se le ve. Cualquier movimiento lo corta.
+    private void UpdateEmote(in PlayerInput input, bool jumped)
+    {
+        if (_emoteTicks > 0) _emoteTicks--;
+        if (input.Emote > 0)
+        {
+            var e = Emotes.All[input.Emote - 1];
+            (_emote, _emoteTicks) = (e.Anim, e.Seconds > 0 ? (int)(e.Seconds * Protocol.TickRate) : int.MaxValue);
+        }
+        if (input.MoveX != 0 || input.MoveZ != 0 || jumped || Swimming || _airTicks > 8) _emoteTicks = 0;
     }
 
     private bool GroundStep(in PlayerInput input, float depth, bool jumpPressed)

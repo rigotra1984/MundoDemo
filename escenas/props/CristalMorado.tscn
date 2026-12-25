@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Brillo"]
+albedo_color = Color(0.66, 0.36, 0.95, 1)
+roughness = 0.25
+emission_enabled = true
+emission = Color(0.66, 0.36, 0.95, 1)
+emission_energy_multiplier = 0.7
+
+[sub_resource type="CylinderMesh" id="Punta0"]
+material = SubResource("Brillo")
+top_radius = 0.0
+bottom_radius = 0.26
+height = 1.5
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Punta1"]
+material = SubResource("Brillo")
+top_radius = 0.0
+bottom_radius = 0.18
+height = 0.95
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Punta2"]
+material = SubResource("Brillo")
+top_radius = 0.0
+bottom_radius = 0.16
+height = 0.8
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Punta3"]
+material = SubResource("Brillo")
+top_radius = 0.0
+bottom_radius = 0.17
+height = 0.9
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Punta4"]
+material = SubResource("Brillo")
+top_radius = 0.0
+bottom_radius = 0.12
+height = 0.55
+radial_segments = 6
+rings = 1
+
+[node name="CristalMorado" type="Node3D"]
+
+[node name="Punta0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, -0.0000, 0.0000, 0.0000, 1.0000, -0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.7000, 0.0000)
+mesh = SubResource("Punta0")
+
+[node name="Punta1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9004, 0.4350, 0.0000, -0.4350, 0.9004, -0.0000, -0.0000, 0.0000, 1.0000, 0.5266, 0.3777, 0.1000)
+mesh = SubResource("Punta1")
+
+[node name="Punta2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9211, -0.3894, 0.0000, 0.3720, 0.8799, -0.2955, 0.1151, 0.2722, 0.9553, -0.4358, 0.3020, 0.2689)
+mesh = SubResource("Punta2")
+
+[node name="Punta3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.0000, -0.0000, 0.0000, 0.0000, 0.9004, 0.4350, -0.0000, -0.4350, 0.9004, 0.0500, 0.3552, -0.4957)
+mesh = SubResource("Punta3")
+
+[node name="Punta4" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.9988, -0.0500, 0.0000, 0.0412, 0.8243, -0.5646, 0.0282, 0.5639, 0.8253, -0.1137, 0.1767, 0.4951)
+mesh = SubResource("Punta4")
+
+[node name="Luz" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+light_color = Color(0.66, 0.36, 0.95, 1)
+light_energy = 1.7
+omni_range = 7.0

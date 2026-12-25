@@ -11,6 +11,7 @@ namespace Mundo.Client;
 public partial class GameClient : Node
 {
     private const double InterpolationDelay = 0.1; // segundos que los demas van "en el pasado"
+    private const double FaunaDelay = 0.1;         // los animales llegan mas espaciados: un poco mas de margen
     private const string SettingsPath = "user://cliente.cfg";
 
     private NetApi _net = null!;
@@ -21,7 +22,11 @@ public partial class GameClient : Node
 
     private Node3D _world = null!;
     private readonly FollowCamera _camera = new() { Name = "Camara", Fov = 65, Near = 0.1f, Far = 600 };
-    private readonly CharacterVisual _preview = new() { Visible = false };
+    private readonly CharacterVisual _preview = new() { Visible = false, Audible = false };
+    private Ambience _ambience = null!;
+    private readonly Birds _birds = new() { Name = "Aves" };
+    private readonly Dictionary<int, AnimalVisual> _animals = new();
+    private readonly List<Vector3> _people = new();
     private readonly CanvasLayer _ui = new();
     private Control? _screen;
     private List<CharacterData> _characters = new();
@@ -46,6 +51,9 @@ public partial class GameClient : Node
         AddChild(_camera);
         AddChild(_ui);
         _world.AddChild(_preview);
+        Sfx.Setup(_world);
+        _world.AddChild(_birds);
+        AddChild(_ambience = new Ambience(_world) { Name = "Ambientacion" });
         _camera.MakeCurrent();
 
         net.CharactersReceived += OnCharacters;
@@ -62,6 +70,7 @@ public partial class GameClient : Node
         };
         net.PlayerLeft += id => { if (_remotes.Remove(id, out var r)) r.QueueFree(); };
         net.SnapshotReceived += OnSnapshot;
+        net.FaunaReceived += OnFauna;
         net.PongReceived += ms => _ping = _ping == 0 ? ms : (_ping * 3 + ms) / 4;
 
         Multiplayer.ConnectedToServer += () => { _connected = true; _net.SendLogin(_token); };
@@ -79,11 +88,21 @@ public partial class GameClient : Node
     {
         var cfg = new ConfigFile();
         cfg.Load(SettingsPath);
+        Sfx.Volume = cfg.GetValue("cliente", "volumen", 0.8f).AsSingle();
         _token = _bot ? Guid.NewGuid().ToString("N") : cfg.GetValue("cuenta", "clave", "").AsString();
         _address = cfg.GetValue("cliente", "servidor", "127.0.0.1").AsString();
         if (_token != "") return;
         _token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
         cfg.SetValue("cuenta", "clave", _token);
+        cfg.Save(SettingsPath);
+    }
+
+    private void SaveVolume(float volume)
+    {
+        Sfx.Volume = volume;
+        var cfg = new ConfigFile();
+        cfg.Load(SettingsPath);
+        cfg.SetValue("cliente", "volumen", volume);
         cfg.Save(SettingsPath);
     }
 
@@ -231,6 +250,8 @@ public partial class GameClient : Node
         var hud = new Hud(_entering);
         hud.Leave += _net.SendLeave;
         hud.Resume += ToggleMenu;
+        hud.Emote += i => _local?.Emote(i);
+        hud.VolumeChanged += SaveVolume;
         SetScreen(hud);
     }
 
@@ -242,6 +263,8 @@ public partial class GameClient : Node
         _entering = null;
         foreach (var r in _remotes.Values) r.QueueFree();
         _remotes.Clear();
+        foreach (var a in _animals.Values) a.QueueFree();
+        _animals.Clear();
     }
 
     private void ToggleMenu()
@@ -266,8 +289,28 @@ public partial class GameClient : Node
             if (_remotes.TryGetValue(o.Id, out var r)) r.Push(time, o);
     }
 
+    private void OnFauna(byte[] data)
+    {
+        if (_local == null || DisplayServer.GetName() == "headless") return;
+        var (tick, animals) = FaunaPacket.Unpack(data);
+        double time = tick / (double)Protocol.TickRate;
+        foreach (var s in animals)
+        {
+            if (!_animals.TryGetValue(s.Id, out var a))
+            {
+                _animals[s.Id] = a = new AnimalVisual { Name = $"{s.Kind}{s.Id}" };
+                _world.AddChild(a);
+                a.Setup(s);
+            }
+            if (time > a.LastSeen) a.Push(time, s);
+        }
+    }
+
     public override void _UnhandledInput(InputEvent e)
     {
+        if (_camera.Enabled)
+            for (int i = 0; i < Emotes.All.Length; i++)
+                if (e.IsActionPressed($"emote_{i + 1}")) _local?.Emote(i);
         if (e.IsActionPressed("menu")) ToggleMenu();
         // Girar el personaje en las pantallas de seleccion y creacion.
         if (_preview.Visible && e is InputEventMouseMotion { ButtonMask: not 0 } m) _preview.RotateY(m.Relative.X * 0.01f);
@@ -278,10 +321,17 @@ public partial class GameClient : Node
         if (_connectTimeout > 0 && (_connectTimeout -= delta) <= 0)
             Disconnect("El servidor no responde. Revisa la dirección y que esté encendido.");
 
-        if (_local == null) { MenuCamera(); return; }
+        _people.Clear();
+        if (_local != null) _people.Add(_local.GlobalPosition);
+        foreach (var r in _remotes.Values) if (r.Visible) _people.Add(r.GlobalPosition);
+        _birds.Update(_people, (float)delta);
+        _ambience.Update(_camera.GlobalPosition, (float)delta);
+
+        if (_local == null) { MenuCamera(); _preview.Animate((float)delta); return; }
 
         _clock += delta;
         foreach (var r in _remotes.Values) r.Render(_clock, (float)delta);
+        foreach (var a in _animals.Values) a.Render(_clock - FaunaDelay, (float)delta);
 
         _pingTimer -= delta;
         if (_connected && _pingTimer <= 0)

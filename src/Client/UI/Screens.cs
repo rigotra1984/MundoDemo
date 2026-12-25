@@ -229,6 +229,8 @@ public partial class Hud : Control
 {
 	public event Action? Leave;
 	public event Action? Resume;
+	public event Action<int>? Emote;
+	public event Action<float>? VolumeChanged;
 	private readonly CharacterData _me;
 	private readonly Label _state = Ui.Label("", 15, Ui.Muted), _net = Ui.Label("", 14, Ui.Muted);
 	private readonly ColorRect _underwater = new() { Color = new Color(0.03f, 0.25f, 0.36f, 0.45f), Visible = false, MouseFilter = MouseFilterEnum.Ignore };
@@ -247,7 +249,7 @@ public partial class Hud : Control
 		me.AddChild(_state);
 		Ui.Panel(this, LayoutPreset.TopRight, 190, 18).AddChild(_net);
 
-		var help = Ui.Label("W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   Esc menú", 14, Ui.Text);
+		var help = Ui.Label("W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   1-8 gestos   Esc menú", 14, Ui.Text);
 		help.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.8f));
 		help.HorizontalAlignment = HorizontalAlignment.Center;
 		help.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -256,9 +258,28 @@ public partial class Hud : Control
 		(help.OffsetLeft, help.OffsetRight, help.OffsetTop, help.OffsetBottom) = (20, -20, -52, -10);
 		help.VerticalAlignment = VerticalAlignment.Bottom;
 
+		var emotes = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+		emotes.AddThemeConstantOverride("separation", 4);
+		for (int i = 0; i < Emotes.All.Length; i++)
+		{
+			int index = i;
+			var b = Ui.Button($"{i + 1} {Emotes.All[i].Name}", () => Emote?.Invoke(index));
+			b.AddThemeFontSizeOverride("font_size", 13);
+			b.FocusMode = FocusModeEnum.None; // si no, el espacio volveria a pulsar el boton al saltar
+			emotes.AddChild(b);
+		}
+		AddChild(emotes);
+		emotes.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom, LayoutPresetMode.Minsize, 0);
+		emotes.GrowHorizontal = GrowDirection.Both; emotes.GrowVertical = GrowDirection.Begin;
+		(emotes.OffsetTop, emotes.OffsetBottom) = (-92, -58);
+
 		var menu = Ui.Panel(this, LayoutPreset.Center, 280);
 		_menu = menu.GetParent<Control>();
 		menu.AddChild(Ui.Button("Seguir jugando", () => Resume?.Invoke(), big: true));
+		menu.AddChild(Ui.Label("Volumen", 15, Ui.Muted));
+		var volume = new HSlider { MinValue = 0, MaxValue = 1, Step = 0.05, Value = Sfx.Volume, CustomMinimumSize = new Vector2(0, 24) };
+		volume.ValueChanged += v => VolumeChanged?.Invoke((float)v);
+		menu.AddChild(volume);
 		menu.AddChild(Ui.Button("Cambiar de personaje", () => Leave?.Invoke()));
 		menu.AddChild(Ui.Button("Salir del juego", () => GetTree().Quit()));
 		_menu.Visible = false;
@@ -271,7 +292,8 @@ public partial class Hud : Control
 		_state.Text = $"{CharacterOptions.Classes[_me.Class].Name} · " + m.Anim switch
 		{
 			MoveAnim.Idle => "En pie", MoveAnim.Walk or MoveAnim.Back => "Caminando", MoveAnim.Air => "En el aire",
-			MoveAnim.SwimIdle => "Flotando", MoveAnim.Swim => "Nadando", _ => "Corriendo",
+			MoveAnim.SwimIdle => "Flotando", MoveAnim.Swim => "Nadando",
+			>= MoveAnim.Wave => Emotes.All.First(e => e.Anim == m.Anim).Name, _ => "Corriendo",
 		};
 		_net.Text = $"Jugadores: {players}\nPing: {ping} ms\nCorrecciones: {corrections}";
 		_underwater.Visible = underwater;

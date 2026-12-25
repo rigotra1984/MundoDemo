@@ -37,6 +37,8 @@ public partial class GameServer : Node
 	private NetApi _net = null!;
 	private ICharacterStore _store = null!;
 	private Node3D _world = null!;
+	private FaunaSim _fauna = null!;
+	private readonly List<FaunaSim.Person> _people = new();
 	private Vector3 _spawn;
 	private float _spawnYaw;
 	private uint _tick;
@@ -70,6 +72,8 @@ public partial class GameServer : Node
 		var spawn = _world.GetNode<Marker3D>("PuntoDeAparicion");
 		_spawn = spawn.GlobalPosition;
 		_spawnYaw = spawn.GlobalRotation.Y;
+
+		_fauna = new FaunaSim(_world);
 
 		net.LoginReceived += OnLogin;
 		net.CreateReceived += OnCreate;
@@ -218,7 +222,22 @@ public partial class GameServer : Node
 			}
 			if (p.Motor.GlobalPosition.Y < -40) p.Motor.Restore(new MotorState { Position = _spawn }); // red de seguridad
 		}
-		if (_tick % Protocol.TicksPerSnapshot == 0) SendSnapshots();
+		if (_tick % Protocol.TicksPerSnapshot == 0) { StepFauna(); SendSnapshots(); }
+		if (_tick % Protocol.TicksPerFauna == 0) SendFauna();
+	}
+
+	private void StepFauna()
+	{
+		_people.Clear();
+		foreach (var s in _sessions.Values)
+			if (s.Player is { } p) _people.Add(new FaunaSim.Person(s.Peer, p.Motor.GlobalPosition, p.Motor.Velocity.Length()));
+		if (_people.Count > 0) _fauna.Step(_people); // sin nadie mirando, el valle duerme
+	}
+
+	private void SendFauna()
+	{
+		foreach (var s in _sessions.Values)
+			if (s.Player is { } p) _net.SendFauna(s.Peer, FaunaPacket.Pack(_tick, _fauna.Near(p.Motor.GlobalPosition, Protocol.FaunaRadius)));
 	}
 
 	private void SendSnapshots()

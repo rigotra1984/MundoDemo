@@ -36,6 +36,14 @@
 [ext_resource type="PackedScene" path="res://escenas/props/MontanaC.tscn" id="34_o578s"]
 [ext_resource type="PackedScene" path="res://escenas/props/NubeGrande.tscn" id="35_32xvf"]
 [ext_resource type="PackedScene" path="res://escenas/props/NubeChica.tscn" id="36_7kbik"]
+[ext_resource type="Script" path="res://src/Shared/Cave.cs" id="cueva"]
+[ext_resource type="PackedScene" path="res://escenas/props/Antorcha.tscn" id="Antorcha"]
+[ext_resource type="PackedScene" path="res://escenas/props/Cofre.tscn" id="Cofre"]
+[ext_resource type="PackedScene" path="res://escenas/props/CristalAzul.tscn" id="CristalAzul"]
+[ext_resource type="PackedScene" path="res://escenas/props/CristalMorado.tscn" id="CristalMorado"]
+[ext_resource type="PackedScene" path="res://escenas/props/Escombros.tscn" id="Escombros"]
+[ext_resource type="PackedScene" path="res://escenas/props/Monedas.tscn" id="Monedas"]
+[ext_resource type="PackedScene" path="res://escenas/props/Telarana.tscn" id="Telarana"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kg17h"]
 albedo_color = Color(0.5411765, 0.38431373, 0.21960784, 1)
@@ -1027,7 +1035,7 @@ transform = Transform3D(0.75045055, 0, 0.8283885, 0, 1.1177672, 0, -0.8283885, 0
 transform = Transform3D(0.28470296, 0, -1.011481, 0, 1.0507853, 0, 1.011481, 0, 0.28470296, 21.461288, 3.387672, -70.757385)
 
 [node name="Arbol27" parent="Bosque" unique_id=939365787 instance=ExtResource("20_6ycyw")]
-transform = Transform3D(0.79376996, 0, 0.5162926, 0, 0.94690484, 0, -0.5162926, 0, 0.79376996, -14.639076, 5.663283, -32.077457)
+transform = Transform3D(0.79376996, 0, 0.5162926, 0, 0.94690484, 0, -0.5162926, 0, 0.79376996, -6.5, 4.0209, -33.0)
 
 [node name="Pino52" parent="Bosque" unique_id=325131111 instance=ExtResource("21_mo6b6")]
 transform = Transform3D(-0.48708072, 0, -0.70577526, 0, 0.857535, 0, 0.70577526, 0, -0.48708072, 54.59041, 2.750767, 76.86499)
@@ -1552,6 +1560,79 @@ transform = Transform3D(0.59597355, 0, 0.73160166, 0, 0.94362354, 0, -0.73160166
 
 [node name="JuncoB8" parent="Orilla" unique_id=1499419560 instance=ExtResource("28_yy4l2")]
 transform = Transform3D(1.1005083, 0, 0.555392, 0, 1.232712, 0, -0.555392, 0, 1.1005083, 45.18212, -0.36581683, 32.76976)
+
+[node name="Cueva" type="Node3D" parent="."]
+
+[node name="Roca" type="StaticBody3D" parent="Cueva"]
+script = ExtResource("cueva")
+
+[node name="Laguna" type="Node3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.6, -2.75, -64.8)
+script = ExtResource("2_xtki8")
+Size = Vector3(13, 3, 13)
+
+[node name="Antorcha1" parent="Cueva" instance=ExtResource("Antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.393, 4, -34.9)
+
+[node name="Antorcha2" parent="Cueva" instance=ExtResource("Antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -19.893, 4, -34.9)
+
+[node name="Antorcha3" parent="Cueva" instance=ExtResource("Antorcha")]
+transform = Transform3D(-0.98999, 0, 0.14112, 0, 1, 0, -0.14112, 0, -0.98999, -15.935, 3.106, -44.867)
+
+[node name="Antorcha4" parent="Cueva" instance=ExtResource("Antorcha")]
+transform = Transform3D(-0.65364, 0, -0.7568, 0, 1, 0, 0.7568, 0, -0.65364, -23.184, 1.9749, -47.316)
+
+[node name="Antorcha5" parent="Cueva" instance=ExtResource("Antorcha")]
+transform = Transform3D(0.28366, 0, -0.95892, 0, 1, 0, 0.95892, 0, 0.28366, -16.773, 1.6538, -55.784)
+
+[node name="Antorcha6" parent="Cueva" instance=ExtResource("Antorcha")]
+transform = Transform3D(0.96017, 0, -0.27942, 0, 1, 0, 0.27942, 0, 0.96017, -28.978, 1.477, -52.4)
+
+[node name="Antorcha7" parent="Cueva" instance=ExtResource("Antorcha")]
+transform = Transform3D(0.7539, 0, 0.65699, 0, 1, 0, -0.65699, 0, 0.7539, -27.098, 0.0025, -62.107)
+
+[node name="Antorcha8" parent="Cueva" instance=ExtResource("Antorcha")]
+transform = Transform3D(-0.1455, 0, 0.98936, 0, 1, 0, -0.98936, 0, -0.1455, -33.715, -1.5497, -61.054)
+
+[node name="CristalMorado1" parent="Cueva" instance=ExtResource("CristalMorado")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, -0, 0, 0.9, -19.723, 0.81924, -59.483)
+
+[node name="CristalAzul2" parent="Cueva" instance=ExtResource("CristalAzul")]
+transform = Transform3D(0.29425, 0, 1.0599, 0, 1.1, 0, -1.0599, 0, 0.29425, -34.694, -2.4826, -69.938)
+
+[node name="CristalAzul3" parent="Cueva" instance=ExtResource("CristalAzul")]
+transform = Transform3D(-1.1996, 0, 0.7217, 0, 1.4, 0, -0.7217, 0, -1.1996, -40.696, -2.3622, -61.133)
+
+[node name="CristalMorado4" parent="Cueva" instance=ExtResource("CristalMorado")]
+transform = Transform3D(-0.72593, 0, -0.68777, 0, 1, 0, 0.68777, 0, -0.72593, -38.192, -2.4632, -59.413)
+
+[node name="CristalMorado5" parent="Cueva" instance=ExtResource("CristalMorado")]
+transform = Transform3D(0.37481, 0, -0.70676, 0, 0.8, 0, 0.70676, 0, 0.37481, -41.108, -2.3778, -69.189)
+
+[node name="Cofre1" parent="Cueva" instance=ExtResource("Cofre")]
+transform = Transform3D(-0.16468, 0, 0.98635, 0, 1, 0, -0.98635, 0, -0.16468, -42.341, -2.4873, -64.969)
+
+[node name="Monedas1" parent="Cueva" instance=ExtResource("Monedas")]
+transform = Transform3D(0.5403, 0, 0.84147, 0, 1, 0, -0.84147, 0, 0.5403, -42.404, -2.4529, -66.506)
+
+[node name="Monedas2" parent="Cueva" instance=ExtResource("Monedas")]
+transform = Transform3D(-0.58991, 0, 0.54037, 0, 0.8, 0, -0.54037, 0, -0.58991, -41.877, -2.4959, -63.342)
+
+[node name="Escombros1" parent="Cueva" instance=ExtResource("Escombros")]
+transform = Transform3D(-0.5885, 0, 0.8085, 0, 1, 0, -0.8085, 0, -0.5885, -28.42, 0.43651, -55.638)
+
+[node name="Telarana1" parent="Cueva" instance=ExtResource("Telarana")]
+transform = Transform3D(-0.85637, 0, -0.51636, 0, 1, 0, 0.51636, 0, -0.85637, -18.083, 5.4704, -51.518)
+
+[node name="Telarana2" parent="Cueva" instance=ExtResource("Telarana")]
+transform = Transform3D(0.85625, 0, 0.51656, 0, 1, -0, -0.51656, 0, 0.85625, -23.496, 5.6158, -48.989)
+
+[node name="Telarana3" parent="Cueva" instance=ExtResource("Telarana")]
+transform = Transform3D(-0.73459, 0, -0.67851, 0, 1, 0, 0.67851, 0, -0.73459, -25.609, 3.0738, -60.378)
+
+[node name="Telarana4" parent="Cueva" instance=ExtResource("Telarana")]
+transform = Transform3D(-0.45622, 0, -0.88987, 0, 1, 0, 0.88987, 0, -0.45622, -31.603, 1.0018, -64.435)
 
 [node name="Horizonte" type="Node3D" parent="." unique_id=827096961]
 

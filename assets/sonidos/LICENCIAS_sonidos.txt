@@ -1,0 +1,21 @@
+Todos los sonidos son CC0 o de dominio publico. Se han recortado, pasado a mono e igualado de volumen.
+OGA = https://opengameart.org/content/
+
+ambiente_bosque           TinyWorlds        CC0  OGA forest-ambience
+ambiente_cueva            JaggedStone       CC0  OGA loopable-dungeon-ambience
+paso_hierba, paso_piedra  Fantozzi          CC0  OGA fantozzis-footsteps-grasssand-stone
+paso_madera_1 a 4         rubberduck        CC0  OGA 100-cc0-sfx-2
+paso_madera_5             TinyWorlds        CC0  OGA different-steps-on-wood-stone-leaves-gravel-and-mud
+paso_agua, salto          rubberduck        CC0  OGA 100-cc0-sfx-2
+chapuzon, brazada, gota_grande, orilla, burbujas
+                          rubberduck        CC0  OGA 40-cc0-water-splash-slime-sfx
+ladrido                   pauliuw           CC0  OGA dog-sounds
+maullido_1                IgnasD            CC0  OGA meow
+maullido_2 y 3            Kerzoven          CC0  OGA cat-purr-meow
+croar                     EZduzziteh        CC0  OGA frog-croaks
+murcielago                polymorpheva (publicado por AntumDeluge)  CC0  OGA bat-screeches
+cuervo                    zeroisnotnull     CC0  OGA crow-caw
+arana                     qubodup           CC0  OGA insect-or-alien-scream-short
+cacareo, cacareo_susto, gallo
+                          alys              Dominio publico, Wikimedia Commons:
+                          "Chickens demanding food.ogg", "Hen announcing shes lain an egg.ogg", "Small rooster crowing.ogg"

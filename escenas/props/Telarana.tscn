@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://shaders/telarana.gdshader" id="1"]
+
+[sub_resource type="ShaderMaterial" id="Hilos"]
+shader = ExtResource("1")
+
+[sub_resource type="QuadMesh" id="Tela"]
+material = SubResource("Hilos")
+size = Vector2(2.6, 2.6)
+
+[node name="Telarana" type="MeshInstance3D"]
+cast_shadow = 0
+mesh = SubResource("Tela")
