@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Compila el port de Godot 4.7.2 para PS4 y empaqueta con el un proyecto en un .pkg.
+# Compila el port de Godot 4.7.2 para PS4 y empaqueta con el el juego (u otro proyecto) en un .pkg.
 #
-#   ./scripts/ps4-godot.sh [carpeta-del-proyecto] [TITLE_ID] [titulo] [version]
-#                          por defecto: ps4/prueba MDPR00001 "Prueba Godot PS4" 01.00
+#   ./scripts/ps4-godot.sh                                                    el juego
+#   ./scripts/ps4-godot.sh ps4/prueba MDPR00001 "Prueba Godot PS4"            la prueba del cubo
+#   ./scripts/ps4-godot.sh carpeta TITLE_ID titulo [version]                  cualquier otro
 #
 # Necesita Docker, git y curl. En macOS descarga Godot 4.7.2; en Linux, indicalo con GODOT_BIN.
-# El proyecto debe ser de Godot 4.7.2 SIN C#, con una exportacion llamada "PS4" y un icon0.png de 512x512.
+# El proyecto debe ser de Godot 4.7.2 SIN C#, con una exportacion llamada "PS4" y un icon0.png
+# de 512x512 en su carpeta o en ps4/.
 # La primera vez compila Mesa y Godot; despues solo empaqueta.
 set -euo pipefail
 
@@ -18,8 +20,9 @@ PACBREW=https://pacman.mydedibox.fr/pacbrew/packages
 
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 export C="${PS4_CACHE:-$HOME/.cache/mundodemo-ps4}"
-proyecto="$(cd "${1:-$raiz/ps4/prueba}" && pwd)"
-titulo_id="${2:-MDPR00001}"; titulo="${3:-Prueba Godot PS4}"; version="${4:-01.00}"
+proyecto="$(cd "${1:-$raiz}" && pwd)"
+titulo_id="${2:-MDMO00001}"; titulo="${3:-Valle del Lago}"; version="${4:-01.00}"
+icono="$proyecto/icon0.png"; [ -f "$icono" ] || icono="$proyecto/ps4/icon0.png"
 salida="$raiz/build/ps4"
 imagen=mundodemo-ps4-compilar; empaquetar=mundodemo-ps4-empaquetar
 
@@ -40,10 +43,11 @@ docker info >/dev/null 2>&1 || falla "Docker no está en marcha"
 [[ "$C$raiz" != *" "* ]] || falla "las rutas no pueden llevar espacios"
 [[ "$titulo_id" =~ ^[A-Z]{4}[0-9]{5}$ ]] || falla "TITLE_ID debe ser como ABCD12345"
 [[ "$version" =~ ^[0-9]{2}\.[0-9]{2}$ ]] || falla "la versión debe ser como 01.00"
-[ -f "$proyecto/icon0.png" ] || falla "falta $proyecto/icon0.png (512x512)"
+[ -f "$icono" ] || falla "falta $proyecto/icon0.png (512x512)"
 ! ls "$proyecto"/*.csproj >/dev/null 2>&1 || falla "el port de PS4 no admite proyectos de C#"
 
 mkdir -p "$C"/{dl,src,pacbrew/root,sysroot} "$salida"
+touch "$raiz/build/.gdignore" # que Godot no importe lo compilado
 
 if [ ! -f "$salida/eboot.bin" ]; then
 	descarga "https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM/llvm-project-$LLVM.src.tar.xz" \
@@ -82,9 +86,9 @@ echo "== Empaquetar"
 docker run --rm --platform linux/amd64 --network none -e OPENORBIS=/oo -e PS4_KIT=/kit -e NO_RIGHT_SPRX=1 \
 	-v "$C/openorbis-v0.5.4/OpenOrbis/PS4Toolchain:/oo:ro" \
 	-v "$C/pacbrew/root/opt/pacbrew/ps4/openorbis/bin/create-gp4:/oo/bin/linux/create-gp4:ro" -v "$C/src/ps4-kit:/kit:ro" -v "$salida:/salida" \
-	-v "$proyecto:/proyecto:ro" "$empaquetar" bash -euo pipefail -c '
+	-v "$icono:/icon0.png:ro" "$empaquetar" bash -euo pipefail -c '
 	mkdir -p /tmp/app/sce_sys /tmp/pkg
-	cp /salida/eboot.bin /tmp/app/; cp "/salida/$1.pck" /tmp/app/eboot.pck; cp /proyecto/icon0.png /tmp/app/sce_sys/
+	cp /salida/eboot.bin /tmp/app/; cp "/salida/$1.pck" /tmp/app/eboot.pck; cp /icon0.png /tmp/app/sce_sys/
 	bash /kit/scripts/make-pkg.sh /tmp/app "$1" "$2" "$3" "$1" /tmp/pkg > /tmp/ruta
 	pkg=$(tail -1 /tmp/ruta)
 	/oo/bin/linux/PkgTool.Core pkg_validate "$pkg" > /tmp/val.log

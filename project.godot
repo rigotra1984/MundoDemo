@@ -12,7 +12,7 @@ config_version=5
 
 config/name="MundoDemo"
 run/main_scene="res://escenas/Main.tscn"
-config/features=PackedStringArray("4.8", "C#", "Forward Plus")
+config/features=PackedStringArray("4.7", "Forward Plus")
 run/max_fps=144
 
 [display]
@@ -21,10 +21,6 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-
-[dotnet]
-
-project/assembly_name="MundoDemo"
 
 [input_devices]
 

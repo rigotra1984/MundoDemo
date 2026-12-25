@@ -1,10 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1_d541s"]
+[ext_resource type="Script" path="res://src/Shared/Prop.gd" id="1_d541s"]
 [ext_resource type="PackedScene" path="res://assets/escenario/crate_long_A.gltf" id="2_14ual"]
 
 [node name="CajaLarga" type="StaticBody3D" unique_id=229793515]
 script = ExtResource("1_d541s")
-Model = ExtResource("2_14ual")
-ModelScale = 6.0
-Collision = 2
+model = ExtResource("2_14ual")
+model_scale = 6.0
+collision = 2

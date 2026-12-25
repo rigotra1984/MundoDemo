@@ -1,10 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/Shared/Prop.cs" id="1"]
+[ext_resource type="Script" path="res://src/Shared/Prop.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/escenario/coin_stack_medium.glb" id="2"]
 
 [node name="Monedas" type="StaticBody3D"]
 script = ExtResource("1")
-Model = ExtResource("2")
-ModelScale = 0.7
-Collision = 0
+model = ExtResource("2")
+model_scale = 0.7
+collision = 0

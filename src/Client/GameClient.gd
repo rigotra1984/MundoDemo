@@ -1,0 +1,473 @@
+class_name GameClient
+extends Node
+## Coordina el cliente: conexion, pantallas y jugadores del mundo.
+
+const INTERPOLATION_DELAY := 0.1 # segundos que los demas van "en el pasado"
+const FAUNA_DELAY := 0.1         # los animales llegan mas espaciados: un poco mas de margen
+const SETTINGS_PATH := "user://cliente.cfg"
+
+var _net: NetApi
+var _port := 0
+var _token := ""
+var _address := ""
+var _bot := false
+var _connected := false
+var _connect_timeout := 0.0
+var _inside: GameServer # servidor dentro de este mismo programa; solo en consola
+
+var _world: Node3D
+var _camera := FollowCamera.new()
+var _preview := CharacterVisual.new()
+var _preview_placed := false
+var _ambience: Ambience
+var _birds := Birds.new()
+var _animals: Dictionary[int, AnimalVisual] = {}
+var _ui := CanvasLayer.new()
+var _pad := Gamepad.new()
+var _screen: PadScreen
+var _characters: Array[CharacterData] = []
+var _last_character := ""
+
+var _local: LocalPlayer
+var _entering: CharacterData
+var _remotes: Dictionary[int, RemotePlayer] = {}
+var _last_tick := 0
+var _clock := 0.0
+var _ping_timer := 0.0
+var _ping := 0
+var _bot_seconds := 0
+
+
+func start(net: NetApi, port: int, bot: bool) -> void:
+	_net = net
+	_port = port
+	_bot = bot
+	Controls.register()
+	Platform.apply(get_viewport())
+	_load_settings()
+	_address = Platform.arg("connect", _address)
+
+	_camera.name = "Camara"
+	_camera.fov = 65
+	_camera.near = 0.1
+	_camera.far = 600
+	_preview.visible = false
+	_preview.audible = false
+	_birds.name = "Aves"
+	_world = load("res://escenas/Mundo.tscn").instantiate()
+	add_child(_world)
+	add_child(_camera)
+	add_child(_ui)
+	add_child(_pad)
+	_world.add_child(_preview)
+	Sfx.setup(_world)
+	_world.add_child(_birds)
+	_ambience = Ambience.new(_world)
+	add_child(_ambience)
+	_camera.make_current()
+
+	net.characters_received.connect(_on_characters)
+	net.error_received.connect(_on_error)
+	net.entered_world.connect(_on_entered)
+	net.left_world.connect(_clear_world)
+	net.player_joined.connect(_on_player_joined)
+	net.player_left.connect(_on_player_left)
+	net.snapshot_received.connect(_on_snapshot)
+	net.fauna_received.connect(_on_fauna)
+	net.pong_received.connect(func(ms: int) -> void: _ping = ms if _ping == 0 else (_ping * 3 + ms) / 4)
+
+	multiplayer.connected_to_server.connect(_on_connected)
+	multiplayer.connection_failed.connect(_drop.bind("No se pudo conectar con el servidor."))
+	multiplayer.server_disconnected.connect(_drop.bind("Se perdió la conexión con el servidor."))
+
+	_show_connect("")
+	if _bot:
+		_join(_address, 15)
+
+
+# ---------- Conexion ----------
+
+## Tu "cuenta" en esta demo es una clave aleatoria guardada en este equipo. Aqui iria un login de verdad.
+func _load_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	Sfx.set_volume(cfg.get_value("cliente", "volumen", 0.8))
+	_address = cfg.get_value("cliente", "servidor", "127.0.0.1")
+	_token = Platform.random_hex(16) if _bot else str(cfg.get_value("cuenta", "clave", ""))
+	if _token == "":
+		_token = Platform.random_hex(24).to_upper()
+		_save_setting("cuenta", "clave", _token)
+
+
+## Sin permiso de escritura se puede jugar, pero la clave (y con ella tus personajes) se pierde al salir.
+func _save_setting(section: String, key: String, value: Variant) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value(section, key, value)
+	var error := cfg.save(SETTINGS_PATH)
+	if error != OK:
+		push_warning("No se pudo guardar %s: %s" % [ProjectSettings.globalize_path(SETTINGS_PATH), error_string(error)])
+
+
+func _save_volume(volume: float) -> void:
+	Sfx.set_volume(volume)
+	_save_setting("cliente", "volumen", volume)
+
+
+func _on_connected() -> void:
+	_connected = true
+	_net.send_login(_token)
+
+
+func _status(text: String, busy: bool) -> void:
+	if _screen is ConnectScreen:
+		_screen.set_status(text, busy)
+
+
+func _join(address: String, timeout: float) -> void:
+	address = address.strip_edges()
+	var port := _port
+	if address.count(":") == 1 and address.get_slice(":", 1).is_valid_int():
+		port = address.get_slice(":", 1).to_int()
+		address = address.get_slice(":", 0)
+	var peer := ENetMultiplayerPeer.new()
+	if address == "" or peer.create_client(address, port) != OK:
+		_status("Esa dirección no es válida.", false)
+		return
+	multiplayer.multiplayer_peer = peer
+	_connect_timeout = timeout
+	_status("Conectando…", true)
+
+
+## Lo que se escribe a mano se recuerda para la proxima vez.
+func _join_typed(address: String) -> void:
+	_address = address.strip_edges()
+	_save_setting("cliente", "servidor", _address)
+	_join(_address, 8)
+
+
+func _host_local() -> void:
+	if Platform.console:
+		_status("Preparando el mundo…", true)
+		await get_tree().create_timer(0.1).timeout # para que se vea el aviso antes de ponerse a trabajar
+		_inside = GameServer.start_inside(get_tree().root, _port, _server_data())
+		if _inside:
+			_join("127.0.0.1", 20)
+		else:
+			_status("No se pudo arrancar el servidor en este equipo.", false)
+		return
+	# En PC se lanza otra copia del juego como servidor. Se cierra sola cuando todos se van.
+	var args: PackedStringArray = ["--headless"]
+	if OS.has_feature("editor"):
+		args.append_array(["--path", ProjectSettings.globalize_path("res://")])
+	args.append_array(["--", "--server", "--auto-exit", "--port=%d" % _port, "--data=" + _server_data()])
+	if OS.create_process(OS.get_executable_path(), args) < 0:
+		_status("No se pudo arrancar el servidor en este equipo.", false)
+		return
+	_join("127.0.0.1", 20)
+
+
+static func _server_data() -> String:
+	return Platform.arg("data", "user://servidor")
+
+
+func _drop(reason: String) -> void:
+	_connected = false
+	_connect_timeout = 0
+	_characters.clear()
+	_clear_world()
+	if multiplayer.multiplayer_peer:
+		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = null
+	_stop_inside()
+	if reason != "":
+		print("[cliente] ", reason)
+	_show_connect(reason)
+
+
+func _stop_inside() -> void:
+	if _inside:
+		_inside.stop()
+		_inside = null
+
+
+func _quit() -> void:
+	_stop_inside()
+	get_tree().quit()
+
+
+# ---------- Pantallas ----------
+
+func _set_screen(next: PadScreen) -> void:
+	if _screen:
+		_screen.queue_free()
+	_screen = next
+	_ui.add_child(next)
+	_pad.screen = next
+	_pad.focus_screen()
+
+
+func _show_connect(status: String) -> void:
+	_preview.visible = false
+	var s := ConnectScreen.new(_address)
+	s.join.connect(_join_typed)
+	s.host.connect(_host_local)
+	_set_screen(s)
+	s.set_status(status, false)
+
+
+func _on_characters(list: Array) -> void:
+	_connect_timeout = 0
+	var created := not _characters.is_empty() or _screen is CreateScreen
+	var old := _characters.map(func(c: CharacterData) -> String: return c.id)
+	_characters.clear()
+	for d: Dictionary in list:
+		var c := CharacterData.from_dict(d)
+		_characters.append(c)
+		if created and not old.has(c.id):
+			_last_character = c.id
+
+	if _bot:
+		if _characters.is_empty():
+			_net.send_create(_random_character())
+		else:
+			_enter(_characters[0])
+	elif _characters.is_empty():
+		_show_create()
+	else:
+		_show_select()
+
+
+static func _random_character() -> CharacterData:
+	var c := CharacterData.new()
+	c.name = "Bot"
+	for i in 6:
+		c.name += char(97 + randi() % 26)
+	c.kind = randi() % CharacterOptions.CLASSES.size()
+	c.skin = randi() % 6
+	c.hair = randi() % CharacterOptions.HAIRS.size()
+	c.cloth = randi() % CharacterOptions.CLOTHS.size()
+	c.cape = randf() < 0.5
+	c.head_gear = randf() < 0.5
+	return c
+
+
+func _show_select() -> void:
+	var current := _characters[0]
+	for c in _characters:
+		if c.id == _last_character:
+			current = c
+	var s := SelectScreen.new(_characters.duplicate(), current)
+	s.selected.connect(func(c: CharacterData) -> void:
+		_last_character = c.id
+		_show_preview(c))
+	s.enter.connect(_enter)
+	s.delete.connect(func(c: CharacterData) -> void: _net.send_delete(c.id))
+	s.create.connect(_show_create)
+	s.back.connect(_drop.bind(""))
+	_set_screen(s)
+	_show_preview(current)
+
+
+func _show_create() -> void:
+	var s := CreateScreen.new(not _characters.is_empty())
+	s.changed.connect(_show_preview)
+	s.create.connect(_net.send_create)
+	s.back.connect(_show_select)
+	_set_screen(s)
+
+
+func _show_preview(c: CharacterData) -> void:
+	_preview.visible = true
+	_preview.apply(c)
+
+
+func _on_error(message: String) -> void:
+	print("[cliente] ", message)
+	if _screen is ConnectScreen:
+		_drop(message)
+	elif _screen:
+		_screen.show_error(message)
+
+
+# ---------- Mundo ----------
+
+func _enter(c: CharacterData) -> void:
+	_entering = c
+	_last_character = c.id
+	_net.send_enter(c.id)
+
+
+func _on_entered(_id: int, at: Vector3, yaw: float) -> void:
+	if not _entering:
+		return
+	_preview.visible = false
+	_last_tick = 0
+	_local = LocalPlayer.new(_net, _camera)
+	if _bot:
+		_local.brain = BotBrain.new()
+	_world.add_child(_local)
+	_local.spawn(_entering, at, yaw)
+	_camera.enabled = true
+
+	var hud := Hud.new(_entering)
+	hud.leave.connect(_net.send_leave)
+	hud.resume.connect(_toggle_menu)
+	hud.quit.connect(_quit)
+	hud.emote.connect(_emote)
+	hud.volume_changed.connect(_save_volume)
+	_set_screen(hud)
+
+
+func _emote(index: int) -> void:
+	if _local:
+		_local.emote(index)
+
+
+func _on_player_joined(id: int, c: CharacterData) -> void:
+	_on_player_left(id)
+	var r := RemotePlayer.new()
+	_world.add_child(r)
+	r.setup(c)
+	_remotes[id] = r
+
+
+func _on_player_left(id: int) -> void:
+	if _remotes.has(id):
+		_remotes[id].queue_free()
+		_remotes.erase(id)
+
+
+func _clear_world() -> void:
+	_camera.disable()
+	if _local:
+		_local.queue_free()
+		_local = null
+	_entering = null
+	for r: RemotePlayer in _remotes.values():
+		r.queue_free()
+	_remotes.clear()
+	for a: AnimalVisual in _animals.values():
+		a.queue_free()
+	_animals.clear()
+
+
+func _toggle_menu() -> void:
+	if _screen is not Hud:
+		return
+	var open: bool = not _screen.menu_open()
+	_screen.set_menu_open(open)
+	if open:
+		_camera.disable()
+	else:
+		_camera.enabled = true
+	_pad.focus_screen()
+
+
+func _on_snapshot(data: PackedByteArray) -> void:
+	if not _local:
+		return
+	var s := Snapshot.unpack(data)
+	if s.tick <= _last_tick:
+		return # UDP puede desordenar: ignora fotos viejas
+	_last_tick = s.tick
+	_local.receive(s)
+	var time := s.tick / float(Protocol.TICK_RATE)
+	# Reloj suave que persigue al del servidor; si se separa mucho, salta.
+	var target := time - INTERPOLATION_DELAY
+	_clock = target if absf(target - _clock) > 0.5 else lerpf(_clock, target, 0.1)
+	for o in s.others:
+		if _remotes.has(o.id):
+			_remotes[o.id].push(time, o)
+
+
+func _on_fauna(data: PackedByteArray) -> void:
+	if not _local or not Platform.draws:
+		return
+	var time := Fauna.tick_of(data) / float(Protocol.TICK_RATE)
+	for s in Fauna.unpack(data):
+		if not _animals.has(s.id):
+			_animals[s.id] = AnimalVisual.new()
+			_world.add_child(_animals[s.id])
+			_animals[s.id].setup(s)
+		if time > _animals[s.id].last_seen():
+			_animals[s.id].push(time, s)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if _camera.enabled:
+		var extra := 4 if e is InputEventJoypadButton and Input.is_action_pressed("pad_more_emotes") else 0
+		for i in Emotes.ALL.size():
+			if e.is_action_pressed("emote_%d" % (i + 1)):
+				_emote(i + extra)
+		if _local and e.is_action_pressed("pad_recenter"):
+			_camera.recenter(_local.motor.yaw)
+	if e.is_action_pressed("menu"):
+		_toggle_menu()
+	elif e.is_action_pressed("pad_back"):
+		if _screen is Hud and _screen.menu_open():
+			_toggle_menu()
+		elif _screen is CreateScreen and not _characters.is_empty():
+			_show_select()
+		elif _screen is SelectScreen:
+			_drop("")
+	# Girar el personaje en las pantallas de seleccion y creacion.
+	if _preview.visible and e is InputEventMouseMotion and e.button_mask != 0:
+		_preview.rotate_y(e.relative.x * 0.01)
+
+
+func _process(delta: float) -> void:
+	if _connect_timeout > 0:
+		_connect_timeout -= delta
+		if _connect_timeout <= 0:
+			_drop("El servidor no responde. Revisa la dirección y que esté encendido.")
+
+	var people := PackedVector3Array()
+	if _local:
+		people.append(_local.global_position)
+	var visible_remotes := 0
+	for r: RemotePlayer in _remotes.values():
+		if r.visible:
+			people.append(r.global_position)
+			visible_remotes += 1
+	_birds.update(people, delta)
+	_ambience.update(_camera.global_position, delta)
+
+	if not _local:
+		_menu_camera()
+		_preview.rotate_y(Controls.look_stick().x * 3 * delta)
+		_preview.animate(delta)
+		return
+
+	_clock += delta
+	for r: RemotePlayer in _remotes.values():
+		r.render(_clock, delta)
+	for a: AnimalVisual in _animals.values():
+		a.render(_clock - FAUNA_DELAY, delta)
+
+	_ping_timer -= delta
+	if _connected and _ping_timer <= 0:
+		_ping_timer = 1
+		_net.send_ping()
+		_bot_seconds += 1
+		if _bot and _bot_seconds % 10 == 0:
+			print("[bot] %d s, ping %d ms, correcciones %d, ve a %d, %s en %.1v" % [_bot_seconds, _ping, _local.corrections,
+				visible_remotes, PlayerMotor.Anim.find_key(_local.motor.anim), _local.motor.global_position])
+	if _screen is Hud:
+		_screen.refresh(_local.motor.anim, _remotes.size() + 1, _ping, _local.corrections, WaterVolume.depth_at(_camera.global_position) > 0)
+
+
+## Camara de los menus: panoramica del lago, o primer plano del personaje.
+func _menu_camera() -> void:
+	if _preview.visible:
+		var spot: Marker3D = _world.get_node("EscenarioDePersonaje")
+		_preview.position = spot.position
+		_camera.global_position = spot.global_transform * Vector3(0, 1.25, -4.3)
+		_camera.look_at(spot.global_position + Vector3.UP * 0.95, Vector3.UP)
+		if not _preview_placed:
+			_preview_placed = true
+			_preview.rotation = spot.rotation
+		return
+	var a := Time.get_ticks_msec() * 0.00004 + 2.5
+	_camera.global_position = Vector3(20 + cos(a) * 46, 15, 6 + sin(a) * 40)
+	_camera.look_at(Vector3(14, 1, 6), Vector3.UP)

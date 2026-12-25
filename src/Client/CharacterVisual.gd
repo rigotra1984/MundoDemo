@@ -1,0 +1,270 @@
+class_name CharacterVisual
+extends Node3D
+## El aspecto de un personaje: modelo, colores, animaciones y nombre flotante. No sabe nada de red.
+
+const Anim := PlayerMotor.Anim
+
+const MODEL_SCALE := 0.8
+const SWIM_PIVOT := 0.85 # altura de la cadera: el cuerpo se tumba girando sobre ella
+const NONE := -1
+const BLEND := 0.18
+const SOFT_BLEND := 0.35
+
+# Clip y velocidad de cada animacion.
+const CLIPS := {
+	Anim.IDLE: ["Idle", 1.0], Anim.WALK: ["Walking_A", 1.35], Anim.RUN: ["Running_A", 1.25],
+	Anim.BACK: ["Walking_Backwards", 1.7], Anim.STRAFE_LEFT: ["Running_Strafe_Left", 1.2],
+	Anim.STRAFE_RIGHT: ["Running_Strafe_Right", 1.2], Anim.AIR: ["Jump_Idle", 1.0],
+	Anim.SWIM_IDLE: ["nado/flotar", 1.0], Anim.SWIM: ["nado/nadar", 1.0],
+	Anim.WAVE: ["gestos/saludar", 1.0], Anim.DANCE: ["gestos/bailar", 1.0], Anim.SCRATCH: ["gestos/rascarse", 1.0],
+	Anim.CHEER: ["Cheer", 1.0], Anim.SIT: ["Sit_Floor_Idle", 1.0], Anim.STRETCH: ["gestos/estirarse", 1.0],
+	Anim.BOW: ["gestos/reverencia", 1.0], Anim.CLAP: ["gestos/aplaudir", 1.0],
+}
+
+# Lo que hace el personaje por su cuenta cuando esta parado, y con que frecuencia relativa.
+const FIDGETS := {
+	"gestos/mirar": 4.0, "gestos/rascarse": 2.5, "gestos/estirarse": 2.0, "gestos/impaciente": 2.0,
+	"gestos/barriga": 1.5, "gestos/pasito": 1.2, "gestos/saludar": 1.0,
+}
+
+## Los personajes del menu no hacen ruido.
+var audible := true
+
+var _tilt := Node3D.new()
+var _model: Node3D
+var _player: AnimationPlayer
+var _label: Label3D
+var _skeleton: Skeleton3D
+var _current := NONE
+var _tilt_angle := 0.0
+var _busy := 0.0        # segundos que le quedan a un gesto suelto (rascarse, aterrizar...)
+var _next_fidget := 0.0 # cuando toca el siguiente
+var _last_fidget := ""
+
+# Sonido de los pasos
+var _feet: Array[int] = [0, 0]
+var _lifted: Array[bool] = [false, false]
+var _swim_phase := 0.0
+
+
+func _init() -> void:
+	_tilt.position = Vector3.UP * SWIM_PIVOT
+	add_child(_tilt)
+
+
+func apply(c: CharacterData, show_name := false) -> void:
+	var info: Dictionary = CharacterOptions.CLASSES[c.kind]
+	if not _model or _model.scene_file_path != info.scene:
+		_set_model(info.scene)
+	scale = Vector3.ONE * c.height
+
+	var material := _make_material(c, info)
+	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		var hand := mesh.get_parent() as BoneAttachment3D
+		if hand and hand.bone_name.begins_with("handslot"):
+			mesh.visible = false # sin armas en esta demo
+		elif mesh.name.ends_with("_Cape"):
+			mesh.visible = c.cape
+		elif mesh.name.ends_with("_Hat") or mesh.name.ends_with("_Helmet"):
+			mesh.visible = c.head_gear
+		mesh.material_override = material
+
+	if _label:
+		_label.free()
+		_label = null
+	if not show_name:
+		return
+	_label = Label3D.new()
+	_label.text = c.name
+	_label.position = Vector3.UP * 2.45
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.pixel_size = 0.0045
+	_label.font_size = 56
+	_label.outline_size = 16
+	_label.modulate = Color("ffe9a8")
+	_label.outline_modulate = Color(0, 0, 0, 0.85)
+	add_child(_label)
+
+
+func _set_model(scene: String) -> void:
+	if _model:
+		_model.free()
+	_model = load(scene).instantiate()
+	_model.rotation = Vector3(0, PI, 0) # KayKit mira a +Z; Godot usa -Z como "adelante"
+	_model.scale = Vector3.ONE * MODEL_SCALE
+	_model.position = Vector3.DOWN * SWIM_PIVOT
+	_tilt.add_child(_model)
+	_player = _model.get_node("AnimationPlayer")
+	_skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
+	_feet[0] = _skeleton.find_bone("foot.l")
+	_feet[1] = _skeleton.find_bone("foot.r")
+	SwimAnimations.add_to(_player, _skeleton, scene)
+	GestureAnimations.add_to(_player, scene)
+	_current = NONE
+	play(Anim.IDLE)
+
+
+func _make_material(c: CharacterData, info: Dictionary) -> ShaderMaterial:
+	var atlas: Texture2D
+	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		var original := mesh.mesh.surface_get_material(0) as BaseMaterial3D
+		if original and original.albedo_texture:
+			atlas = original.albedo_texture
+			break
+	var cells := PackedInt32Array()
+	cells.resize(32)
+	for i: int in info.skin:
+		cells[i] = 1
+	for i: int in info.hair:
+		cells[i] = 2
+	for i: int in info.cloth:
+		cells[i] = 3
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/personaje.gdshader")
+	m.set_shader_parameter("atlas", atlas)
+	m.set_shader_parameter("cells", cells)
+	m.set_shader_parameter("skin", CharacterOptions.SKINS[c.skin])
+	m.set_shader_parameter("hair", CharacterOptions.HAIRS[c.hair])
+	m.set_shader_parameter("cloth", CharacterOptions.CLOTHS[c.cloth])
+	return m
+
+
+static func _is_step(a: int) -> bool:
+	return a >= Anim.WALK and a <= Anim.STRAFE_RIGHT
+
+
+static func _is_swim(a: int) -> bool:
+	return a == Anim.SWIM_IDLE or a == Anim.SWIM
+
+
+func play(anim: int) -> void:
+	if anim == _current or not _player or not CLIPS.has(anim):
+		return
+	var before := _current
+	_current = anim
+	_busy = 0
+	_next_fidget = randf_range(2.5, 7)
+	_sound_of_change(before, anim)
+
+	if anim == Anim.IDLE and before == Anim.AIR: # dobla las rodillas al caer
+		_play_once("Jump_Land", 0.08)
+		return
+	if anim == Anim.SIT: # y al terminar se queda sentado
+		_play_once("Sit_Floor_Down", SOFT_BLEND)
+		return
+	# Andar y correr comparten el compas: al cambiar de uno a otro el pie sigue donde iba.
+	var phase := _phase() if _is_step(before) and _is_step(anim) else -1.0
+	_play_loop(BLEND if _is_step(anim) or anim == Anim.AIR or _is_swim(anim) else SOFT_BLEND)
+	if phase >= 0:
+		_player.seek(phase * _player.current_animation_length)
+
+
+## Por donde va la animacion actual, de 0 a 1.
+func _phase() -> float:
+	return _player.current_animation_position / _player.current_animation_length if _player.is_playing() else 0.0
+
+
+func _play_loop(blend: float) -> void:
+	var clip: String = CLIPS[_current][0]
+	GestureAnimations.prepare(_player, _skeleton, clip)
+	# Los gestos con final (saludar, aplaudir) duran lo mismo que su clip; el resto se repite.
+	if not clip.begins_with(GestureAnimations.LIBRARY) and _current != Anim.CHEER:
+		_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_player.play(clip, blend, CLIPS[_current][1])
+
+
+func _play_once(clip: String, blend: float) -> void:
+	GestureAnimations.prepare(_player, _skeleton, clip)
+	_player.play(clip, blend)
+	_busy = _player.get_animation(clip).length
+
+
+## Gestos espontaneos y sonido de los pasos. Llamar una vez por fotograma.
+func animate(delta: float) -> void:
+	if not _player:
+		return
+	if _busy > 0:
+		# Se funde con la animacion base un poco antes de acabar, para que no haya corte.
+		_busy -= delta
+		if _busy <= SOFT_BLEND * 0.6:
+			_busy = 0
+			_play_loop(SOFT_BLEND)
+	elif _current == Anim.IDLE:
+		_next_fidget -= delta
+		if _next_fidget <= 0:
+			_next_fidget = randf_range(3, 9)
+			_last_fidget = _pick_fidget()
+			_play_once(_last_fidget, SOFT_BLEND)
+	if audible:
+		_footsteps()
+
+
+func _pick_fidget() -> String:
+	var options := FIDGETS.keys().filter(func(clip: String) -> bool: return clip != _last_fidget)
+	var weights := options.map(func(clip: String) -> float: return FIDGETS[clip])
+	return options[RandomNumberGenerator.new().rand_weighted(weights)]
+
+
+# ---------- Sonido ----------
+
+func _sound_of_change(before: int, now: int) -> void:
+	if not audible or before == NONE:
+		return
+	if _is_swim(now) and not _is_swim(before):
+		var dive := before == Anim.AIR
+		Sfx.play("chapuzon", global_position, 0.0 if dive else -10.0, 1.0 if dive else 1.2, 45)
+		Sfx.splash(global_position + Vector3.UP * WaterVolume.depth_at(global_position), 1.0 if dive else 0.4)
+	elif now == Anim.AIR:
+		if _is_swim(before):
+			Sfx.play("brazada", global_position, -2)
+			Sfx.splash(global_position + Vector3.UP, 0.5)
+		else:
+			Sfx.play("salto", global_position, -15)
+	elif before == Anim.AIR:
+		Sfx.play(_ground_sound(), global_position, -1, 0.8) # caer suena mas grave que pisar
+
+
+## Suena un paso justo cuando un pie de la animacion baja al suelo.
+func _footsteps() -> void:
+	if _is_step(_current):
+		for i in 2:
+			var y := _skeleton.get_bone_global_pose(_feet[i]).origin.y
+			if y > 0.24:
+				_lifted[i] = true
+			elif _lifted[i] and y < 0.19:
+				_lifted[i] = false
+				Sfx.play(_ground_sound(), global_position, -15.0 if _current == Anim.WALK else -9.0, 1, 22)
+		return
+	if _current != Anim.SWIM:
+		return
+	var phase := fmod(_phase() * 2, 1) # dos brazadas por ciclo
+	if phase < _swim_phase:
+		if WaterVolume.depth_at(global_position) < PlayerMotor.FLOAT_DEPTH + 0.5:
+			Sfx.play("brazada", global_position, -9)
+		else:
+			Sfx.play("gota_grande", global_position, -14, 0.6) # buceando
+	_swim_phase = phase
+
+
+func _ground_sound() -> String:
+	var p := global_position
+	if WaterVolume.depth_at(p) > 0.08:
+		return "paso_agua"
+	if Cave.depth_at(p) > 0:
+		return "paso_piedra"
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.DOWN * 0.6, 1))
+	if hit.is_empty() or hit.collider is Terrain:
+		return "paso_piedra" if Terrain.ground_at(p.x, p.z) == Terrain.Ground.STONE else "paso_hierba"
+	return "paso_piedra" if hit.collider.name.begins_with("Roca") else "paso_madera"
+
+
+## Tumba el cuerpo al nadar. Llamar una vez por fotograma.
+func update_tilt(vertical_speed: float, delta: float) -> void:
+	var target := 0.0
+	if _current == Anim.SWIM:
+		target = -deg_to_rad(78) + clampf(vertical_speed * 0.08, -0.9, 0.9)
+	elif _current == Anim.SWIM_IDLE:
+		target = -deg_to_rad(12)
+	_tilt_angle = lerp_angle(_tilt_angle, target, 1 - exp(-9 * delta))
+	_tilt.rotation = Vector3(_tilt_angle, 0, 0)
+	_tilt.position = Vector3.UP * (SWIM_PIVOT - 0.22 * _tilt_angle) # tumbado flota un poco mas arriba, con la espalda fuera
