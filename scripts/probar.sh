@@ -4,6 +4,8 @@
 # Otros dos corren la contrarreloj, uno en el servidor y otro sin conexion: tienen que llegar a la meta.
 # Tres mas se apuntan juntos a una carrera, con bots del servidor en los huecos: uno se desconecta a mitad y los
 # otros dos tienen que recibir la misma clasificacion. Y otro cruza el portal y corre en el mapa aparte.
+# Antes, cuatro combates en la arena, sin conexion y a toda velocidad: uno normal, uno por equipos, uno con un
+# cliente que intenta empujar en todos los ticks y otro que se va en plena pelea y vuelve a entrar.
 #
 #   ./scripts/probar.sh [segundos]             por defecto 45 (minimo 45: es lo que tarda la carrera)
 #   LAG=150 ./scripts/probar.sh                con latencia simulada en los bots
@@ -36,6 +38,26 @@ lanza() { # nombre argumentos...
 echo "== Importar"
 "$godot" --headless --path "$raiz" --import >"$tmp/importar.log" 2>&1 || { tail -20 "$tmp/importar.log"; falla "no se pudo importar"; }
 
+echo "== Arena: un combate, otro por equipos, un tramposo y uno que se va a mitad"
+arenas="arena arena-equipos arena-tramposo arena-vuelve"
+for n in $arenas; do
+	"$godot" --headless --fixed-fps 60 --path "$raiz" -- --bot --race=$n --bots=3 --offline --lag="$lag" --data="$tmp/$n" >"$tmp/$n.log" 2>&1 &
+	procesos+=($!)
+	eval "pid_${n//-/_}=$!"
+done
+for ((i = 0; i < 180; i++)); do # hasta 90 s; lo normal son 15
+	quedan=0
+	for n in $arenas; do
+		pid="pid_${n//-/_}"
+		fin='^\[arena\] RESULT'; [ $n = arena-vuelve ] && fin='^\[bot\] entra en .*46\.'
+		if ! kill -0 "${!pid}" 2>/dev/null; then continue; fi
+		if grep -q "$fin" "$tmp/$n.log"; then kill "${!pid}" 2>/dev/null || true; wait "${!pid}" 2>/dev/null || true; else quedan=1; fi
+	done
+	[ $quedan = 1 ] || break
+	sleep 0.5
+done
+limpiar; procesos=()
+
 echo "== Jugar $segundos s: servidor con dos bots, un corredor y tres rivales y, sin conexion, un bot, un corredor y un viajero"
 lanza servidor --server --port="$puerto" --data="$tmp/servidor" --espera=6
 lanza offline --bot --offline --data="$tmp/offline"
@@ -59,7 +81,7 @@ limpiar; procesos=()
 
 mal=0
 todos="bot1 bot2 offline corredor corredor-offline rival1 rival2 viajero"
-for n in importar servidor $todos; do
+for n in importar servidor $todos $arenas; do
 	if grep -nE 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR' "$tmp/$n.log"; then echo "  ^ en $n"; mal=1; fi
 done
 for n in $todos; do
@@ -80,6 +102,17 @@ if [ -z "$tabla1" ] || [ "$tabla1" != "$tabla2" ]; then echo "  ^ el otro recibi
 punto="$(grep '^\[carrera\] punto' "$tmp/viajero.log" | tail -1 || true)"
 echo "viajero: ${punto:-no llegó a correr en el mapa aparte}"
 [ -n "$punto" ] || mal=1
+for n in arena arena-equipos arena-tramposo; do
+	fin="$(grep '^\[arena\] fin' "$tmp/$n.log" | head -1 || true)"
+	final="$(grep '^\[arena\] RESULT' "$tmp/$n.log" | head -1 || true)"
+	echo "$n: ${fin:-no terminó}"
+	[[ "$final" == *"correcciones 0" && "$final" != *"recibidos 0,"* ]] || { echo "  ^ el cliente dice: ${final:-nada}"; mal=1; }
+	# Un empujon por segundo como mucho, por muchos que pida.
+	awk -F'mismo ' '/^\[arena\] fin/ { bien = $2 + 0 >= 1 } END { exit !bien }' "$tmp/$n.log" || { echo "  ^ empuja demasiado seguido"; mal=1; }
+done
+vuelta="$(grep '^\[bot\] entra en' "$tmp/arena-vuelve.log" | sed -n 2p || true)"
+echo "arena-vuelve: ${vuelta:-no volvió a entrar}"
+[[ "$vuelta" == *"(46."* ]] || mal=1 # delante del portal, en la isla
 [ $mal = 0 ] || falla "revisa los registros en $tmp"
 rm -rf "$tmp"
 echo "Todo bien."

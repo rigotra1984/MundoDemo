@@ -5,8 +5,9 @@ description: Comprueba que MundoDemo sigue funcionando, con un servidor y bots r
 
 # Probar el juego
 
-1. Ejecuta `./scripts/probar.sh` (cerca de un minuto). Prueba online con dos bots y offline con uno, en paralelo. Además, un corredor en cada modo tiene que terminar la carrera, tres clientes compiten con bots (uno se desconecta a mitad y los otros dos deben recibir la misma clasificación) y un viajero corre en el mapa aparte.
+1. Ejecuta `./scripts/probar.sh` (minuto y medio como mucho). Primero, cuatro combates en la arena, sin conexión y a toda velocidad. Después prueba online con dos bots y offline con uno, en paralelo. Además, un corredor en cada modo tiene que terminar la carrera, tres clientes compiten con bots (uno se desconecta a mitad y los otros dos deben recibir la misma clasificación) y un viajero corre en el mapa aparte.
 2. Si tocaste red o física, repite con latencia. Pueden ir a la vez en puertos distintos si el proyecto ya está importado: `LAG=150 PUERTO=7801 ./scripts/probar.sh`.
+   Correcciones sueltas de un solo tick en varios bots suelen ser el equipo saturado (se pierden inputs): repite sin nada más en marcha antes de buscar un fallo.
 3. Si falla, el script dice en qué carpeta dejó los registros. Léelos antes de suponer nada.
 
 | Resultado | Dónde mirar |
@@ -16,6 +17,9 @@ description: Comprueba que MundoDemo sigue funcionando, con un servidor y bots r
 | "no llegó a la meta" | `RaceBrain`, `RaceMode` o un cambio en el nodo `Carrera` del mapa |
 | "sin clasificación" | `Match`, `MatchMaker`, o un bot atascado en la `Ruta` del circuito |
 | "no llegó a correr en el mapa aparte" | `Journey`, `Portal` o la escena de `escenas/mapas` |
+| "no terminó", o un combate con 0 empujones recibidos | `ArenaMode`, `Combat`, `FightBrain`, o `RunnerBot.WAYS` si no llega al portal |
+| "empuja demasiado seguido" | `PlayerMotor._fight_step`: la recarga |
+| "no volvió a entrar" | `GameServer._leave_world` y `_store_position` |
 | "no llegó a jugar" | `servidor.log`: puerto ocupado, versión distinta o nombre repetido |
 
 No cubre lo que se ve u oye: con `--headless` no se crean los animales del cliente. Para comprobar una pieza visual sin ventana, escribe un script temporal `extends SceneTree` que la instancie y ejecútalo con `godot --headless --path . -s`. Bórralo después.
