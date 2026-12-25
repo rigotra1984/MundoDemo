@@ -105,6 +105,12 @@ Siguen la misma división que el empujón. La clase llega al motor al crearlo (`
 - **Soltarla queriendo sí se predice:** es el botón de bucear, en tierra. `simulate` apaga `carrying` y deja `let_go` a verdadero en ese tick para que el servidor la ponga en el suelo.
 - **Quien la lleva viaja en todas las fotos**, aunque esté a más de 90 m (`Match.always_seen`): si no, no se le podría perseguir.
 
+### La gallina
+
+- Usa lo mismo que la bandera (`carrying`, `loads`, `let_go`) y añade `MotorState.full_hands`: con las manos ocupadas, `simulate` no deja empujar ni usar la habilidad.
+- **Coger no se predice:** tu cliente predice el toque de empujón y el servidor decide si había un rival o una gallina. Al cogerla, `lift` cuenta los ticks que dura agacharse (`Anim.PICK_UP`), en los que vas más despacio.
+- **Se ven con retraso:** el servidor compara tu toque con dónde estaba cada gallina cuando la viste (`HenFlock.was_at`), no con dónde está ahora.
+
 ### El rumbo, redondeado
 
 El rumbo viaja con 32 bits y GDScript calcula con 64. `LocalPlayer` llama a `PlayerInput.round_as_sent()` antes de simular, para usar el mismo número que recibirá el servidor. Sin eso salía una corrección suelta de vez en cuando, al rozar una pared o al empezar a nadar.
@@ -152,7 +158,7 @@ Todos están en `src/Shared/NetApi.gd`. Hay dos clases:
 
 | Clase | Para qué | Mensajes |
 |---|---|---|
-| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores, carrera (estado, punto, puesto, resultado, tabla, cartel; volver), partidas (puerta, espera, aviso, viaje, quién falta, portales, arena, empujón acertado; apuntarse, aceptar, mapa cargado, revancha, salir), banderas (estado, noticias y avisos al equipo) |
+| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores, carrera (estado, punto, puesto, resultado, tabla, cartel; volver), partidas (puerta, espera, aviso, viaje, quién falta, portales, arena, empujón acertado; apuntarse, aceptar, mapa cargado, revancha, salir), banderas (estado, noticias y avisos al equipo), gallinero (estado y noticias) |
 | **Sin garantía** (`unreliable`) | Lo que se repite: si uno se pierde, ya viene otro | Inputs (60/s), fotos (20/s), animales (10/s), ping (1/s) |
 
 La entrada al mundo:
@@ -203,7 +209,9 @@ sequenceDiagram
     S-->>C: Travel vacío: al valle
 ```
 
-Los datos frecuentes viajan como bytes para ocupar poco. Por eso `pack`/`unpack` y `write`/`read` deben coincidir campo a campo y en el mismo orden.
+Los datos frecuentes viajan como bytes para ocupar poco. Los animales, además, viajan en centímetros con 16 bits, que solo llegan a ±327 m. Por eso `Fauna.pack` los manda respecto al origen de su sitio (`Protocol.origin_of`: 0 es el valle, y del 1 en adelante, los mapas aparte) y dice de qué sitio son. El cliente tira los que no son del suyo: pueden llegar tarde, justo después de un viaje.
+
+Por viajar como bytes, `pack`/`unpack` y `write`/`read` deben coincidir campo a campo y en el mismo orden.
 
 **`Protocol.VERSION`:** súbelo cuando cambies un mensaje, el formato de unos bytes o el significado de un número que viaja (por ejemplo, insertar un animal en `Fauna.Kind`). Así un juego viejo recibe un aviso en vez de fallar de forma rara.
 
@@ -211,7 +219,7 @@ Los datos frecuentes viajan como bytes para ocupar poco. Por eso `pack`/`unpack`
 
 - El cliente no manda posiciones: no puede teletransportarse.
 - Cada tick da permiso para **un** movimiento, acumulable hasta 20 (`credits`). Mandar inputs más rápido no te hace correr más, y un tirón de red se puede recuperar.
-- En una partida, el cliente solo puede pedir: apuntarse (y solo si está en la puerta), aceptar, revancha, volver al punto y salir. Los puntos y el tiempo los decide `RaceMode` con los ticks del servidor; los golpes y las caídas, `ArenaMode`; las banderas, `FlagMode`. Los avisos al equipo van con un tope de uno por segundo y solo llegan a los tuyos.
+- En una partida, el cliente solo puede pedir: apuntarse (y solo si está en la puerta), aceptar, revancha, volver al punto y salir. Los puntos y el tiempo los decide `RaceMode` con los ticks del servidor; los golpes y las caídas, `ArenaMode`; las banderas, `FlagMode`; las gallinas, `HenMode`. Los avisos al equipo van con un tope de uno por segundo y solo llegan a los tuyos.
 - Las recargas del empujón y de la habilidad van dentro de `simulate`: pedirlo 60 veces por segundo da uno por segundo.
 - Todo lo que llega se valida: `PlayerInput.unpack`, `CharacterData.from_dict` y `validate_name`.
 

@@ -38,6 +38,7 @@ El mapa mide 200 × 200 m con el centro en (0, 0). **X** crece hacia el este, **
 | Portal del gran circuito | -21, -56 |
 | Portal de la Arena del Lago | 46, -4 |
 | Portal de la Guerra de Banderas | 5, 60 |
+| Portal del Gran Gallinero | -58, 20 |
 | Colina del mirador | -22, -52 |
 | Boca de la cueva | -17, -38 |
 | Sala grande de la cueva | -23, -55 |
@@ -112,6 +113,13 @@ En un `Block`, el origen es el centro de la cara de arriba; `drop` baja el lado 
 
 Con lo que hay, cruzar de base a base cuesta 17 segundos por el puente y entre un 20 y un 25 % más por las otras rutas. `--pruebas-banderas` lo mide: ejecútalo si tocas el terreno.
 
+## La granja del gallinero
+
+`escenas/mapas/Gallinero.tscn` es un `HenYard`: un prado vallado de 56 × 34 m, simétrico, con el corral azul al oeste y el rojo al este. **Si mueves algo de un lado, mueve su pareja.** Las medidas de los corrales y de su boca están en el inspector del nodo raíz: si mueves sus vallas, cámbialas también.
+
+- **`Fence`** es una valla recta de `length` metros. Una persona la salta; un animal no la cruza, y como no usa la física, de eso se ocupa `FaunaSim.fenced`.
+- **Los animales** no salen de `limit`. Los obstáculos sirven para acorralar: `--pruebas-gallinero` mide que ninguna gallina se atasque más de 5 segundos y que una persona sola meta tres en menos de 40. Ejecútalo si tocas el mapa.
+
 ## La zona de práctica
 
 El nodo `Practica` de `Mundo.tscn` es una `PracticeZone`: un círculo de radio `radius` donde se puede pelear sin apuntarse. Su hijo `Muneco` dice dónde va el bot quieto y hacia dónde mira. Si lo sacan de su sitio, vuelve en segundo y medio. De los golpes se ocupa `Practice`, en el servidor. Como el movimiento la consulta, moverla obliga a subir `Protocol.VERSION`.
@@ -152,11 +160,13 @@ Algunas especies tienen su propia función: perros (`_step_dog`), gatos, ranas, 
 
 **Sigilo:** el animal no usa la distancia real sino la que *nota*. Quieto pareces 2,2 veces más lejos; despacio, 1,7 (`_nearest`).
 
+**Fuera del valle:** `FaunaSim` no sabe dónde vive. Un `Habitat` le dice la altura del suelo, qué se puede pisar y qué animales hay: `ValleyHabitat` es el del valle. `HenFlock` extiende `FaunaSim` para el gallinero: las gallinas huyen de la media de quienes las asustan, tiran unas de otras y resbalan por las vallas.
+
 **Por qué son baratos:** no usan la física de Godot. Andan sobre las fórmulas y esquivan los objetos como si fueran círculos. Además cada uno piensa solo 1 de cada 3 ticks, y si no hay jugadores se detienen todos.
 
 | Quiero cambiar | Dónde |
 |---|---|
-| Cuántos hay y dónde | `FaunaSim._populate` |
+| Cuántos hay y dónde | `ValleyHabitat.populate` |
 | Velocidad, vista, tamaño del cuerpo | `FaunaSim._table` |
 | Cómo se comporta | Los `_step_...` de `FaunaSim` |
 | Modelo, tamaño, voz | `AnimalVisual.LOOKS` |

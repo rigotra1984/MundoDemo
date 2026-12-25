@@ -54,7 +54,7 @@ Al entrar, una ilustración a pantalla completa enseña qué vas a hacer allí, 
 | Circuito grande | Un grupo saltando entre plataformas; un mazo lanza a uno por los aires |
 | Arena del Lago | El Bárbaro empuja al Caballero fuera de una plataforma que se rompe |
 | Guerra de Banderas | La Pícara huye por el puente con la bandera, con rivales detrás y otro buceando debajo |
-| Gran Gallinero | El Mago corre con una gallina en brazos y el gallo lo persigue |
+| Gran Gallinero | El Explorador corre con una gallina en brazos y el gallo lo persigue |
 | Dominio | Dos equipos frente a frente en unas ruinas, con una bandera a medio subir |
 | Copa del Valle | Los cinco personajes ante un trofeo |
 | Asalto a la Cueva | Antorchas, cuatro siluetas y los ojos de la araña grande al fondo |

@@ -19,5 +19,6 @@ paths:
 - `Laguna` en `Mundo.tscn` debe estar a la altura de `Cave.POOL_SURFACE`.
 - `Fauna.Kind` se usa por rangos: `TROUT`..`ORANGE_FISH` son peces, `FROG`..`ORANGE_FISH` salpican, y desde `BIG_SPIDER` viven en la cueva. Un animal terrestre nuevo va antes de `FROG`.
 - Máximo 255 animales: el id y la cantidad viajan en un byte.
+- `FaunaSim` no conoce el valle: el suelo y la población los da un `Habitat` (`ValleyHabitat`). Las vallas (`Fence`) las respeta `fenced`.
 - Los animales no usan física. Muévelos con `_go` y comprueba el sitio con `_can_stand`; el paso de tiempo es `FaunaSim.DT`, no `Protocol.DT`.
 - `Mundo.tscn` es grande: edítalo con cambios pequeños y sin reordenar nodos ni ids.

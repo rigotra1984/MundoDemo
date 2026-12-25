@@ -116,6 +116,14 @@ En contrarreloj, `Ghost` graba tu vuelta 10 veces por segundo y la guarda si es 
 - **Marcador y resumen:** `Hud.refresh_flags` y `Hud.show_flags_result`. Los avisos (`notify_player`) salen siempre debajo del marcador, tenga las líneas que tenga.
 - **Rueda de acciones:** durante la partida, las tres primeras son `FlagField.CALL_NAMES`. `GameClient._emote` las manda como aviso al equipo, y los bots también hacen caso.
 
+## El gallinero
+
+`HenView` guarda lo que dice el servidor: el marcador, quién lleva cada gallina, el latido del último minuto y el recuento final, que sale gallina a gallina. Las sueltas las dibuja `AnimalVisual`; la que lleva alguien, su `CharacterVisual.hold`.
+
+- **`ArmsAround`** coloca los brazos encima de cualquier animación, así se puede correr o saltar con la gallina sin hacer clips nuevos.
+- **Al viajar** se borran los animales del sitio anterior (`GameClient._forget_animals`): los números se repiten de un mapa a otro.
+- **Marcador y resumen:** `Hud.refresh_hens` y `Hud.show_hens_result`.
+
 ## Sonido y ambiente
 
 - **`Sfx.play("paso_hierba", posición)`** elige al azar entre `paso_hierba_1.wav`, `_2`, `_3`... Para más variedad basta con añadir archivos.
