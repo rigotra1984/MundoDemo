@@ -23,6 +23,8 @@ public partial class Ambience : Node
 		_world = world;
 		_env = world.GetNode<WorldEnvironment>("Ambiente").Environment;
 		_sun = world.GetNode<DirectionalLight3D>("Sol");
+		// Compatibility suma el sol ya en sRGB y lo quema todo; con esto queda con el brillo de Forward+.
+		if (Platform.Compatibility) _sun.LightEnergy *= 0.45f;
 		(_ambientLight, _sunLight, _fogDensity, _fogColor) = (_env.AmbientLightEnergy, _sun.LightEnergy, _env.FogDensity, _env.FogLightColor);
 		_clouds = world.GetNode("Horizonte").GetChildren().OfType<Node3D>().Where(n => n.Name.ToString().StartsWith("Nube")).ToList();
 		_forest = Loop("ambiente_bosque.mp3");

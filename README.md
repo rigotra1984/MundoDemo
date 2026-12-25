@@ -74,9 +74,12 @@ Opciones, siempre después de `--`:
 | `--data=RUTA` | Carpeta donde se guardan los personajes |
 | `--bot` | Cliente que juega solo. Abre varios para llenar el mundo |
 | `--connect=IP` | Servidor para el bot |
+| `--console` | Prueba en PC el modo consola: 60 FPS, sin MSAA, sombras más ligeras y sin "Jugar en este equipo" |
 | `--lag=150` | Latencia artificial en el cliente, para probar como en internet |
 
 Ejemplo de bot sin ventana: `godot --headless --path . -- --bot`
+
+Para probar el renderer Compatibility (OpenGL): `godot --path . --rendering-method gl_compatibility -- --console`
 
 Ctrl+C guarda y cierra el servidor. Los personajes están en `personajes.json`; el servidor imprime la ruta al arrancar.
 
@@ -110,6 +113,7 @@ Ctrl+C guarda y cierra el servidor. Los personajes están en `personajes.json`; 
 | `src/Server/GameServer.cs` | Sesiones, simulación y envío del mundo |
 | `src/Server/CharacterStore.cs` | Guardado de personajes |
 | `src/Client/Controls.cs`, `Gamepad.cs` | Teclas y botones. **Aquí se cambian los controles** |
+| `src/Client/Platform.cs` | Qué cambia en el modo consola |
 | `src/Client/LocalPlayer.cs` | Predicción y corrección |
 | `src/Client/RemotePlayer.cs` | Cómo se dibuja a los demás |
 | `src/Client/CharacterVisual.cs` | Animaciones del personaje, gestos espontáneos y pasos |

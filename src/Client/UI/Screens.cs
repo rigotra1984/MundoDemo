@@ -26,12 +26,16 @@ public partial class ConnectScreen : Control, IPadScreen
 		var title = Ui.Label("Valle del Lago", 40, Ui.Gold, title: true);
 		title.HorizontalAlignment = HorizontalAlignment.Center;
 		box.AddChild(title);
-		var host = Ui.Button("Jugar en este equipo", () => Host?.Invoke(), big: true);
-		box.AddChild(host);
-		var hint = Ui.Label("Arranca un servidor local y entra. Otros en tu red pueden unirse con tu IP.", 14, Ui.Muted);
-		hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-		box.AddChild(hint);
-		box.AddChild(new HSeparator());
+		if (Platform.CanHost)
+		{
+			var host = Ui.Button("Jugar en este equipo", () => Host?.Invoke(), big: true);
+			box.AddChild(host);
+			_buttons.Add(host);
+			var hint = Ui.Label("Arranca un servidor local y entra. Otros en tu red pueden unirse con tu IP.", 14, Ui.Muted);
+			hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+			box.AddChild(hint);
+			box.AddChild(new HSeparator());
+		}
 		box.AddChild(Ui.Label("Unirse a un servidor"));
 		var row = new HBoxContainer();
 		_address.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -42,7 +46,7 @@ public partial class ConnectScreen : Control, IPadScreen
 		box.AddChild(row);
 		_status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 		box.AddChild(_status);
-		_buttons.AddRange(new[] { host, join });
+		_buttons.Add(join);
 	}
 
 	public void SetStatus(string text, bool busy)

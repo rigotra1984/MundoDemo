@@ -44,6 +44,7 @@ public partial class GameClient : Node
     {
         _net = net; _port = port; _bot = bot;
         Controls.Register();
+        Platform.Apply(GetViewport());
         LoadSettings();
         if (Main.Arg("connect") != null) _address = address;
 
@@ -96,7 +97,14 @@ public partial class GameClient : Node
         if (_token != "") return;
         _token = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
         cfg.SetValue("cuenta", "clave", _token);
-        cfg.Save(SettingsPath);
+        Save(cfg);
+    }
+
+    /// <summary>Sin permiso de escritura se puede jugar, pero la clave (y con ella tus personajes) se pierde al salir.</summary>
+    private static void Save(ConfigFile cfg)
+    {
+        var error = cfg.Save(SettingsPath);
+        if (error != Error.Ok) GD.PushWarning($"No se pudo guardar {ProjectSettings.GlobalizePath(SettingsPath)}: {error}");
     }
 
     private void SaveVolume(float volume)
@@ -105,7 +113,7 @@ public partial class GameClient : Node
         var cfg = new ConfigFile();
         cfg.Load(SettingsPath);
         cfg.SetValue("cliente", "volumen", volume);
-        cfg.Save(SettingsPath);
+        Save(cfg);
     }
 
     private void Join(string address, double timeout)
@@ -126,7 +134,7 @@ public partial class GameClient : Node
         var cfg = new ConfigFile();
         cfg.Load(SettingsPath);
         cfg.SetValue("cliente", "servidor", _address = address + (port == _port ? "" : $":{port}"));
-        cfg.Save(SettingsPath);
+        Save(cfg);
     }
 
     /// <summary>Lanza otra copia del juego como servidor. Se cierra sola cuando todos se van.</summary>
@@ -135,7 +143,11 @@ public partial class GameClient : Node
         var args = new List<string> { "--headless" };
         if (OS.HasFeature("editor")) { args.Add("--path"); args.Add(ProjectSettings.GlobalizePath("res://")); }
         args.AddRange(new[] { "--", "--server", "--auto-exit", $"--port={_port}" });
-        OS.CreateProcess(OS.GetExecutablePath(), args.ToArray());
+        if (OS.CreateProcess(OS.GetExecutablePath(), args.ToArray()) < 0)
+        {
+            (_screen as ConnectScreen)?.SetStatus("No se pudo arrancar el servidor en este equipo.", false);
+            return;
+        }
         Join("127.0.0.1", 20);
     }
 
