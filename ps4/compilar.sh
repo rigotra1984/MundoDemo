@@ -32,6 +32,9 @@ bash "$PS4_KIT/gpu/build-mesa.sh"
 echo "== Godot"
 [ -d "$PSB/src/godot" ] || cp -r "$C/src/godot" "$PSB/src/godot"
 cd "$PSB/src/godot"
+# El port trae la red desactivada: sin esto, conectarse a un servidor cierra el juego.
+RED="$(dirname "$0")/godot-red.patch"
+git apply --reverse --check "$RED" 2>/dev/null || git apply "$RED"
 # Sin carpetas SMB/NFS: MundoDemo no las usa y pedirian dos bibliotecas mas.
 grep -q "PS4_KIT_NETFS OFF" platform/ps4/eboot/CMakeLists.txt ||
 	sed -i 's|^include(\$ENV{PS4_KIT}/ps4-kit.cmake)|set(PS4_KIT_NETFS OFF)\n&|' platform/ps4/eboot/CMakeLists.txt

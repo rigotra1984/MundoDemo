@@ -12,11 +12,17 @@ Es la versión del port de PS4. Con otra, el paquete de la consola no serviría.
 
 1. Descomprime la carpeta. En Godot, **Importar** y elige `project.godot`.
 2. Espera a que termine de importar los modelos y pulsa **F5**.
-3. Pulsa **Jugar en este equipo**, crea tu personaje y entra.
+3. Pulsa **Jugar offline**, crea tu personaje y entra.
 
-**Para verte con otro jugador:** en Godot, *Depurar > Personalizar instancias de ejecución*, activa varias instancias y pon 2. En la primera ventana pulsa *Jugar en este equipo*. En la segunda, *Conectar*. Cada ventana debe usar un personaje distinto.
+**Para verte con otro jugador:** en Godot, *Depurar > Personalizar instancias de ejecución*, activa varias instancias y pon 2. Arranca el servidor y pulsa *Jugar online* en las dos. Cada ventana debe usar un personaje distinto.
 
-**Desde otra computadora de tu red:** escribe la IP de la que tiene el servidor. Permite el puerto **UDP 7777** en el firewall.
+**Jugar online:** el juego nunca hace de servidor. Arráncalo en una terminal, en la carpeta del proyecto, y déjalo abierto (`godot` es el ejecutable de Godot 4.7.2):
+
+```
+godot --headless --path . -- --server
+```
+
+En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **Jugar online**. Permite el puerto **UDP 7777** en su firewall. Los personajes online se guardan en el servidor; los offline, en tu equipo.
 
 | Tecla | Acción |
 |---|---|
@@ -59,8 +65,8 @@ Hace falta una consola con homebrew. El paquete se crea con Docker en marcha:
 
 Deja `build/ps4/MDMO00001.pkg`. La primera vez compila el motor (unos 20 minutos); después tarda segundos. En la consola:
 
-- **Jugar en este equipo** arranca el servidor dentro del propio juego: no necesitas un PC. Otros de tu red pueden entrar con la IP de la consola.
-- **Conectar** entra en el servidor de un PC de tu red.
+- **Jugar offline** no usa la red ni necesita un PC.
+- **Jugar online** entra en el servidor de un PC de tu red.
 
 Detalles y resultados: `docs/ps4-viabilidad.md`.
 

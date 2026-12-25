@@ -3,6 +3,7 @@ extends Node
 ## TODOS los mensajes entre cliente y servidor, en un solo sitio. Existe en ambos lados con la
 ## misma ruta (Main/Net), que es lo que Godot exige para los RPC.
 ## ToServer... lo manda el cliente; ToClient... lo manda el servidor.
+## Sin conexion no hay red: los dos extremos viven en el juego y se entregan los mensajes en mano.
 
 # ---------- Cliente -> Servidor ----------
 signal login_received(peer: int, version: int, token: String)
@@ -13,28 +14,28 @@ signal leave_received(peer: int)
 signal input_received(peer: int, data: PackedByteArray)
 
 @rpc("any_peer") func ToServerLogin(version: int, token: String) -> void:
-	if multiplayer.is_server(): login_received.emit(_sender(), version, token)
+	if _serves(): login_received.emit(_sender(), version, token)
 @rpc("any_peer") func ToServerCreate(character: Dictionary) -> void:
-	if multiplayer.is_server(): create_received.emit(_sender(), CharacterData.from_dict(character))
+	if _serves(): create_received.emit(_sender(), CharacterData.from_dict(character))
 @rpc("any_peer") func ToServerDelete(id: String) -> void:
-	if multiplayer.is_server(): delete_received.emit(_sender(), id)
+	if _serves(): delete_received.emit(_sender(), id)
 @rpc("any_peer") func ToServerEnter(id: String) -> void:
-	if multiplayer.is_server(): enter_received.emit(_sender(), id)
+	if _serves(): enter_received.emit(_sender(), id)
 @rpc("any_peer") func ToServerLeave() -> void:
-	if multiplayer.is_server(): leave_received.emit(_sender())
+	if _serves(): leave_received.emit(_sender())
 # Los datos que cambian 60 veces por segundo van sin garantia de entrega: si uno se pierde, ya viene otro.
 @rpc("any_peer", "call_remote", "unreliable", 1) func ToServerInput(data: PackedByteArray) -> void:
-	if multiplayer.is_server(): input_received.emit(_sender(), data)
+	if _serves(): input_received.emit(_sender(), data)
 @rpc("any_peer", "call_remote", "unreliable", 1) func ToServerPing(sent_at: int) -> void:
-	if multiplayer.is_server(): ToClientPong.rpc_id(_sender(), sent_at)
+	if _serves(): _send(_sender(), ToClientPong, [sent_at])
 
-func send_login(token: String) -> void: ToServerLogin.rpc_id(1, Protocol.VERSION, token)
-func send_create(c: CharacterData) -> void: ToServerCreate.rpc_id(1, c.to_dict())
-func send_delete(id: String) -> void: ToServerDelete.rpc_id(1, id)
-func send_enter(id: String) -> void: ToServerEnter.rpc_id(1, id)
-func send_leave() -> void: ToServerLeave.rpc_id(1)
-func send_input(data: PackedByteArray) -> void: _delayed(ToServerInput.rpc_id.bind(1, data))
-func send_ping() -> void: _delayed(ToServerPing.rpc_id.bind(1, Time.get_ticks_msec()))
+func send_login(token: String) -> void: _send(1, ToServerLogin, [Protocol.VERSION, token])
+func send_create(c: CharacterData) -> void: _send(1, ToServerCreate, [c.to_dict()])
+func send_delete(id: String) -> void: _send(1, ToServerDelete, [id])
+func send_enter(id: String) -> void: _send(1, ToServerEnter, [id])
+func send_leave() -> void: _send(1, ToServerLeave, [])
+func send_input(data: PackedByteArray) -> void: _delayed(_send.bind(1, ToServerInput, [data]))
+func send_ping() -> void: _delayed(_send.bind(1, ToServerPing, [Time.get_ticks_msec()]))
 
 # ---------- Servidor -> Cliente ----------
 signal characters_received(list: Array)
@@ -60,22 +61,53 @@ signal pong_received(ms: int)
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientPong(sent_at: int) -> void:
 	_delayed(func() -> void: pong_received.emit(Time.get_ticks_msec() - sent_at))
 
-func send_characters(peer: int, list: Array[Dictionary]) -> void: ToClientCharacters.rpc_id(peer, list)
-func send_error(peer: int, message: String) -> void: ToClientError.rpc_id(peer, message)
-func send_entered(peer: int, pos: Vector3, yaw: float) -> void: ToClientEntered.rpc_id(peer, peer, pos, yaw)
-func send_left(peer: int) -> void: ToClientLeft.rpc_id(peer)
-func send_player_joined(peer: int, id: int, c: CharacterData) -> void: ToClientPlayerJoined.rpc_id(peer, id, c.to_dict())
-func send_player_left(peer: int, id: int) -> void: ToClientPlayerLeft.rpc_id(peer, id)
-func send_snapshot(peer: int, data: PackedByteArray) -> void: ToClientSnapshot.rpc_id(peer, data)
-func send_fauna(peer: int, data: PackedByteArray) -> void: ToClientFauna.rpc_id(peer, data)
+func send_characters(peer: int, list: Array[Dictionary]) -> void: _send(peer, ToClientCharacters, [list])
+func send_error(peer: int, message: String) -> void: _send(peer, ToClientError, [message])
+func send_entered(peer: int, pos: Vector3, yaw: float) -> void: _send(peer, ToClientEntered, [peer, pos, yaw])
+func send_left(peer: int) -> void: _send(peer, ToClientLeft, [])
+func send_player_joined(peer: int, id: int, c: CharacterData) -> void: _send(peer, ToClientPlayerJoined, [id, c.to_dict()])
+func send_player_left(peer: int, id: int) -> void: _send(peer, ToClientPlayerLeft, [id])
+func send_snapshot(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientSnapshot, [data])
+func send_fauna(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientFauna, [data])
 
 # ---------- Utilidades ----------
 ## Latencia artificial de ida y vuelta (argumento --lag=150) para probar como en internet.
 var fake_lag_ms := 0
+## El otro extremo cuando se juega sin conexion; null si se juega por red.
+var local: NetApi
+
+
+## Une dos extremos dentro del mismo programa.
+func link(other: NetApi) -> void:
+	local = other
+	other.local = self
+
+
+func unlink() -> void:
+	if local:
+		local.local = null
+	local = null
+
+
+func _send(peer: int, message: Callable, args: Array) -> void:
+	if local:
+		# Al final del fotograma y en orden, para que nadie reciba una respuesta a medio preguntar.
+		local._deliver.call_deferred(self, message.get_method(), args)
+	else:
+		message.rpc_id.callv([peer] + args)
+
+
+func _deliver(from: NetApi, message: StringName, args: Array) -> void:
+	if local == from: # si no, la partida se cerro con el mensaje en camino
+		callv(message, args)
+
+
+func _serves() -> bool:
+	return local != null or multiplayer.is_server()
 
 
 func _sender() -> int:
-	return multiplayer.get_remote_sender_id()
+	return 1 if local else multiplayer.get_remote_sender_id()
 
 
 func _delayed(action: Callable) -> void:
@@ -83,6 +115,9 @@ func _delayed(action: Callable) -> void:
 		action.call()
 		return
 	await get_tree().create_timer(fake_lag_ms / 2000.0).timeout
+	if local:
+		action.call()
+		return
 	var peer := multiplayer.multiplayer_peer
 	if peer and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		action.call()

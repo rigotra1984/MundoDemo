@@ -29,72 +29,56 @@ var _spawn: Vector3
 var _spawn_yaw := 0.0
 var _tick := 0
 var _autosave := 0.0
-var _idle := 0.0
-var _auto_exit := false
 
 
-## Monta un servidor dentro del propio juego, para donde no se puede lanzar otro proceso (PS4).
-## Tiene su red y su mundo aparte: el cliente se conecta a el por 127.0.0.1 como a cualquier otro.
-static func start_inside(host: Node, port: int, data_dir: String) -> GameServer:
-	# La ruta de los RPC se cuenta desde esta raiz, y tiene que acabar en Main/Net como en el cliente.
+## Partida sin conexion: la misma simulacion dentro del juego, para un solo jugador y sin abrir la red.
+## Tiene su mundo aparte, asi que el cliente no nota la diferencia.
+static func start_offline(host: Node, client_net: NetApi, data_dir: String) -> GameServer:
 	var root := SubViewport.new()
-	root.name = "ServidorLocal"
+	root.name = "SinConexion"
+	root.size = Vector2i(2, 2)
 	root.own_world_3d = true
 	root.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	root.disable_3d = false
-	var main := Node.new()
-	main.name = "Main"
-	root.add_child(main)
 	var net := NetApi.new()
-	net.name = "Net"
-	main.add_child(net)
 	var server := GameServer.new()
-	server.name = "Server"
-	main.add_child(server)
+	root.add_child(net)
+	root.add_child(server)
 	host.add_child(root)
-	var api := SceneMultiplayer.new()
-	host.get_tree().set_multiplayer(api, root.get_path())
-	api.root_path = root.get_path()
+	client_net.link(net)
 
 	var drew := Platform.draws
 	Platform.draws = false
-	var ok := server.start(net, port, data_dir)
+	server._begin(net, data_dir)
 	Platform.draws = drew
-	if ok:
-		return server
-	server.stop()
-	return null
+	server._on_connected(1)
+	return server
 
 
-## Para un servidor montado con start_inside.
-func stop() -> void:
+## Termina una partida sin conexion.
+func stop_offline() -> void:
 	_save_all()
-	if multiplayer.multiplayer_peer:
-		multiplayer.multiplayer_peer.close()
-	var root := get_viewport()
-	get_tree().set_multiplayer(null, root.get_path())
-	root.queue_free()
+	_net.unlink()
+	get_viewport().queue_free()
 
 
-## Servidor en su propio proceso.
-func start_alone(net: NetApi, port: int, data_dir: String, auto_exit: bool) -> void:
-	_auto_exit = auto_exit
+## Servidor de verdad, en su propio proceso.
+func start_alone(net: NetApi, port: int, data_dir: String) -> void:
 	get_tree().auto_accept_quit = false
-	if not start(net, port, data_dir):
-		get_tree().quit(1)
-
-
-func start(net: NetApi, port: int, data_dir: String) -> bool:
-	_net = net
 	var peer := ENetMultiplayerPeer.new()
 	var error := peer.create_server(port, Protocol.MAX_PEERS)
 	if error != OK:
 		printerr("[servidor] No se pudo abrir el puerto %d (%s). ¿Ya hay otro servidor en marcha?" % [port, error_string(error)])
-		return false
+		get_tree().quit(1)
+		return
 	multiplayer.multiplayer_peer = peer
 	multiplayer.peer_connected.connect(_on_connected)
 	multiplayer.peer_disconnected.connect(_on_disconnected)
+	_begin(net, data_dir)
+	print("[servidor] Escuchando en el puerto UDP %d." % port)
 
+
+func _begin(net: NetApi, data_dir: String) -> void:
+	_net = net
 	var file := ProjectSettings.globalize_path(data_dir).path_join("personajes.json")
 	_store = CharacterStore.new(file)
 
@@ -111,8 +95,7 @@ func start(net: NetApi, port: int, data_dir: String) -> bool:
 	net.enter_received.connect(_on_enter)
 	net.leave_received.connect(_on_leave)
 	net.input_received.connect(_on_input)
-	print("[servidor] Escuchando en el puerto UDP %d. Personajes en: %s" % [port, file])
-	return true
+	print("[servidor] Personajes en: ", file)
 
 
 func _on_connected(peer: int) -> void:
@@ -345,11 +328,6 @@ func _process(delta: float) -> void:
 	if _autosave > AUTOSAVE_SECONDS:
 		_autosave = 0
 		_save_all()
-
-	# Servidor lanzado desde el menu del juego: se cierra solo cuando ya no queda nadie.
-	_idle = _idle + delta if _sessions.is_empty() else 0.0
-	if _auto_exit and _idle > 20:
-		_shutdown()
 
 
 func _save_all() -> void:

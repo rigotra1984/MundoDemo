@@ -5,6 +5,7 @@ extends Node
 const INTERPOLATION_DELAY := 0.1 # segundos que los demas van "en el pasado"
 const FAUNA_DELAY := 0.1         # los animales llegan mas espaciados: un poco mas de margen
 const SETTINGS_PATH := "user://cliente.cfg"
+const OFFLINE_DATA := "user://offline"
 
 var _net: NetApi
 var _port := 0
@@ -13,7 +14,7 @@ var _address := ""
 var _bot := false
 var _connected := false
 var _connect_timeout := 0.0
-var _inside: GameServer # servidor dentro de este mismo programa; solo en consola
+var _offline: GameServer # la simulacion local cuando se juega sin conexion
 
 var _world: Node3D
 var _camera := FollowCamera.new()
@@ -82,7 +83,10 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 
 	_show_connect("")
 	if _bot:
-		_join(_address, 15)
+		if Platform.has_flag("offline"):
+			_play_offline()
+		else:
+			_join(_address, 15)
 
 
 # ---------- Conexion ----------
@@ -92,7 +96,7 @@ func _load_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS_PATH)
 	Sfx.set_volume(cfg.get_value("cliente", "volumen", 0.8))
-	_address = cfg.get_value("cliente", "servidor", "127.0.0.1")
+	_address = cfg.get_value("cliente", "servidor", "" if Platform.console else "127.0.0.1")
 	_token = Platform.random_hex(16) if _bot else str(cfg.get_value("cuenta", "clave", ""))
 	if _token == "":
 		_token = Platform.random_hex(24).to_upper()
@@ -115,6 +119,7 @@ func _save_volume(volume: float) -> void:
 
 
 func _on_connected() -> void:
+	print("[cliente] Conectado.")
 	_connected = true
 	_net.send_login(_token)
 
@@ -130,6 +135,7 @@ func _join(address: String, timeout: float) -> void:
 	if address.count(":") == 1 and address.get_slice(":", 1).is_valid_int():
 		port = address.get_slice(":", 1).to_int()
 		address = address.get_slice(":", 0)
+	print("[cliente] Conectando con %s, puerto %d." % [address, port])
 	var peer := ENetMultiplayerPeer.new()
 	if address == "" or peer.create_client(address, port) != OK:
 		_status("Esa dirección no es válida.", false)
@@ -146,29 +152,24 @@ func _join_typed(address: String) -> void:
 	_join(_address, 8)
 
 
-func _host_local() -> void:
-	if Platform.console:
-		_status("Preparando el mundo…", true)
-		await get_tree().create_timer(0.1).timeout # para que se vea el aviso antes de ponerse a trabajar
-		_inside = GameServer.start_inside(get_tree().root, _port, _server_data())
-		if _inside:
-			_join("127.0.0.1", 20)
-		else:
-			_status("No se pudo arrancar el servidor en este equipo.", false)
-		return
-	# En PC se lanza otra copia del juego como servidor. Se cierra sola cuando todos se van.
-	var args: PackedStringArray = ["--headless"]
-	if OS.has_feature("editor"):
-		args.append_array(["--path", ProjectSettings.globalize_path("res://")])
-	args.append_array(["--", "--server", "--auto-exit", "--port=%d" % _port, "--data=" + _server_data()])
-	if OS.create_process(OS.get_executable_path(), args) < 0:
-		_status("No se pudo arrancar el servidor en este equipo.", false)
-		return
-	_join("127.0.0.1", 20)
+## Sin red: el mundo se simula aqui mismo y nadie mas puede entrar.
+func _play_offline() -> void:
+	_status("Preparando el mundo…", true)
+	await get_tree().create_timer(0.1).timeout # para que se vea el aviso antes de ponerse a trabajar
+	print("[cliente] Partida sin conexión.")
+	_offline = GameServer.start_offline(self, _net, _offline_data())
+	_on_connected()
 
 
-static func _server_data() -> String:
-	return Platform.arg("data", "user://servidor")
+## No comparte carpeta con el servidor: dos programas escribiendo el mismo archivo se pisarian.
+static func _offline_data() -> String:
+	var data := Platform.arg("data", OFFLINE_DATA)
+	var old := "user://servidor/personajes.json" # de cuando el juego arrancaba su propio servidor
+	var file := OFFLINE_DATA.path_join("personajes.json")
+	if data == OFFLINE_DATA and FileAccess.file_exists(old) and not FileAccess.file_exists(file):
+		DirAccess.make_dir_recursive_absolute(OFFLINE_DATA)
+		DirAccess.copy_absolute(old, file)
+	return data
 
 
 func _drop(reason: String) -> void:
@@ -179,20 +180,20 @@ func _drop(reason: String) -> void:
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
-	_stop_inside()
+	_stop_offline()
 	if reason != "":
 		print("[cliente] ", reason)
 	_show_connect(reason)
 
 
-func _stop_inside() -> void:
-	if _inside:
-		_inside.stop()
-		_inside = null
+func _stop_offline() -> void:
+	if _offline:
+		_offline.stop_offline()
+		_offline = null
 
 
 func _quit() -> void:
-	_stop_inside()
+	_stop_offline()
 	get_tree().quit()
 
 
@@ -211,7 +212,7 @@ func _show_connect(status: String) -> void:
 	_preview.visible = false
 	var s := ConnectScreen.new(_address)
 	s.join.connect(_join_typed)
-	s.host.connect(_host_local)
+	s.offline.connect(_play_offline)
 	_set_screen(s)
 	s.set_status(status, false)
 
@@ -454,7 +455,7 @@ func _process(delta: float) -> void:
 			print("[bot] %d s, ping %d ms, correcciones %d, ve a %d, %s en %.1v" % [_bot_seconds, _ping, _local.corrections,
 				visible_remotes, PlayerMotor.Anim.find_key(_local.motor.anim), _local.motor.global_position])
 	if _screen is Hud:
-		_screen.refresh(_local.motor.anim, _remotes.size() + 1, _ping, _local.corrections, WaterVolume.depth_at(_camera.global_position) > 0)
+		_screen.refresh(_local.motor.anim, _remotes.size() + 1, -1 if _offline else _ping, _local.corrections, WaterVolume.depth_at(_camera.global_position) > 0)
 
 
 ## Camara de los menus: panoramica del lago, o primer plano del personaje.

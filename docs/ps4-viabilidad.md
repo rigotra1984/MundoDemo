@@ -1,6 +1,6 @@
 # MundoDemo en PS4: viabilidad y estado (issue #1)
 
-Investigado el 25 de diciembre de 2026. **El port de Godot funciona en una PS4 Pro con firmware 13.52.** El juego entero está pasado a GDScript y empaquetado; falta abrirlo en la consola.
+Investigado el 25 de diciembre de 2026. **El port de Godot funciona en una PS4 Pro con firmware 13.52.** El juego entero está pasado a GDScript y empaquetado: abre en la consola, y el cierre al conectarse está corregido a falta de confirmarlo allí.
 
 ## Conclusión
 
@@ -38,7 +38,7 @@ La última versión en C# (commit `a9af066`) sirvió de patrón:
 | Bots 50 s: servidor C# con cliente nuevo, servidor nuevo con cliente C#, y nuevo con nuevo | 0 correcciones en los seis |
 | Bot con 150 ms de latencia simulada, 30 s | 0 correcciones |
 | Personajes guardados por la versión C# | Se conservan |
-| Recorrido con mando simulado, servidor interno y contenido extraído del `.pck` | Pasa |
+| Recorrido offline y online, y offline con la red prohibida | Pasa |
 
 El protocolo de red no cambió: las dos versiones pueden jugar juntas.
 
@@ -69,14 +69,18 @@ Si no arranca, el registro está en `/data/godot/logs/godot.log` de la consola.
 
 | Prueba | Resultado |
 |---|---|
-| Se instala y abre; segundos hasta el menú | |
-| "Jugar en este equipo" entra al mundo | |
+| Se instala y abre; segundos hasta el menú | Sí; tarda, sin anotar cuánto |
+| "Jugar offline" entra al mundo | |
 | FPS en la aldea, el lago y la cueva (arriba a la derecha) | |
 | "Correcciones" se queda casi en cero | |
 | Sonido | |
 | El personaje sigue ahí al volver a abrir | |
-| "Conectar" a un servidor en el PC | |
+| "Jugar online" con un servidor en el PC | |
 | 30 minutos seguidos | |
+
+**Cierre al conectarse.** El primer paquete se cerraba tanto al alojar como al conectar. El port compila Godot con `UNIX_SOCKET_UNAVAILABLE`, es decir, sin red, y ENet usa un puntero nulo en cuanto abre una conexión. `ps4/godot-red.patch` activa los sockets, solo IPv4. Además el juego ya no aloja partidas: es offline, o se conecta a un servidor.
+
+Si se vuelve a cerrar, hacen falta `/data/godot/logs/godot.log` (o `godot-prev.log` si ya lo has abierto otra vez) y lo que haya en `/data/ps4-kit`.
 
 La compilación usa paquetes de PacBrew, un servidor de terceros que no los firma. Sus SHA-256 están fijados en `ps4/pacbrew.sha256`. Las descargas quedan en `~/.cache/mundodemo-ps4` y lo compilado en el volumen de Docker `mundodemo-psb`.
 

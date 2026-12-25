@@ -8,7 +8,7 @@
 # Necesita Docker, git y curl. En macOS descarga Godot 4.7.2; en Linux, indicalo con GODOT_BIN.
 # El proyecto debe ser de Godot 4.7.2 SIN C#, con una exportacion llamada "PS4" y un icon0.png
 # de 512x512 en su carpeta o en ps4/.
-# La primera vez compila Mesa y Godot; despues solo empaqueta.
+# La primera vez compila Mesa y Godot; despues solo empaqueta (o recompila si cambia ps4/).
 set -euo pipefail
 
 KIT=4bdb08c205790640eb164226f5d6d754245599e3   # iHaiDeeZ/ps4-kit
@@ -49,7 +49,7 @@ docker info >/dev/null 2>&1 || falla "Docker no está en marcha"
 mkdir -p "$C"/{dl,src,pacbrew/root,sysroot} "$salida"
 touch "$raiz/build/.gdignore" # que Godot no importe lo compilado
 
-if [ ! -f "$salida/eboot.bin" ]; then
+if [ ! -f "$salida/eboot.bin" ] || [ -n "$(find "$raiz"/ps4/{compilar.sh,*.patch} -newer "$salida/eboot.bin")" ]; then
 	descarga "https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM/llvm-project-$LLVM.src.tar.xz" \
 		"$C/dl/llvm-project-$LLVM.src.tar.xz" "$LLVM_SHA"
 	while read -r suma archivo; do

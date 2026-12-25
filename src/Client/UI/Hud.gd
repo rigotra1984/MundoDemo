@@ -98,6 +98,7 @@ func _show_help() -> void:
 		_emotes[i].text = "%s %s" % [key, Emotes.ALL[i][0]]
 
 
+## Un ping negativo significa que se juega sin conexion.
 func refresh(anim: int, players: int, ping: int, corrections: int, underwater: bool) -> void:
 	var doing := "Corriendo"
 	match anim:
@@ -108,6 +109,7 @@ func refresh(anim: int, players: int, ping: int, corrections: int, underwater: b
 		Anim.SWIM: doing = "Nadando"
 		_: if anim >= Anim.WAVE: doing = Emotes.name_of(anim)
 	_state.text = "%s · %s" % [CharacterOptions.CLASSES[_me.kind].name, doing]
-	_net.text = "Jugadores: %d\nPing: %d ms\nCorrecciones: %d\nFPS: %d" % [players, ping, corrections, Engine.get_frames_per_second()]
+	var net := "Sin conexión" if ping < 0 else "Jugadores: %d\nPing: %d ms\nCorrecciones: %d" % [players, ping, corrections]
+	_net.text = net + "\nFPS: %d" % Engine.get_frames_per_second()
 	_underwater.visible = underwater
 	_show_help()

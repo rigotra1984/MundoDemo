@@ -1,0 +1,92 @@
+--- a/drivers/unix/ip_unix.cpp
++++ b/drivers/unix/ip_unix.cpp
+@@ -28,7 +28,7 @@
+ /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
+ /**************************************************************************/
+ 
+-#if defined(UNIX_ENABLED) && !defined(UNIX_SOCKET_UNAVAILABLE)
++#if defined(UNIX_ENABLED) && (!defined(UNIX_SOCKET_UNAVAILABLE) || defined(PS4_ENABLED))
+ 
+ #include "ip_unix.h"
+ 
+@@ -116,6 +116,9 @@
+ }
+ 
+ void IPUnix::get_local_interfaces(HashMap<String, Interface_Info> *r_interfaces) const {
++#ifdef PS4_ENABLED
++	return; // The C library asks through netlink, which only Linux has.
++#endif
+ 	struct ifaddrs *ifAddrStruct = nullptr;
+ 	struct ifaddrs *ifa = nullptr;
+ 	int family;
+--- a/drivers/unix/ip_unix.h
++++ b/drivers/unix/ip_unix.h
+@@ -30,7 +30,7 @@
+ 
+ #pragma once
+ 
+-#if defined(UNIX_ENABLED) && !defined(UNIX_SOCKET_UNAVAILABLE)
++#if defined(UNIX_ENABLED) && (!defined(UNIX_SOCKET_UNAVAILABLE) || defined(PS4_ENABLED))
+ 
+ #include "core/io/ip.h"
+ 
+--- a/drivers/unix/net_socket_unix.cpp
++++ b/drivers/unix/net_socket_unix.cpp
+@@ -30,7 +30,7 @@
+ 
+ // Some proprietary Unix-derived platforms don't expose Unix sockets
+ // so this allows skipping this file to reimplement this API differently.
+-#if defined(UNIX_ENABLED) && !defined(UNIX_SOCKET_UNAVAILABLE)
++#if defined(UNIX_ENABLED) && (!defined(UNIX_SOCKET_UNAVAILABLE) || defined(PS4_ENABLED))
+ 
+ #include "net_socket_unix.h"
+ 
+@@ -265,7 +265,7 @@
+ Error NetSocketUnix::_inet_open(Type p_sock_type, IP::Type &r_ip_type) {
+ 	ERR_FAIL_COND_V(r_ip_type > IP::TYPE_ANY || r_ip_type < IP::TYPE_NONE, ERR_INVALID_PARAMETER);
+ 
+-#if defined(__OpenBSD__)
++#if defined(__OpenBSD__) || defined(PS4_ENABLED)
+ 	// OpenBSD does not support dual stacking, fallback to IPv4 only.
+ 	if (r_ip_type == IP::TYPE_ANY) {
+ 		r_ip_type = IP::TYPE_IPV4;
+--- a/drivers/unix/net_socket_unix.h
++++ b/drivers/unix/net_socket_unix.h
+@@ -30,7 +30,7 @@
+ 
+ #pragma once
+ 
+-#if defined(UNIX_ENABLED) && !defined(UNIX_SOCKET_UNAVAILABLE)
++#if defined(UNIX_ENABLED) && (!defined(UNIX_SOCKET_UNAVAILABLE) || defined(PS4_ENABLED))
+ 
+ #include "core/io/net_socket.h"
+ 
+--- a/drivers/unix/os_unix.cpp
++++ b/drivers/unix/os_unix.cpp
+@@ -39,7 +39,7 @@
+ #include "drivers/unix/file_access_unix_pipe.h"
+ #include "drivers/unix/thread_posix.h"
+ 
+-#ifndef UNIX_SOCKET_UNAVAILABLE
++#if !defined(UNIX_SOCKET_UNAVAILABLE) || defined(PS4_ENABLED)
+ #include "drivers/unix/ip_unix.h"
+ #include "drivers/unix/net_socket_unix.h"
+ #endif
+@@ -176,7 +176,7 @@
+ 	DirAccess::make_default<DirAccessUnix>(DirAccess::ACCESS_USERDATA);
+ 	DirAccess::make_default<DirAccessUnix>(DirAccess::ACCESS_FILESYSTEM);
+ 
+-#ifndef UNIX_SOCKET_UNAVAILABLE
++#if !defined(UNIX_SOCKET_UNAVAILABLE) || defined(PS4_ENABLED)
+ 	NetSocketUnix::make_default();
+ 	IPUnix::make_default();
+ #endif
+@@ -187,7 +187,7 @@
+ 
+ void OS_Unix::finalize_core() {
+ 	memdelete(process_map);
+-#ifndef UNIX_SOCKET_UNAVAILABLE
++#if !defined(UNIX_SOCKET_UNAVAILABLE) || defined(PS4_ENABLED)
+ 	NetSocketUnix::cleanup();
+ #endif
+ }

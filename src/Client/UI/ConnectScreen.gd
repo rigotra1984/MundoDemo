@@ -1,9 +1,9 @@
 class_name ConnectScreen
 extends PadScreen
-## Primera pantalla: jugar aqui o conectarse a un servidor.
+## Primera pantalla: jugar en un servidor o sin conexion.
 
 signal join(address: String)
-signal host
+signal offline
 
 var _address := LineEdit.new()
 var _status := Ui.paragraph("", 15, Ui.DANGER)
@@ -26,18 +26,15 @@ func _ready() -> void:
 	var title := Ui.label("Valle del Lago", 40, Ui.GOLD, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	_buttons.append(Ui.button("Jugar en este equipo", host.emit, true))
+	_buttons.append(Ui.button("Jugar offline", offline.emit, true))
 	box.add_child(_buttons[0])
-	box.add_child(Ui.paragraph("Arranca un servidor local y entra. Otros en tu red pueden unirse con tu IP.", 14, Ui.MUTED))
+	box.add_child(Ui.paragraph("Tú solo, sin red. Los personajes se guardan en este equipo.", 14, Ui.MUTED))
 	box.add_child(HSeparator.new())
-	box.add_child(Ui.label("Unirse a un servidor"))
-	var row := HBoxContainer.new()
-	_address.size_flags_horizontal = SIZE_EXPAND_FILL
+	box.add_child(Ui.label("Dirección del servidor"))
 	_address.text_submitted.connect(join.emit)
-	row.add_child(_address)
-	_buttons.append(Ui.button("Conectar", func() -> void: join.emit(_address.text)))
-	row.add_child(_buttons[1])
-	box.add_child(row)
+	box.add_child(_address)
+	_buttons.append(Ui.button("Jugar online", func() -> void: join.emit(_address.text), true))
+	box.add_child(_buttons[1])
 	box.add_child(_status)
 
 
