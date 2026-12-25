@@ -1,6 +1,6 @@
 # MundoDemo en PS4: viabilidad y estado (issue #1)
 
-Investigado el 25 de diciembre de 2026. **El port de Godot funciona en una PS4 Pro con firmware 13.52.** El juego entero está pasado a GDScript y empaquetado: abre en la consola, y el cierre al conectarse está corregido a falta de confirmarlo allí.
+Investigado el 25 de diciembre de 2026. **El port de Godot funciona en una PS4 Pro con firmware 13.52.** El juego entero está pasado a GDScript y empaquetado, y también funciona en esa consola.
 
 ## Conclusión
 
@@ -70,12 +70,12 @@ Si no arranca, el registro está en `/data/godot/logs/godot.log` de la consola.
 | Prueba | Resultado |
 |---|---|
 | Se instala y abre; segundos hasta el menú | Sí; tarda, sin anotar cuánto |
-| "Jugar offline" entra al mundo | |
+| "Jugar offline" entra al mundo | Sí |
 | FPS en la aldea, el lago y la cueva (arriba a la derecha) | |
 | "Correcciones" se queda casi en cero | |
 | Sonido | |
 | El personaje sigue ahí al volver a abrir | |
-| "Jugar online" con un servidor en el PC | |
+| "Jugar online" con un servidor en el PC | Sí |
 | 30 minutos seguidos | |
 
 **Cierre al conectarse.** El primer paquete se cerraba tanto al alojar como al conectar. El port compila Godot con `UNIX_SOCKET_UNAVAILABLE`, es decir, sin red, y ENet usa un puntero nulo en cuanto abre una conexión. `ps4/godot-red.patch` activa los sockets, solo IPv4. Además el juego ya no aloja partidas: es offline, o se conecta a un servidor.
@@ -105,4 +105,5 @@ La compilación usa paquetes de PacBrew, un servidor de terceros que no los firm
 - [x] Comprobar que la física predicha en GDScript 4.7.2 coincide con la del servidor
 - [x] Elegir ruta: B
 - [x] Pasar el juego a GDScript y empaquetarlo
-- [ ] Abrir el juego en la consola y rellenar la tabla
+- [x] Abrir el juego en la consola
+- [ ] Anotar FPS, segundos hasta el menú y 30 minutos seguidos
