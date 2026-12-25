@@ -7,13 +7,15 @@ using Mundo.Shared;
 namespace Mundo.Client.UI;
 
 /// <summary>Primera pantalla: a que servidor conectarse.</summary>
-public partial class ConnectScreen : Control
+public partial class ConnectScreen : Control, IPadScreen
 {
 	public event Action<string>? Join;
 	public event Action? Host;
-	private readonly LineEdit _address = new() { PlaceholderText = "IP del servidor" };
+	private readonly LineEdit _address = new() { PlaceholderText = "IP del servidor", VirtualKeyboardType = LineEdit.VirtualKeyboardTypeEnum.Url };
 	private readonly Label _status = Ui.Label("", 15, Ui.Danger);
 	private readonly List<Button> _buttons = new();
+
+	public Control? FirstFocus => _buttons[0];
 
 	public ConnectScreen(string address) => _address.Text = address;
 
@@ -52,7 +54,7 @@ public partial class ConnectScreen : Control
 }
 
 /// <summary>Lista de personajes de la cuenta.</summary>
-public partial class SelectScreen : Control
+public partial class SelectScreen : Control, IPadScreen
 {
 	public event Action<CharacterData>? Selected;
 	public event Action<CharacterData>? Enter;
@@ -62,6 +64,8 @@ public partial class SelectScreen : Control
 	private readonly List<CharacterData> _list;
 	private CharacterData _current;
 	private bool _confirmDelete;
+	private Button _enter = null!;
+	public Control? FirstFocus => _enter;
 	private readonly Label _error = Ui.Label("", 16, Ui.Danger);
 
 	public SelectScreen(List<CharacterData> list, CharacterData current) { _list = list; _current = current; }
@@ -98,7 +102,8 @@ public partial class SelectScreen : Control
 		AddChild(bottom);
 		_error.HorizontalAlignment = HorizontalAlignment.Center;
 		bottom.AddChild(_error);
-		bottom.AddChild(Ui.Button("Entrar al mundo", () => Enter?.Invoke(_current), big: true));
+		_enter = Ui.Button("Entrar al mundo", () => Enter?.Invoke(_current), big: true);
+		bottom.AddChild(_enter);
 		bottom.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom, LayoutPresetMode.Minsize, 36);
 		bottom.GrowHorizontal = GrowDirection.Both; bottom.GrowVertical = GrowDirection.Begin;
 	}
@@ -107,7 +112,7 @@ public partial class SelectScreen : Control
 }
 
 /// <summary>Creador de personajes. Cada cambio avisa con Changed para redibujar el modelo.</summary>
-public partial class CreateScreen : Control
+public partial class CreateScreen : Control, IPadScreen
 {
 	public event Action<CharacterData>? Changed;
 	public event Action<CharacterData>? Create;
@@ -120,6 +125,8 @@ public partial class CreateScreen : Control
 	private readonly Label _description = Ui.Label("", 14, Ui.Muted);
 	private readonly List<(Button Button, Func<bool> IsOn)> _swatches = new();
 	private CheckButton _gear = null!;
+	private Button _firstClass = null!;
+	public Control? FirstFocus => _firstClass;
 
 	public CreateScreen(bool canGoBack)
 	{
@@ -148,6 +155,7 @@ public partial class CreateScreen : Control
 			var b = Ui.Button(CharacterOptions.Classes[i].Name, () => { PickClass(index); Refresh(); });
 			b.ToggleMode = true; b.ButtonGroup = group; b.ButtonPressed = Data.Class == i; b.Alignment = HorizontalAlignment.Left;
 			left.AddChild(b);
+			if (Data.Class == i) _firstClass = b;
 		}
 		_description.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 		_description.CustomMinimumSize = new Vector2(230, 64);
@@ -179,7 +187,7 @@ public partial class CreateScreen : Control
 		bottom.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom, LayoutPresetMode.Minsize, 30);
 		bottom.GrowHorizontal = GrowDirection.Both; bottom.GrowVertical = GrowDirection.Begin;
 		_name.TextSubmitted += _ => Submit();
-		_name.GrabFocus();
+		if (!Gamepad.Active) _name.GrabFocus();
 		Refresh();
 	}
 
@@ -225,7 +233,7 @@ public partial class CreateScreen : Control
 }
 
 /// <summary>Lo que se ve mientras juegas.</summary>
-public partial class Hud : Control
+public partial class Hud : Control, IPadScreen
 {
 	public event Action? Leave;
 	public event Action? Resume;
@@ -233,8 +241,13 @@ public partial class Hud : Control
 	public event Action<float>? VolumeChanged;
 	private readonly CharacterData _me;
 	private readonly Label _state = Ui.Label("", 15, Ui.Muted), _net = Ui.Label("", 14, Ui.Muted);
+	private readonly Label _help = Ui.Label("", 14, Ui.Text);
 	private readonly ColorRect _underwater = new() { Color = new Color(0.03f, 0.25f, 0.36f, 0.45f), Visible = false, MouseFilter = MouseFilterEnum.Ignore };
 	private Control _menu = null!;
+	private Button _resume = null!;
+	private readonly List<Button> _emotes = new();
+	private bool? _padHelp; // para que dispositivo esta escrita la ayuda
+	public Control? FirstFocus => MenuOpen ? _resume : null;
 
 	public Hud(CharacterData me) => _me = me;
 
@@ -249,7 +262,7 @@ public partial class Hud : Control
 		me.AddChild(_state);
 		Ui.Panel(this, LayoutPreset.TopRight, 190, 18).AddChild(_net);
 
-		var help = Ui.Label("W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   1-8 gestos   Esc menú", 14, Ui.Text);
+		var help = _help;
 		help.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.8f));
 		help.HorizontalAlignment = HorizontalAlignment.Center;
 		help.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -263,11 +276,13 @@ public partial class Hud : Control
 		for (int i = 0; i < Emotes.All.Length; i++)
 		{
 			int index = i;
-			var b = Ui.Button($"{i + 1} {Emotes.All[i].Name}", () => Emote?.Invoke(index));
+			var b = Ui.Button("", () => Emote?.Invoke(index));
 			b.AddThemeFontSizeOverride("font_size", 13);
 			b.FocusMode = FocusModeEnum.None; // si no, el espacio volveria a pulsar el boton al saltar
 			emotes.AddChild(b);
+			_emotes.Add(b);
 		}
+		ShowHelp(Gamepad.Active);
 		AddChild(emotes);
 		emotes.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom, LayoutPresetMode.Minsize, 0);
 		emotes.GrowHorizontal = GrowDirection.Both; emotes.GrowVertical = GrowDirection.Begin;
@@ -275,7 +290,8 @@ public partial class Hud : Control
 
 		var menu = Ui.Panel(this, LayoutPreset.Center, 280);
 		_menu = menu.GetParent<Control>();
-		menu.AddChild(Ui.Button("Seguir jugando", () => Resume?.Invoke(), big: true));
+		_resume = Ui.Button("Seguir jugando", () => Resume?.Invoke(), big: true);
+		menu.AddChild(_resume);
 		menu.AddChild(Ui.Label("Volumen", 15, Ui.Muted));
 		var volume = new HSlider { MinValue = 0, MaxValue = 1, Step = 0.05, Value = Sfx.Volume, CustomMinimumSize = new Vector2(0, 24) };
 		volume.ValueChanged += v => VolumeChanged?.Invoke((float)v);
@@ -287,6 +303,17 @@ public partial class Hud : Control
 
 	public bool MenuOpen { get => _menu.Visible; set => _menu.Visible = value; }
 
+	private void ShowHelp(bool pad)
+	{
+		if (_padHelp == pad) return;
+		_padHelp = pad;
+		_help.Text = pad
+			? "Stick izquierdo moverse   Stick derecho cámara   Cruz saltar o subir   Círculo bucear   L1 paso lento   L2 R2 zoom   R3 centrar cámara   Cruceta gestos   Options menú"
+			: "W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   1-8 gestos   Esc menú";
+		for (int i = 0; i < _emotes.Count; i++)
+			_emotes[i].Text = $"{(pad ? (i < 4 ? "" : "R1 ") + "↑→↓←"[i % 4] : i + 1)} {Emotes.All[i].Name}";
+	}
+
 	public void Refresh(PlayerMotor m, int players, int ping, int corrections, bool underwater)
 	{
 		_state.Text = $"{CharacterOptions.Classes[_me.Class].Name} · " + m.Anim switch
@@ -297,5 +324,6 @@ public partial class Hud : Control
 		};
 		_net.Text = $"Jugadores: {players}\nPing: {ping} ms\nCorrecciones: {corrections}";
 		_underwater.Visible = underwater;
+		ShowHelp(Gamepad.Active);
 	}
 }

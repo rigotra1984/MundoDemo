@@ -40,6 +40,8 @@ public static class Ui
 		t.SetStylebox("normal", "LineEdit", Style(new Color("12161d"), Edge, 8));
 		t.SetStylebox("focus", "LineEdit", Style(Colors.Transparent, Gold, 8));
 		t.SetColor("font_color", "LineEdit", Text);
+		// Con el mando hay que ver cuando el deslizador tiene el foco.
+		t.SetStylebox("grabber_area_highlight", "HSlider", new StyleBoxFlat { BgColor = Gold, ContentMarginTop = 4, ContentMarginBottom = 4 });
 		t.SetConstant("separation", "VBoxContainer", 8);
 		t.SetConstant("separation", "HBoxContainer", 8);
 		return t;

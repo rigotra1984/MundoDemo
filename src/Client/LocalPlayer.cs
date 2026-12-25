@@ -13,12 +13,13 @@ public partial class LocalPlayer : Node3D
 {
     private const float ErrorTolerance = 0.02f; // metros
     private const float TurnSpeed = 3.1f;
+    private const float PadTurnSpeed = 14f; // con el mando el personaje se gira hacia donde apunta el stick
     private const int InputsPerPacket = 4;
 
     public PlayerMotor Motor { get; } = new() { Name = "Motor", TopLevel = true };
     public CharacterVisual Visual { get; } = new() { Name = "Visual" };
     public int Corrections { get; private set; }
-    /// <summary>Si se asigna (modo --bot), decide los inputs en lugar del teclado.</summary>
+    /// <summary>Si se asigna (modo --bot), decide los inputs en lugar del teclado o el mando.</summary>
     public Func<PlayerMotor, PlayerInput>? Brain { get; set; }
 
     private readonly NetApi _net;
@@ -29,6 +30,8 @@ public partial class LocalPlayer : Node3D
     private uint _seq;
     private byte _emote; // gesto pedido que aun no ha salido en un input
     private float _yaw;
+    private bool _padWalk;       // stick a medio recorrido: caminar despacio
+    private bool _waitRelease;   // el boton que cerro un menu no debe hacer saltar ni bucear
     private Vector3 _previous, _smoothError;
 
     public LocalPlayer(NetApi net, FollowCamera camera) { _net = net; _camera = camera; }
@@ -53,7 +56,7 @@ public partial class LocalPlayer : Node3D
     {
         Reconcile();
 
-        var input = Brain?.Invoke(Motor) ?? ReadKeyboard();
+        var input = Brain?.Invoke(Motor) ?? ReadControls();
         input.Seq = ++_seq;
         if (_emote > 0) (input.Emote, _emote) = (_emote, 0);
         _yaw = input.Yaw;
@@ -96,11 +99,40 @@ public partial class LocalPlayer : Node3D
         if (_smoothError.Length() > 4) _smoothError = Vector3.Zero;
     }
 
-    private PlayerInput ReadKeyboard()
+    private PlayerInput ReadControls()
     {
         var input = new PlayerInput { Yaw = _yaw };
-        if (!_camera.Enabled) return input;
+        if (!_camera.Enabled) { _waitRelease = true; return input; }
 
+        bool jump = Input.IsActionPressed("jump"), dive = Input.IsActionPressed("dive");
+        if (!jump && !dive) _waitRelease = false;
+        if (jump && !_waitRelease) input.Buttons |= InputButtons.Jump;
+        if (dive && !_waitRelease) input.Buttons |= InputButtons.Down;
+        if (Input.IsActionPressed("walk")) input.Buttons |= InputButtons.Walk;
+
+        var stick = Controls.MoveStick;
+        if (stick != Vector2.Zero) ReadStick(ref input, stick); else ReadKeys(ref input);
+        return input;
+    }
+
+    /// <summary>
+    /// Mando: el personaje mira hacia donde apunta el stick, visto desde la camara, y avanza.
+    /// El servidor recibe lo mismo que con teclado: un rumbo y "adelante".
+    /// </summary>
+    private void ReadStick(ref PlayerInput input, Vector2 stick)
+    {
+        float angle = Mathf.Atan2(-stick.X, stick.Y); // 0 = adelante, positivo = izquierda
+        float wanted = _camera.Yaw + angle;
+        input.Yaw = Mathf.Wrap(Mathf.RotateToward(_yaw, wanted, PadTurnSpeed * Protocol.Dt), -Mathf.Pi, Mathf.Pi);
+        input.Pitch = _camera.Pitch * Mathf.Cos(angle); // al nadar, adelante es hacia donde mira la camara
+        input.MoveZ = 1;
+        // Dos umbrales, para que no alterne entre andar y correr con el stick justo en medio.
+        _padWalk = stick.Length() < (_padWalk ? 0.65f : 0.5f);
+        if (_padWalk) input.Buttons |= InputButtons.Walk;
+    }
+
+    private void ReadKeys(ref PlayerInput input)
+    {
         int turn = (Input.IsActionPressed("turn_right") ? 1 : 0) - (Input.IsActionPressed("turn_left") ? 1 : 0);
         int side = (Input.IsActionPressed("strafe_right") ? 1 : 0) - (Input.IsActionPressed("strafe_left") ? 1 : 0);
         int ahead = (Input.IsActionPressed("forward") ? 1 : 0) - (Input.IsActionPressed("back") ? 1 : 0);
@@ -124,10 +156,6 @@ public partial class LocalPlayer : Node3D
         }
         input.MoveX = (sbyte)side;
         input.MoveZ = (sbyte)ahead;
-        if (Input.IsActionPressed("jump")) input.Buttons |= InputButtons.Jump;
-        if (Input.IsActionPressed("dive")) input.Buttons |= InputButtons.Down;
-        if (Input.IsActionPressed("walk")) input.Buttons |= InputButtons.Walk;
-        return input;
     }
 
     public override void _Process(double delta)

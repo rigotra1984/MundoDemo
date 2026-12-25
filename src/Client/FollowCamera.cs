@@ -2,7 +2,7 @@ using Godot;
 
 namespace Mundo.Client;
 
-/// <summary>Camara en tercera persona con el raton como en los MMO clasicos.</summary>
+/// <summary>Camara en tercera persona: con el raton como en los MMO clasicos, o con el stick derecho del mando.</summary>
 public partial class FollowCamera : Camera3D
 {
 	/// <summary>Hacia donde mira la camara, en radianes.</summary>
@@ -13,25 +13,51 @@ public partial class FollowCamera : Camera3D
 	public bool Enabled { get; set; }
 
 	private const float Sensitivity = 0.0042f;
+	private const float StickYawSpeed = 3.2f, StickPitchSpeed = 2f; // radianes por segundo
+	private const float MinPitch = -1.35f, MaxPitch = 0.9f, MinDistance = 2.2f, MaxDistance = 16f;
 	private float _distance = 7.5f, _shown = 7.5f;
 	private Vector2 _restore;
+	private float? _recenter; // rumbo al que esta volviendo la camara
 
 	public override void _UnhandledInput(InputEvent e)
 	{
 		if (!Enabled) return;
 		if (e is InputEventMouseButton mb)
 		{
-			if (mb.ButtonIndex == MouseButton.WheelUp && mb.Pressed) _distance = Mathf.Max(2.2f, _distance * 0.89f);
-			if (mb.ButtonIndex == MouseButton.WheelDown && mb.Pressed) _distance = Mathf.Min(16f, _distance * 1.12f);
+			if (mb.ButtonIndex == MouseButton.WheelUp && mb.Pressed) _distance = Mathf.Max(MinDistance, _distance * 0.89f);
+			if (mb.ButtonIndex == MouseButton.WheelDown && mb.Pressed) _distance = Mathf.Min(MaxDistance, _distance * 1.12f);
 			if (mb.ButtonIndex == MouseButton.Right && mb.Pressed) { Capture(); Steering = true; }
 			if (mb.ButtonIndex == MouseButton.Left && mb.Pressed) { Capture(); Orbiting = true; }
 		}
 		if (e is InputEventMouseMotion mm && (Steering || Orbiting))
 		{
 			Yaw = Mathf.Wrap(Yaw - mm.Relative.X * Sensitivity, -Mathf.Pi, Mathf.Pi);
-			Pitch = Mathf.Clamp(Pitch - mm.Relative.Y * Sensitivity, -1.35f, 0.9f);
+			Pitch = Mathf.Clamp(Pitch - mm.Relative.Y * Sensitivity, MinPitch, MaxPitch);
+			_recenter = null;
 		}
 	}
+
+	public override void _Process(double delta)
+	{
+		if (!Enabled) { _recenter = null; return; }
+		float d = (float)delta;
+		var look = Controls.LookStick;
+		if (look != Vector2.Zero)
+		{
+			_recenter = null;
+			Yaw = Mathf.Wrap(Yaw - look.X * StickYawSpeed * d, -Mathf.Pi, Mathf.Pi);
+			Pitch = Mathf.Clamp(Pitch + look.Y * StickPitchSpeed * d, MinPitch, MaxPitch);
+		}
+		float zoom = Input.GetAxis("zoom_in", "zoom_out");
+		if (zoom != 0) _distance = Mathf.Clamp(_distance * Mathf.Exp(zoom * 1.5f * d), MinDistance, MaxDistance);
+
+		if (_recenter is not { } target) return;
+		Yaw = Mathf.Wrap(Mathf.LerpAngle(Yaw, target, 1 - Mathf.Exp(-12 * d)), -Mathf.Pi, Mathf.Pi);
+		if (Mathf.Abs(Mathf.AngleDifference(Yaw, target)) < 0.01f) _recenter = null;
+	}
+
+	/// <summary>Vuelve con suavidad a la espalda del personaje.</summary>
+	public void Recenter(float yaw) => _recenter = yaw;
 
 	// La suelta se mira en _Input: debe llegar aunque el cursor este sobre la interfaz.
 	public override void _Input(InputEvent e)

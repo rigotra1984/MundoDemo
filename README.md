@@ -32,6 +32,22 @@ Creas un personaje, entras a un mundo compartido y puedes caminar, saltar y nada
 | Rueda | Zoom |
 | Esc | Menú y volumen |
 
+**Con mando** (pensado para DualShock 4; conéctalo por USB o Bluetooth y toca cualquier botón). Sirve también para los menús, con teclado en pantalla para el nombre y la IP:
+
+| Mando | Acción |
+|---|---|
+| Stick izquierdo | Moverse hacia donde apuntas, según la cámara; a medio recorrido, caminar despacio |
+| Stick derecho | Cámara (y apuntar hacia dónde nadas); en los menús, girar al personaje |
+| Cruz | Saltar; en el agua, subir; en la superficie, salir de un salto. En los menús, aceptar |
+| Círculo | Bucear. En los menús, volver |
+| L1 | Caminar despacio |
+| L2 / R2 | Alejar / acercar la cámara |
+| R3 | Poner la cámara a la espalda |
+| Cruceta | Gestos 1 a 4; con R1 pulsado, 5 a 8 |
+| Options | Menú y volumen |
+
+Con varias ventanas abiertas, el mando solo controla la que tiene el foco.
+
 ## Qué hay en el valle
 
 - **Aldea:** gallinas con pollitos, gatos y dos perros que ladran, te siguen un rato y se vuelven a casa.
@@ -93,6 +109,7 @@ Ctrl+C guarda y cierra el servidor. Los personajes están en `personajes.json`; 
 | `src/Server/FaunaSim.cs` | Rutinas y reacciones de los animales. **Aquí se decide cuántos hay y dónde** |
 | `src/Server/GameServer.cs` | Sesiones, simulación y envío del mundo |
 | `src/Server/CharacterStore.cs` | Guardado de personajes |
+| `src/Client/Controls.cs`, `Gamepad.cs` | Teclas y botones. **Aquí se cambian los controles** |
 | `src/Client/LocalPlayer.cs` | Predicción y corrección |
 | `src/Client/RemotePlayer.cs` | Cómo se dibuja a los demás |
 | `src/Client/CharacterVisual.cs` | Animaciones del personaje, gestos espontáneos y pasos |

@@ -28,6 +28,7 @@ public partial class GameClient : Node
     private readonly Dictionary<int, AnimalVisual> _animals = new();
     private readonly List<Vector3> _people = new();
     private readonly CanvasLayer _ui = new();
+    private readonly Gamepad _pad = new() { Name = "Mando" };
     private Control? _screen;
     private List<CharacterData> _characters = new();
     private string _lastCharacter = "";
@@ -50,6 +51,7 @@ public partial class GameClient : Node
         AddChild(_world);
         AddChild(_camera);
         AddChild(_ui);
+        AddChild(_pad);
         _world.AddChild(_preview);
         Sfx.Setup(_world);
         _world.AddChild(_birds);
@@ -156,6 +158,8 @@ public partial class GameClient : Node
         _screen?.QueueFree();
         _screen = next;
         if (next != null) _ui.AddChild(next);
+        _pad.Screen = next;
+        _pad.FocusScreen();
     }
 
     private void ShowConnect(string status)
@@ -272,6 +276,7 @@ public partial class GameClient : Node
         if (_screen is not Hud hud) return;
         hud.MenuOpen = !hud.MenuOpen;
         if (hud.MenuOpen) _camera.Disable(); else _camera.Enabled = true;
+        _pad.FocusScreen();
     }
 
     private void OnSnapshot(byte[] data)
@@ -309,9 +314,19 @@ public partial class GameClient : Node
     public override void _UnhandledInput(InputEvent e)
     {
         if (_camera.Enabled)
+        {
+            int extra = e is InputEventJoypadButton && Input.IsActionPressed("pad_more_emotes") ? 4 : 0;
             for (int i = 0; i < Emotes.All.Length; i++)
-                if (e.IsActionPressed($"emote_{i + 1}")) _local?.Emote(i);
+                if (e.IsActionPressed($"emote_{i + 1}")) _local?.Emote(i + extra);
+            if (_local != null && e.IsActionPressed("pad_recenter")) _camera.Recenter(_local.Motor.Yaw);
+        }
         if (e.IsActionPressed("menu")) ToggleMenu();
+        else if (e.IsActionPressed("pad_back"))
+        {
+            if (_screen is Hud { MenuOpen: true }) ToggleMenu();
+            else if (_screen is CreateScreen && _characters.Count > 0) ShowSelect();
+            else if (_screen is SelectScreen) Disconnect("");
+        }
         // Girar el personaje en las pantallas de seleccion y creacion.
         if (_preview.Visible && e is InputEventMouseMotion { ButtonMask: not 0 } m) _preview.RotateY(m.Relative.X * 0.01f);
     }
@@ -327,7 +342,7 @@ public partial class GameClient : Node
         _birds.Update(_people, (float)delta);
         _ambience.Update(_camera.GlobalPosition, (float)delta);
 
-        if (_local == null) { MenuCamera(); _preview.Animate((float)delta); return; }
+        if (_local == null) { MenuCamera(); _preview.RotateY(Controls.LookStick.X * 3 * (float)delta); _preview.Animate((float)delta); return; }
 
         _clock += delta;
         foreach (var r in _remotes.Values) r.Render(_clock, (float)delta);
