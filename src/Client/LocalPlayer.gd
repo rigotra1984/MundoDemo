@@ -16,7 +16,7 @@ const INPUTS_PER_PACKET := 4
 var motor := PlayerMotor.new()
 var visual := CharacterVisual.new()
 var corrections := 0
-var shoves := 0 # empujones recibidos: tampoco se pueden predecir, y no son fallos
+var shoves := 0 # veces que otro te ha hecho algo: tampoco se pueden predecir, y no son fallos
 ## Tick del servidor en el que se esta viendo a los demas. Lo pone GameClient.
 var seen := 0
 ## Si se asigna, la camara sigue a este en vez de a ti.
@@ -32,6 +32,9 @@ var _snapshot: Snapshot
 var _seq := 0
 var _emote := 0            # gesto pedido que aun no ha salido en un input
 var _celebrating := false
+var abilities := 0         # las que has usado, para las pruebas
+var _push_held := false
+var _push_is_ability := false # Cuadrado se pulso con R1: es la habilidad hasta que lo sueltes
 var _yaw := 0.0
 var _pad_walk := false     # stick a medio recorrido: caminar despacio
 var _wait_release := false # el boton que cerro un menu o la rueda no debe hacer saltar ni bucear
@@ -51,6 +54,7 @@ func spawn(c: CharacterData, at: Vector3, yaw: float, tick: int) -> void:
 	visual.apply(c, true)
 	motor.restore(MotorState.at(at + Vector3.UP * 0.05, tick))
 	motor.yaw = yaw
+	motor.kind = c.kind
 	_yaw = yaw
 	_camera.yaw = yaw
 	_previous = motor.global_position
@@ -102,6 +106,10 @@ func _physics_process(_delta: float) -> void:
 
 	_previous = motor.global_position
 	motor.simulate(input)
+	if motor.used:
+		abilities += 1
+	if motor.cast == Abilities.Type.BLINK:
+		_previous = motor.global_position # aparece alli: no se ve el camino
 	_pending.append(input)
 	_predicted.append(motor.capture())
 	if _pending.size() > 240:
@@ -163,7 +171,12 @@ func _read_controls() -> PlayerInput:
 	var dive := Input.is_action_pressed("dive")
 	var push := Input.is_action_pressed("push")
 	var dodge := Input.is_action_pressed("dodge")
-	if not jump and not dive and not push and not dodge:
+	if push and not _push_held:
+		_push_is_ability = Input.is_action_pressed("pad_more_emotes")
+	_push_held = push
+	var ability := Input.is_action_pressed("ability") or push and _push_is_ability
+	push = push and not _push_is_ability
+	if not jump and not dive and not push and not dodge and not ability:
 		_wait_release = false
 	if jump and not _wait_release:
 		input.buttons |= PlayerInput.JUMP
@@ -173,6 +186,8 @@ func _read_controls() -> PlayerInput:
 		input.buttons |= PlayerInput.PUSH
 	if dodge and not _wait_release:
 		input.buttons |= PlayerInput.DODGE
+	if ability and not _wait_release:
+		input.buttons |= PlayerInput.ABILITY
 	if Input.is_action_pressed("walk"):
 		input.buttons |= PlayerInput.WALK
 
@@ -224,6 +239,7 @@ func _process(delta: float) -> void:
 	# La fisica va a 60 por segundo; el dibujo, a lo que de tu monitor. Se interpola entre ambos.
 	global_position = _previous.lerp(motor.global_position, Engine.get_physics_interpolation_fraction()) + _smooth_error
 	visual.rotation = Vector3(0, lerp_angle(visual.rotation.y, motor.yaw, 1 - exp(-25 * delta)), 0)
+	visual.arm(motor.can_fight())
 	visual.play(motor.anim)
 	visual.animate(delta)
 	visual.update_tilt(motor.velocity.y, delta)

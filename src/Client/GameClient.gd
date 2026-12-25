@@ -30,6 +30,7 @@ var _portals: Dictionary[String, PortalView] = {}
 var _known_portals: Array = []
 var _birds := Birds.new()
 var _animals: Dictionary[int, AnimalVisual] = {}
+var _traps: Dictionary[int, Node3D] = {}
 var _ui := CanvasLayer.new()
 var _pad := Gamepad.new()
 var _screen: PadScreen
@@ -46,6 +47,7 @@ var _ping := 0
 var _bot_seconds := 0
 var _my_id := 0
 var _trips_done := 0
+var _landed := 0 # golpes tuyos que han llegado, para las pruebas
 var _queued_at := "" # puerta en la que estas apuntado
 
 
@@ -116,7 +118,9 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 		_race.racers = of)
 	net.race_table_received.connect(_on_race_table)
 	net.arena_received.connect(_on_arena)
-	net.push_landed.connect(func(power: float) -> void: Gamepad.rumble(0.5, 0.2 + 0.5 * power, 0.12))
+	net.push_landed.connect(func(power: float) -> void:
+		_landed += 1
+		Gamepad.rumble(0.5, 0.2 + 0.5 * power, 0.12))
 	net.door_opened.connect(_on_door)
 	net.queue_received.connect(_on_queue)
 	net.invited.connect(_on_invited)
@@ -294,7 +298,9 @@ func _on_characters(list: Array) -> void:
 			var letters := "" # los nombres no admiten numeros
 			for i in 6:
 				letters += char(97 + randi() % 26)
-			_net.send_create(CharacterData.random("Bot" + letters))
+			var c := CharacterData.random("Bot" + letters)
+			c.kind = clampi(Platform.arg("clase", str(c.kind)).to_int(), 0, CharacterOptions.CLASSES.size() - 1)
+			_net.send_create(c)
 		else:
 			_enter(_characters[0])
 	elif _characters.is_empty():
@@ -646,8 +652,8 @@ func _on_arena(state: int, bout: int, winner: String, rows: Array, ticks_left: i
 		Arena.State.RESULT:
 			_open_arena_result(ticks_left, before != Arena.State.RESULT)
 	if _bot:
-		print("[arena] %s, ronda %d, quedan %d, ganador «%s», empujones recibidos %d, correcciones %d" % [Arena.State.find_key(state), bout,
-			_arena.standing(), winner, _local.shoves, _local.corrections])
+		print("[arena] %s, ronda %d, quedan %d, ganador «%s», empujones recibidos %d, habilidades %d, correcciones %d" % [Arena.State.find_key(state), bout,
+			_arena.standing(), winner, _local.shoves, _local.abilities, _local.corrections])
 		if _local.brain is RunnerBot:
 			if state == Arena.State.COUNTDOWN:
 				_local.brain.fight(_my_id)
@@ -739,6 +745,7 @@ func _clear_world() -> void:
 	for a: AnimalVisual in _animals.values():
 		a.queue_free()
 	_animals.clear()
+	_show_traps([])
 
 
 func _toggle_menu() -> void:
@@ -774,6 +781,26 @@ func _on_snapshot(data: PackedByteArray) -> void:
 	for o in s.others:
 		if _remotes.has(o.id):
 			_remotes[o.id].push(time, o)
+	_show_traps(s.traps)
+	if _local.brain is RunnerBot:
+		_local.brain.fighter.traps = s.traps
+
+
+## Los cepos que dice la foto, ni uno mas.
+func _show_traps(list: Array[Snapshot.Trap]) -> void:
+	if not Platform.draws:
+		return
+	var seen := {}
+	for t in list:
+		seen[t.id] = true
+		if not _traps.has(t.id):
+			_traps[t.id] = AbilityFx.snare(t.own)
+			_world.add_child(_traps[t.id])
+			_traps[t.id].global_position = t.position
+	for id: int in _traps.keys():
+		if not seen.has(id):
+			_traps[id].queue_free()
+			_traps.erase(id)
 
 
 func _on_fauna(data: PackedByteArray) -> void:
@@ -850,6 +877,7 @@ func _process(delta: float) -> void:
 	_local.seen = maxi(0, int(_clock * Protocol.TICK_RATE))
 	_watch()
 	for r: RemotePlayer in _remotes.values():
+		r.arm(_arena.state != Arena.State.FREE or PracticeZone.contains(r.global_position))
 		r.render(_clock, _last_tick / float(Protocol.TICK_RATE), delta)
 	if _ghost:
 		_ghost.draw(_race.run_clock(_local.drawn_clock()), delta)
@@ -862,12 +890,13 @@ func _process(delta: float) -> void:
 		_net.send_ping()
 		_bot_seconds += 1
 		if _bot and _bot_seconds % 10 == 0:
-			print("[bot] %d s, ping %d ms, correcciones %d, empujones %d, ve a %d, %s en %.1v" % [_bot_seconds, _ping, _local.corrections, _local.shoves,
+			print("[bot] %d s, ping %d ms, correcciones %d, empujones %d, habilidades %d, golpes %d, ve a %d, %s en %.1v" % [_bot_seconds, _ping, _local.corrections, _local.shoves, _local.abilities, _landed,
 				visible_remotes, PlayerMotor.Anim.find_key(_local.motor.anim), _local.motor.global_position])
 	if _screen is Hud:
 		_screen.refresh(_local.motor.anim, _remotes.keys().filter(func(id: int) -> bool: return id > 0).size() + 1, -1 if _offline else _ping, _local.corrections, WaterVolume.depth_at(_camera.global_position) > 0)
 		_screen.refresh_race(_race)
-		_screen.refresh_arena(_arena, _local.motor, _my_id)
+		_screen.refresh_arena(_arena, _my_id)
+		_screen.refresh_moves(_local.motor, _local.motor.can_fight() and not _arena.is_out(_my_id) and _arena.state != Arena.State.RESULT)
 
 
 ## Camara de los menus: panoramica del lago, o primer plano del personaje.

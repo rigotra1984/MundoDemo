@@ -14,6 +14,8 @@ var _can_go_back: bool
 var _name := LineEdit.new()
 var _error := Ui.label("", 16, Ui.DANGER)
 var _description := Ui.paragraph("", 14, Ui.MUTED)
+var _ability_name := Ui.label("", 17, Ui.GOLD)
+var _ability_text := Ui.paragraph("", 14, Ui.TEXT)
 var _swatches := {} # campo de CharacterData ("skin", "hair", "cloth") -> estilo de cada muestra
 var _gear := CheckButton.new()
 var _first_class: Button
@@ -54,6 +56,9 @@ func _ready() -> void:
 			_first_class = b
 	_description.custom_minimum_size = Vector2(230, 64)
 	left.add_child(_description)
+	left.add_child(_ability_name)
+	_ability_text.custom_minimum_size = Vector2(230, 84)
+	left.add_child(_ability_text)
 
 	var right := Ui.panel(self, PRESET_CENTER_RIGHT, 300)
 	right.add_child(Ui.label("Apariencia", 26, Ui.GOLD, true))
@@ -127,6 +132,8 @@ func _add_swatches(parent: Container, title: String, colors: Array[Color], field
 func _refresh() -> void:
 	var info: Dictionary = CharacterOptions.CLASSES[data.kind]
 	_description.text = info.description
+	_ability_name.text = Abilities.of(data.kind).name
+	_ability_text.text = Abilities.of(data.kind).text
 	_gear.visible = info.gear != ""
 	_gear.text = info.gear
 	for field: String in _swatches:

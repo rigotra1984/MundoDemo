@@ -22,6 +22,8 @@ carrera_cuenta, carrera_ya, carrera_punto, carrera_meta, carrera_record
                           Hechos por codigo para este juego
 empujon, golpe, esquiva, crujido
                           Hechos por codigo para este juego
+escudo, rebote, impulso, torbellino, parpadeo, trampa, trampa_salta
+                          Hechos por codigo para este juego
 arana                     qubodup           CC0  OGA insect-or-alien-scream-short
 cacareo, cacareo_susto, gallo
                           alys              Dominio publico, Wikimedia Commons:

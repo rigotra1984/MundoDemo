@@ -18,8 +18,8 @@ signal match_cancelled
 const Anim := PlayerMotor.Anim
 
 const HELP_MSEC := 10000 # la ayuda se ve al entrar y, despues, solo con el menu abierto
-const HELP_PAD := "Stick izquierdo moverse   Stick derecho cámara   Cruz saltar o subir   Círculo bucear   Triángulo entrar a tu partida   En la arena: Cuadrado empujar (mantener carga), Triángulo esquivar   L1 acciones   L2 R2 zoom   R3 centrar cámara   Options menú"
-const HELP_KEYS := "W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   G entrar a tu partida   En la arena: F empujar (mantener carga), R esquivar   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   Tab acciones   Esc menú"
+const HELP_PAD := "Stick izquierdo moverse   Stick derecho cámara   Cruz saltar o subir   Círculo bucear   Triángulo entrar a tu partida   En la arena: Cuadrado empujar (mantener carga), Triángulo esquivar, R1 + Cuadrado habilidad   L1 acciones   L2 R2 zoom   R3 centrar cámara   Options menú"
+const HELP_KEYS := "W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   G entrar a tu partida   En la arena: F empujar (mantener carga), R esquivar, G habilidad   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   Tab acciones   Esc menú"
 
 var _me: CharacterData
 var _state := Ui.label("", 15, Ui.MUTED)
@@ -36,9 +36,11 @@ var _place := Ui.label("", 26, Ui.TEXT, true)
 var _hint := Ui.label("", 18, Ui.TEXT)
 var _countdown := Ui.label("", 120, Ui.GOLD, true)
 var _go_until := 0
-var _moves := HBoxContainer.new() # recargas de empujar y esquivar
+var _moves := HBoxContainer.new() # recargas de empujar, esquivar y la habilidad
 var _push_bar: ProgressBar
 var _dodge_bar: ProgressBar
+var _ability: AbilityIcon
+var _ability_text: Label
 var _race_buttons: Array[Button] = [] # en el menu, solo corriendo
 var _result: Control
 var _again: Button
@@ -178,31 +180,40 @@ func _build_moves() -> void:
 	_moves.grow_vertical = GROW_DIRECTION_BEGIN
 	_push_bar = _move_bar()
 	_dodge_bar = _move_bar()
+	_ability = AbilityIcon.new(_me.kind)
+	var box := _move_box()
+	box.add_child(_ability)
+	box.move_child(_ability, 0)
+	_ability_text = box.get_node("Texto")
 	_moves.visible = false
 
 
-func _move_bar() -> ProgressBar:
+func _move_box() -> VBoxContainer:
 	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_END
 	var name_label := Ui.label("", 15, Ui.TEXT)
 	name_label.name = "Texto"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
 	name_label.add_theme_constant_override("outline_size", 6)
+	box.add_child(name_label)
+	_moves.add_child(box)
+	return box
+
+
+func _move_bar() -> ProgressBar:
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size = Vector2(170, 10)
 	bar.show_percentage = false
 	bar.max_value = 1
-	box.add_child(name_label)
-	box.add_child(bar)
-	_moves.add_child(box)
+	_move_box().add_child(bar)
 	return bar
 
 
 ## La arena usa los mismos rotulos que la carrera. Llamar despues de refresh_race.
-func refresh_arena(view: ArenaView, motor: PlayerMotor, me: int) -> void:
+func refresh_arena(view: ArenaView, me: int) -> void:
 	var counting := view.state == Arena.State.COUNTDOWN
 	var fighting := view.state == Arena.State.FIGHT
-	_moves.visible = (counting or view.fighting()) and not view.is_out(me)
 	if not counting and not view.fighting():
 		return
 	_race.visible = true
@@ -225,13 +236,24 @@ func refresh_arena(view: ArenaView, motor: PlayerMotor, me: int) -> void:
 		if watched != 0:
 			_hint.text = "Miras a %s · %s: cambiar" % [view.name_of(watched), "Cruz" if Gamepad.active else "Espacio"]
 
+
+## Empujar, esquivar y la habilidad, con lo que les falta. En la arena y en la zona de practica.
+func refresh_moves(motor: PlayerMotor, active: bool) -> void:
+	_moves.visible = active
+	if not active:
+		return
 	var pad := Gamepad.active
 	_push_bar.get_parent().get_node("Texto").text = ("Empujar · %s" if motor.charge == 0 else "¡Suelta! · %s") % ("Cuadrado" if pad else "F")
 	_push_bar.value = motor.charge / float(PlayerMotor.CHARGE_TICKS) if motor.charge > 0 else 1 - motor.push_wait / float(PlayerMotor.PUSH_EVERY)
 	_push_bar.modulate = Ui.GOLD if motor.charge > 0 else Color.WHITE if motor.push_wait == 0 else Color(1, 1, 1, 0.5)
 	_dodge_bar.get_parent().get_node("Texto").text = "Esquivar · %s" % ("Triángulo" if pad else "R")
 	_dodge_bar.value = 1 - motor.dodge_wait / float(PlayerMotor.DODGE_EVERY)
-	_dodge_bar.modulate = Color.WHITE if motor.dodge_wait == 0 else Color(1, 1, 1, 0.5)
+	_dodge_bar.modulate = Color.WHITE if motor.dodge_wait == 0 and motor.slow == 0 else Color(1, 1, 1, 0.5)
+	var mine := Abilities.of(motor.kind)
+	_ability_text.text = "%s · %s" % [mine.name, "R1 + Cuadrado" if pad else "G"]
+	if motor.ability_wait > 0:
+		_ability_text.text += " · %d" % ceili(motor.ability_wait / float(Protocol.TICK_RATE))
+	_ability.show_state(motor.ability_wait / float(mine.wait), motor.ability > 0)
 
 
 ## Marcador en una linea: por equipos o, si no los hay, cada uno.
@@ -458,6 +480,9 @@ func refresh(anim: int, players: int, ping: int, corrections: int, underwater: b
 		Anim.PUSH: doing = "Empujando"
 		Anim.HIT: doing = "Aturdido"
 		Anim.DODGE, Anim.DODGE_BACK, Anim.DODGE_LEFT, Anim.DODGE_RIGHT: doing = "Esquivando"
+		Anim.GUARD, Anim.PARRY, Anim.SPIN_UP, Anim.SPIN, Anim.BLINK, Anim.TRIP, Anim.SET_TRAP: doing = Abilities.of(_me.kind).name
+		Anim.DOWN: doing = "En el suelo"
+		Anim.TRAPPED: doing = "En una trampa"
 		_: if anim >= Anim.WAVE: doing = Emotes.name_of(anim)
 	_state.text = "%s · %s" % [CharacterOptions.CLASSES[_me.kind].name, doing]
 	var net := "Sin conexión" if ping < 0 else "Jugadores: %d\nPing: %d ms\nCorrecciones: %d" % [players, ping, corrections]

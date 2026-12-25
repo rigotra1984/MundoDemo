@@ -7,6 +7,7 @@ const DOWN := 2
 const WALK := 4
 const PUSH := 8   # mantener carga el empujon; soltar lo lanza
 const DODGE := 16
+const ABILITY := 32
 
 const SIZE := 16 # bytes de cada input en la red
 const HEADER := 5

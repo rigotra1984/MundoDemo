@@ -20,7 +20,8 @@ static func register() -> void:
 	_keys("wheel", [KEY_TAB])
 	_keys("push", [KEY_F])
 	_keys("dodge", [KEY_R])
-	_keys("enter_match", [KEY_G])
+	_keys("ability", [KEY_G]) # con el mando, R1 y Cuadrado a la vez: lo mira LocalPlayer
+	_keys("enter_match", [KEY_G]) # la misma, en el valle y solo cuando hay una partida lista
 	for i in Emotes.ALL.size():
 		_keys("emote_%d" % (i + 1), [KEY_1 + i])
 

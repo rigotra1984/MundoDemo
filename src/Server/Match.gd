@@ -159,5 +159,8 @@ func moved(_p: ServerPlayer) -> void: pass
 ## Volver a un sitio seguro del mapa, porque lo pide o porque se ha caido fuera.
 func rescue(_p: ServerPlayer) -> void: pass
 
+## Las trampas que esa persona ve, si el modo las tiene.
+func traps_for(_p: ServerPlayer) -> Array[Snapshot.Trap]: return []
+
 ## Lo que piensa un bot de este modo.
 func make_brain() -> BotBrain: return null

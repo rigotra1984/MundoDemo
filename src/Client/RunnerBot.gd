@@ -7,6 +7,7 @@ extends BotBrain
 const WAYS := {
 	"valle": [Vector2(-24, 9)],
 	"arena": [Vector2(-20, 18), Vector2(-6, 13), Vector2(1.5, 8), Vector2(19, 8), Vector2(24, 6), Vector2(38, 2), Vector2(45.5, 0.5), Vector2(46, -5)],
+	"practica": [Vector2(-35, 18), Vector2(-41.7, 17.5)],
 	"circuito": [Vector2(-33, 8), Vector2(-37, -8), Vector2(-31, -27), Vector2(-22.5, -45), Vector2(-21, -53), Vector2(-21, -57.5)],
 }
 
@@ -36,7 +37,8 @@ var _away := 0
 
 ## mode es lo que va tras --race=: nada (contrarreloj), viajera, tronco, bots, gente, grande, grande-gente,
 ## viajes (entra y sale del mapa aparte sin parar), arena, arena-gente, arena-equipos, arena-oleadas,
-## arena-tramposo (empuja en todos los ticks) o arena-vuelve (se va en plena pelea y entra otra vez).
+## arena-tramposo (pide empujar y la habilidad en todos los ticks), arena-vuelve (se va en plena pelea y entra otra
+## vez) o practica (se pega con el bot quieto de la aldea).
 func _init(view: RaceView, arena: ArenaView, mode: String) -> void:
 	_view = view
 	_arena = arena
@@ -47,6 +49,8 @@ func _init(view: RaceView, arena: ArenaView, mode: String) -> void:
 		_cheats = mode.ends_with("tramposo")
 		leaves = mode.ends_with("vuelve")
 	trips = mode == "viajes"
+	if mode == "practica":
+		door = mode
 	if trips:
 		door = "circuito"
 	if mode.begins_with("grande"):
@@ -74,8 +78,10 @@ func think(m: PlayerMotor) -> PlayerInput:
 		var fighting := fighter.think(m)
 		_ticks += 1
 		if _cheats and not m.held():
-			fighting.buttons = PlayerInput.PUSH if _ticks % 2 else 0
+			fighting.buttons = PlayerInput.PUSH if _ticks % 2 else PlayerInput.ABILITY
 		return fighting
+	if door == "practica" and _leg >= WAYS[door].size():
+		return _spar(m)
 	var state := _view.state
 	if state == RaceTrack.State.COUNTDOWN and _was != state:
 		runner.start(_view.track, RaceBrain.Level.PERFECT)
@@ -106,6 +112,25 @@ func think(m: PlayerMotor) -> PlayerInput:
 	_still = _still + 1 if m.velocity.length() < 0.8 else 0
 	if _still > 15 and _still % 30 < 4 or m.swimming and here.y < -1.5:
 		input.buttons |= PlayerInput.JUMP
+	return input
+
+
+## Vuelve a su sitio, se pone de cara al bot quieto y le hace de todo.
+func _spar(m: PlayerMotor) -> PlayerInput:
+	var input := PlayerInput.new()
+	_ticks += 1
+	var spot: Vector2 = WAYS[door][-1]
+	var way := spot - Vector2(m.global_position.x, m.global_position.z)
+	if way.length() > 0.5:
+		_yaw = atan2(-way.x, -way.y)
+		input.move_z = 1
+	else:
+		_yaw = PI / 2
+		if _ticks % 100 == 0:
+			input.buttons |= PlayerInput.ABILITY
+		elif _ticks % 100 > 30 and _ticks % 100 < 60:
+			input.buttons |= PlayerInput.PUSH
+	input.yaw = _yaw
 	return input
 
 

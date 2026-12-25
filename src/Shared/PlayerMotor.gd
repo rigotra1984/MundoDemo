@@ -6,7 +6,8 @@ extends CharacterBody3D
 
 enum Anim { IDLE, WALK, RUN, BACK, STRAFE_LEFT, STRAFE_RIGHT, AIR, SWIM_IDLE, SWIM,
 	WAVE, DANCE, SCRATCH, CHEER, SIT, STRETCH, BOW, CLAP,
-	CHARGE, PUSH, HIT, DODGE, DODGE_BACK, DODGE_LEFT, DODGE_RIGHT }
+	CHARGE, PUSH, HIT, DODGE, DODGE_BACK, DODGE_LEFT, DODGE_RIGHT,
+	GUARD, PARRY, SPIN_UP, SPIN, BLINK, TRIP, SET_TRAP, DOWN, TRAPPED }
 
 # --- Numeros para ajustar la sensacion del juego ---
 const RUN_SPEED := 7.0
@@ -42,6 +43,9 @@ const SWIM_EXIT_DEPTH := 1.05  # vuelves a hacer pie
 const BODY_HEIGHT := 1.75
 const BODY_RADIUS := 0.38
 
+## Su clase: posicion en CharacterOptions.CLASSES. Se pone al crearlo y no cambia, por eso no va en MotorState.
+var kind := 0
+
 var yaw := 0.0
 var pitch := 0.0
 var grounded := false
@@ -64,8 +68,20 @@ var pushes := 0
 ## Fuerza del empujon que ha salido en este tick, de 0 a 1, o -1. A quien alcanza lo decide el servidor.
 var struck := -1.0
 
+# Habilidad: ver MotorState y Abilities.
+var ability_wait := 0
+var ability := 0
+var slow := 0
+var parry := 0
+var fallen := false
+## Ha empezado a usar la habilidad en este tick.
+var used := false
+## La habilidad (Abilities.Type) que alcanza a otros en este tick, o NONE. A quien, lo decide el servidor.
+var cast := Abilities.NONE
+
 var _jump_held := false
 var _dodge_held := false
+var _ability_held := false
 var _dodge_anim := Anim.DODGE
 var _air_ticks := 0
 var _emote := Anim.IDLE
@@ -105,6 +121,12 @@ func capture() -> MotorState:
 	s.shield = shield
 	s.pushes = pushes
 	s.dodge_held = _dodge_held
+	s.ability_wait = ability_wait
+	s.ability = ability
+	s.slow = slow
+	s.parry = parry
+	s.fallen = fallen
+	s.ability_held = _ability_held
 	return s
 
 
@@ -126,6 +148,12 @@ func restore(s: MotorState) -> void:
 	shield = s.shield
 	pushes = s.pushes
 	_dodge_held = s.dodge_held
+	ability_wait = s.ability_wait
+	ability = s.ability
+	slow = s.slow
+	parry = s.parry
+	fallen = s.fallen
+	_ability_held = s.ability_held
 
 
 ## Quieto en la parrilla de salida.
@@ -145,17 +173,64 @@ func bout_ticks() -> int:
 	return clock - hold if bout > 0 else -1
 
 
+## Si aqui y ahora se puede pelear: en una ronda de la arena o en la zona de practica del valle.
+func can_fight() -> bool:
+	return bout > 0 or PracticeZone.contains(global_position)
+
+
 func can_be_shoved() -> bool:
-	return bout > 0 and not held() and dodge == 0 and shield == 0 and not swimming
+	return can_fight() and not held() and dodge == 0 and shield == 0 and not swimming
 
 
-## Lo llama solo el servidor. El cliente se entera por MotorState.pushes. power, de 0 a 1.
+## Derribarle con una zancadilla: en el aire no se puede, y ya en el suelo tampoco.
+func can_be_tripped() -> bool:
+	return can_be_shoved() and grounded and not fallen
+
+
+func can_be_trapped() -> bool:
+	return can_fight() and not held() and dodge == 0 and slow == 0 and grounded
+
+
+## Esta usando esa habilidad.
+func using(type: Abilities.Type) -> bool:
+	return ability > 0 and Abilities.ALL[kind].type == type
+
+
+# Lo que le hacen los demas. Lo llama solo el servidor; el cliente se entera por MotorState.pushes.
+
+## power, de 0 a 1.
 func shove(direction: Vector3, power: float) -> void:
 	velocity = direction * lerpf(SHOVE_FAR.x, SHOVE_FAR.y, power) + Vector3.UP * lerpf(SHOVE_UP.x, SHOVE_UP.y, power)
 	grounded = false
 	stun = roundi(lerpf(STUN_TICKS.x, STUN_TICKS.y, power))
 	shield = SHIELD_TICKS
+	fallen = false
+	_interrupt()
+
+
+## Al suelo. No le da proteccion: es el momento de empujarle.
+func trip() -> void:
+	velocity = velocity.limit_length(2)
+	stun = Abilities.DOWN_TICKS
+	fallen = true
+	_interrupt()
+
+
+func trap() -> void:
+	slow = Abilities.SLOW_TICKS
+	stun = maxi(stun, Abilities.SNAP_TICKS)
+	_interrupt()
+
+
+## Ha parado un golpe con el escudo.
+func parried() -> void:
+	parry = Abilities.PARRY_TICKS
+	pushes = (pushes + 1) & 0xFF
+
+
+func _interrupt() -> void:
 	charge = 0
+	ability = 0
 	pushes = (pushes + 1) & 0xFF
 
 
@@ -172,7 +247,7 @@ func simulate(input: PlayerInput) -> void:
 		input = _still(input)
 		jump_pressed = false
 	_fight_step(input)
-	if stun > 0 or dodge > 0:
+	if stun > 0 or dodge > 0 or using(Abilities.Type.TRIP):
 		input = _still(input)
 		jump_pressed = false
 	var obstacles := Obstacle.near(get_world_3d(), global_position)
@@ -182,6 +257,8 @@ func simulate(input: PlayerInput) -> void:
 		if grounded:
 			carried += o.carry(global_position, clock)
 	global_position += carried
+	if cast == Abilities.Type.BLINK: # con los obstaculos ya en su sitio: no se puede cruzar ninguno
+		_blink(_heading(input))
 
 	var depth := WaterVolume.depth_at(global_position)
 	if swimming:
@@ -211,7 +288,7 @@ func simulate(input: PlayerInput) -> void:
 	grounded = is_on_floor() and not swimming
 	_air_ticks = 0 if grounded or swimming else _air_ticks + 1
 	_update_emote(input, jumped)
-	anim = _fight_anim() if bout > 0 else Anim.IDLE
+	anim = _fight_anim()
 	if anim == Anim.IDLE:
 		anim = _emote if _emote_ticks > 0 else _pick_anim(input)
 
@@ -225,24 +302,39 @@ static func _still(input: PlayerInput) -> PlayerInput:
 	return i
 
 
-## Recargas, empujon y esquiva. Solo cuenta lo que haces tu: a quien le das no se predice.
+## Recargas, empujon, esquiva y habilidad. Solo cuenta lo que haces tu: a quien le das no se predice.
 func _fight_step(input: PlayerInput) -> void:
 	struck = -1.0
+	used = false
+	cast = Abilities.NONE
 	push_wait = maxi(0, push_wait - 1)
 	dodge_wait = maxi(0, dodge_wait - 1)
 	shield = maxi(0, shield - 1)
 	stun = maxi(0, stun - 1)
+	fallen = fallen and stun > 0
+	ability_wait = maxi(0, ability_wait - 1)
+	slow = maxi(0, slow - 1)
+	parry = maxi(0, parry - 1)
+	if ability > 0:
+		_ability_step()
 	if dodge > 0:
 		dodge -= 1
-		if dodge == 0: # sale corriendo, no patinando
-			var flat := Vector3(velocity.x, 0, velocity.z).limit_length(RUN_SPEED)
-			velocity = Vector3(flat.x, velocity.y, flat.z)
+		if dodge == 0:
+			_stop_dash()
 	var wants_dodge := input.has(PlayerInput.DODGE) and not _dodge_held
 	_dodge_held = input.has(PlayerInput.DODGE)
-	if bout == 0 or stun > 0 or dodge > 0 or swimming:
+	var wants_ability := input.has(PlayerInput.ABILITY) and not _ability_held
+	_ability_held = input.has(PlayerInput.ABILITY)
+	var mine := Abilities.of(kind)
+	if swimming:
+		ability = 0
+	if swimming or stun > 0 or dodge > 0 or ability > 0 and mine.busy or not can_fight():
 		charge = 0
 		return
-	if wants_dodge and dodge_wait == 0 and grounded:
+	if wants_ability and ability_wait == 0 and slow == 0 and (grounded or mine.air):
+		_start_ability(mine, input)
+		return
+	if wants_dodge and dodge_wait == 0 and grounded and slow == 0: # con el cepo en el pie, ni esquivas ni habilidades
 		_start_dodge(input)
 	elif input.has(PlayerInput.PUSH):
 		if push_wait == 0:
@@ -253,21 +345,82 @@ func _fight_step(input: PlayerInput) -> void:
 		push_wait = PUSH_EVERY
 
 
-## Hacia donde te mueves o, parado, hacia delante.
 func _start_dodge(input: PlayerInput) -> void:
 	var side := input.move_x
-	var ahead := input.move_z if side != 0 or input.move_z != 0 else 1
-	_dodge_anim = Anim.DODGE if ahead > 0 else Anim.DODGE_BACK if ahead < 0 else Anim.DODGE_LEFT if side < 0 else Anim.DODGE_RIGHT
-	velocity = Basis(Vector3.UP, yaw) * Vector3(side, 0, -ahead).normalized() * DODGE_SPEED
+	var ahead := input.move_z
+	_dodge_anim = Anim.DODGE if ahead > 0 or side == 0 and ahead == 0 else Anim.DODGE_BACK if ahead < 0 else Anim.DODGE_LEFT if side < 0 else Anim.DODGE_RIGHT
+	velocity = _heading(input) * DODGE_SPEED
 	dodge = DODGE_TICKS
 	dodge_wait = DODGE_EVERY
 	charge = 0
 
 
+## Hacia donde te mueves o, parado, hacia delante.
+func _heading(input: PlayerInput) -> Vector3:
+	var way := Vector3(input.move_x, 0, -input.move_z) if input.move_x != 0 or input.move_z != 0 else Vector3.FORWARD
+	return Basis(Vector3.UP, yaw) * way.normalized()
+
+
+## De la esquiva y de la zancadilla se sale corriendo, no patinando.
+func _stop_dash() -> void:
+	var flat := Vector3(velocity.x, 0, velocity.z).limit_length(RUN_SPEED)
+	velocity = Vector3(flat.x, velocity.y, flat.z)
+
+
+func _start_ability(mine: Dictionary, input: PlayerInput) -> void:
+	used = true
+	ability = mine.ticks
+	ability_wait = mine.wait
+	charge = 0
+	match mine.type:
+		Abilities.Type.BLINK, Abilities.Type.TRAP:
+			cast = mine.type
+		Abilities.Type.TRIP:
+			velocity = _heading(input) * Abilities.TRIP_SPEED
+
+
+func _ability_step() -> void:
+	ability -= 1
+	match Abilities.ALL[kind].type:
+		Abilities.Type.SPIN:
+			if ability == Abilities.ALL[kind].ticks - Abilities.SPIN_WINDUP:
+				cast = Abilities.Type.SPIN
+		Abilities.Type.TRIP:
+			if ability > 0:
+				cast = Abilities.Type.TRIP
+			else:
+				_stop_dash()
+
+
+## De metro en metro, subiendo y bajando un escalon: sigue las cuestas y se para ante lo que no deja pasar.
+func _blink(way: Vector3) -> void:
+	const STEP := 0.5
+	for i in int(Abilities.BLINK_FAR):
+		var lifted := global_position.y
+		move_and_collide(Vector3.UP * STEP)
+		lifted = global_position.y - lifted
+		var wall := move_and_collide(way)
+		move_and_collide(Vector3.DOWN * lifted)
+		if wall:
+			break
+	velocity.y = maxf(velocity.y, 0)
+
+
 ## IDLE si no esta haciendo nada de pelea.
 func _fight_anim() -> Anim:
+	if slow > Abilities.SLOW_TICKS - Abilities.SNAP_TICKS and not fallen:
+		return Anim.TRAPPED
 	if stun > 0:
-		return Anim.HIT
+		return Anim.DOWN if fallen else Anim.HIT
+	if parry > 0:
+		return Anim.PARRY
+	if ability > 0:
+		match Abilities.ALL[kind].type:
+			Abilities.Type.GUARD: return Anim.GUARD
+			Abilities.Type.SPIN: return Anim.SPIN_UP if ability > Abilities.ALL[kind].ticks - Abilities.SPIN_WINDUP else Anim.SPIN
+			Abilities.Type.BLINK: return Anim.BLINK
+			Abilities.Type.TRIP: return Anim.TRIP
+			Abilities.Type.TRAP: return Anim.SET_TRAP
 	if dodge > 0:
 		return _dodge_anim
 	if push_wait > PUSH_EVERY - PUSH_POSE:
@@ -297,11 +450,15 @@ func _ground_step(input: PlayerInput, depth: float, jump_pressed: bool) -> bool:
 		speed *= 0.7 # vadear es mas lento
 	if charge > 0:
 		speed *= CHARGE_SLOW
+	if ability > 0:
+		speed *= Abilities.ALL[kind].speed
+	if slow > 0:
+		speed *= Abilities.SLOW_SPEED
 
 	# En el suelo respondes al instante; en el aire casi conservas la inercia.
 	var accel := 70.0 if grounded else 9.0
 	var horizontal := Vector3(velocity.x, 0, velocity.z)
-	if dodge > 0:
+	if dodge > 0 or using(Abilities.Type.TRIP):
 		pass # lleva la velocidad con la que empezo
 	elif stun > 0:
 		horizontal = horizontal.move_toward(Vector3.ZERO, STUN_FRICTION * Protocol.DT if grounded else 0.0)

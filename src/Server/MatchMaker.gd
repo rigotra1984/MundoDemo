@@ -9,6 +9,7 @@ static var MODES := {"carrera": RaceMode, "arena": ArenaMode}
 const QUEUE_SECONDS := 20  # desde que se apunta el primero
 const INVITE_SECONDS := 20 # para aceptar cuando esta lista
 const TOP := 5
+const DUMMY_ID := -1 # el bot de la zona de practica; los de las partidas van detras
 const BOT_NAMES := ["Alba", "Bruno", "Candela", "Dario", "Elvira", "Fermin", "Greta", "Hugo", "Irene", "Jacinto",
 	"Lola", "Martin", "Nieves", "Oriol", "Petra", "Quique", "Rocio", "Simon", "Teo", "Vera"]
 
@@ -35,7 +36,7 @@ var _host: GameServer
 var _groups: Array[Group] = []
 var _matches: Array[Match] = []
 var _tick := 0
-var _next_bot := -1
+var _next_bot := DUMMY_ID - 1
 
 
 func _init(host: GameServer, net: NetApi, store: CharacterStore, world: Node3D) -> void:
@@ -350,9 +351,9 @@ func _close(m: Match) -> void:
 		m.map.queue_free()
 
 
-## Quien ve a un bot: en el valle, todos; en un mapa aparte, solo los de la partida.
+## Quien ve a un bot: en el valle (el de practica no tiene partida), todos; en un mapa aparte, solo los de la partida.
 func sees(who: ServerPlayer, bot: ServerPlayer) -> bool:
-	return bot.game != null and (not bot.game.map or bot.game == who.game)
+	return not bot.game or not bot.game.map or bot.game == who.game
 
 
 # ---------- Records ----------
