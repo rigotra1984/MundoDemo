@@ -5,6 +5,9 @@ extends Node
 ## ToServer... lo manda el cliente; ToClient... lo manda el servidor.
 ## Sin conexion no hay red: los dos extremos viven en el juego y se entregan los mensajes en mano.
 
+## Formas de jugar en una puerta: contra el reloj, solo con bots, o esperando a mas gente.
+enum Join { SOLO, BOTS, SEEK }
+
 # ---------- Cliente -> Servidor ----------
 signal login_received(peer: int, version: int, token: String)
 signal create_received(peer: int, character: CharacterData)
@@ -12,8 +15,12 @@ signal delete_received(peer: int, id: String)
 signal enter_received(peer: int, id: String)
 signal leave_received(peer: int)
 signal input_received(peer: int, data: PackedByteArray)
+signal join_received(peer: int, door: String, kind: int, bots: int, level: int)
+signal accept_received(peer: int)
+signal loaded_received(peer: int)
+signal rematch_received(peer: int)
+signal quit_received(peer: int)
 signal race_return_received(peer: int)
-signal race_quit_received(peer: int)
 
 @rpc("any_peer") func ToServerLogin(version: int, token: String) -> void:
 	if _serves(): login_received.emit(_sender(), version, token)
@@ -25,11 +32,23 @@ signal race_quit_received(peer: int)
 	if _serves(): enter_received.emit(_sender(), id)
 @rpc("any_peer") func ToServerLeave() -> void:
 	if _serves(): leave_received.emit(_sender())
-## Corriendo, volver al ultimo punto de control; al terminar, volver a la salida.
+## Jugar en la puerta en la que estas. kind es un Join.
+@rpc("any_peer") func ToServerJoin(door: String, kind: int, bots: int, level: int) -> void:
+	if _serves(): join_received.emit(_sender(), door, kind, bots, level)
+## La partida a la que te apuntaste esta lista: entras.
+@rpc("any_peer") func ToServerAccept() -> void:
+	if _serves(): accept_received.emit(_sender())
+## El mapa de la partida ya esta cargado.
+@rpc("any_peer") func ToServerLoaded() -> void:
+	if _serves(): loaded_received.emit(_sender())
+@rpc("any_peer") func ToServerRematch() -> void:
+	if _serves(): rematch_received.emit(_sender())
+## Salir de donde estes: la espera, el aviso o la partida.
+@rpc("any_peer") func ToServerQuit() -> void:
+	if _serves(): quit_received.emit(_sender())
+## Corriendo, volver al ultimo punto de control.
 @rpc("any_peer") func ToServerRaceReturn() -> void:
 	if _serves(): race_return_received.emit(_sender())
-@rpc("any_peer") func ToServerRaceQuit() -> void:
-	if _serves(): race_quit_received.emit(_sender())
 # Los datos que cambian 60 veces por segundo van sin garantia de entrega: si uno se pierde, ya viene otro.
 @rpc("any_peer", "call_remote", "unreliable", 1) func ToServerInput(data: PackedByteArray) -> void:
 	if _serves(): input_received.emit(_sender(), data)
@@ -42,7 +61,11 @@ func send_delete(id: String) -> void: _send(1, ToServerDelete, [id])
 func send_enter(id: String) -> void: _send(1, ToServerEnter, [id])
 func send_leave() -> void: _send(1, ToServerLeave, [])
 func send_race_return() -> void: _send(1, ToServerRaceReturn, [])
-func send_race_quit() -> void: _send(1, ToServerRaceQuit, [])
+func send_join(door: String, kind: Join, bots: int, level: int) -> void: _send(1, ToServerJoin, [door, kind, bots, level])
+func send_accept() -> void: _send(1, ToServerAccept, [])
+func send_loaded() -> void: _send(1, ToServerLoaded, [])
+func send_rematch() -> void: _send(1, ToServerRematch, [])
+func send_quit() -> void: _send(1, ToServerQuit, [])
 func send_input(data: PackedByteArray) -> void: _delayed(_send.bind(1, ToServerInput, [data]))
 func send_ping() -> void: _delayed(_send.bind(1, ToServerPing, [Time.get_ticks_msec()]))
 
@@ -56,11 +79,19 @@ signal player_left(id: int)
 signal snapshot_received(data: PackedByteArray)
 signal fauna_received(data: PackedByteArray)
 signal pong_received(ms: int)
-signal race_state_received(track: String, state: int)
+signal race_state_received(track: String, state: int, racers: int)
 signal race_point_received(next: int, ticks: int)
 signal race_result_received(track: String, ticks: int, previous_best: int)
 signal race_board_received(track: String, mine: int, top: Array)
 signal turned(yaw: float)
+signal race_place_received(place: int, of: int)
+signal race_table_received(rows: Array, ticks_left: int, final: bool)
+signal door_opened(door: String)
+signal queue_received(door: String, people: int, seconds: int, mine: bool)
+signal invited(door: String, seconds: int)
+signal travel_received(door: String, at: Vector3)
+signal match_waiting_received(missing: Array)
+signal portals_received(known: Array, found: String)
 
 @rpc func ToClientCharacters(list: Array) -> void: characters_received.emit(list)
 @rpc func ToClientError(message: String) -> void: error_received.emit(message)
@@ -68,12 +99,20 @@ signal turned(yaw: float)
 @rpc func ToClientLeft() -> void: left_world.emit()
 @rpc func ToClientPlayerJoined(id: int, c: Dictionary) -> void: player_joined.emit(id, CharacterData.from_dict(c))
 @rpc func ToClientPlayerLeft(id: int) -> void: player_left.emit(id)
-@rpc func ToClientRaceState(track: String, state: int) -> void: race_state_received.emit(track, state)
+@rpc func ToClientRaceState(track: String, state: int, racers: int) -> void: race_state_received.emit(track, state, racers)
 @rpc func ToClientRacePoint(next: int, ticks: int) -> void: race_point_received.emit(next, ticks)
 @rpc func ToClientRaceResult(track: String, ticks: int, previous_best: int) -> void: race_result_received.emit(track, ticks, previous_best)
 @rpc func ToClientRaceBoard(track: String, mine: int, top: Array) -> void: race_board_received.emit(track, mine, top)
 ## El servidor te ha movido de sitio: mira hacia aqui. La posicion llega en la foto, como siempre.
 @rpc func ToClientTurned(yaw: float) -> void: turned.emit(yaw)
+@rpc func ToClientRacePlace(place: int, of: int) -> void: race_place_received.emit(place, of)
+@rpc func ToClientRaceTable(rows: Array, ticks_left: int, final: bool) -> void: race_table_received.emit(rows, ticks_left, final)
+@rpc func ToClientDoor(door: String) -> void: door_opened.emit(door)
+@rpc func ToClientQueue(door: String, people: int, seconds: int, mine: bool) -> void: queue_received.emit(door, people, seconds, mine)
+@rpc func ToClientInvite(door: String, seconds: int) -> void: invited.emit(door, seconds)
+@rpc func ToClientTravel(door: String, at: Vector3) -> void: travel_received.emit(door, at)
+@rpc func ToClientMatchWaiting(missing: Array) -> void: match_waiting_received.emit(missing)
+@rpc func ToClientPortals(known: Array, found: String) -> void: portals_received.emit(known, found)
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientSnapshot(data: PackedByteArray) -> void:
 	_delayed(snapshot_received.emit.bind(data))
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientFauna(data: PackedByteArray) -> void:
@@ -87,7 +126,8 @@ func send_entered(peer: int, pos: Vector3, yaw: float, tick: int) -> void: _send
 func send_left(peer: int) -> void: _send(peer, ToClientLeft, [])
 func send_player_joined(peer: int, id: int, c: CharacterData) -> void: _send(peer, ToClientPlayerJoined, [id, c.to_dict()])
 func send_player_left(peer: int, id: int) -> void: _send(peer, ToClientPlayerLeft, [id])
-func send_race_state(peer: int, track: String, state: int) -> void: _send(peer, ToClientRaceState, [track, state])
+## state es un RaceTrack.State; racers, cuantos corren (1 en contrarreloj).
+func send_race_state(peer: int, track: String, state: int, racers: int) -> void: _send(peer, ToClientRaceState, [track, state, racers])
 ## next es la posicion del punto que toca ahora; ticks, lo que marca el reloj oficial.
 func send_race_point(peer: int, next: int, ticks: int) -> void: _send(peer, ToClientRacePoint, [next, ticks])
 ## previous_best es tu record antes de esta carrera, o 0 si no tenias.
@@ -95,6 +135,21 @@ func send_race_result(peer: int, track: String, ticks: int, previous_best: int) 
 ## top: lista de [nombre, ticks], de mejor a peor.
 func send_race_board(peer: int, track: String, mine: int, top: Array) -> void: _send(peer, ToClientRaceBoard, [track, mine, top])
 func send_turned(peer: int, yaw: float) -> void: _send(peer, ToClientTurned, [yaw])
+func send_race_place(peer: int, place: int, of: int) -> void: _send(peer, ToClientRacePlace, [place, of])
+## rows: lista de [id, nombre, ticks], de primero a ultimo; 0 ticks es que aun no ha llegado. final: ya no cambia.
+func send_race_table(peer: int, rows: Array, ticks_left: int, final: bool) -> void: _send(peer, ToClientRaceTable, [rows, ticks_left, final])
+## Has cruzado una puerta: elige a que juegas.
+func send_door(peer: int, door: String) -> void: _send(peer, ToClientDoor, [door])
+## Cuanta gente espera en una puerta y cuanto queda; mine: tu eres uno. Segundos -1: esperando a que acabe la carrera.
+func send_queue(peer: int, door: String, people: int, seconds: int, mine: bool) -> void: _send(peer, ToClientQueue, [door, people, seconds, mine])
+## Tu partida esta lista y puedes entrar. Con 0 segundos, el aviso se retira.
+func send_invite(peer: int, door: String, seconds: int) -> void: _send(peer, ToClientInvite, [door, seconds])
+## Carga el mapa de esa puerta en ese sitio y avisa. Con "" se vuelve al valle.
+func send_travel(peer: int, door: String, at: Vector3) -> void: _send(peer, ToClientTravel, [door, at])
+## Los nombres de quienes faltan por cargar.
+func send_match_waiting(peer: int, missing: Array) -> void: _send(peer, ToClientMatchWaiting, [missing])
+## Los portales que conoces; found es el que acabas de descubrir, o "".
+func send_portals(peer: int, known: Array, found: String) -> void: _send(peer, ToClientPortals, [known, found])
 func send_snapshot(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientSnapshot, [data])
 func send_fauna(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientFauna, [data])
 
@@ -121,7 +176,7 @@ func _send(peer: int, message: Callable, args: Array) -> void:
 	if local:
 		# Al final del fotograma y en orden, para que nadie reciba una respuesta a medio preguntar.
 		local._deliver.call_deferred(self, message.get_method(), args)
-	else:
+	elif multiplayer.get_peers().has(peer): # al que se acaba de desconectar ya no se le puede avisar de nada
 		message.rpc_id.callv([peer] + args)
 
 

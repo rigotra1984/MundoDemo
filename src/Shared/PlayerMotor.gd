@@ -32,6 +32,8 @@ var grounded := false
 var swimming := false
 ## Avanza uno por input. Los obstaculos moviles se colocan segun este reloj, no segun la hora de cada equipo.
 var clock := 0
+var hold := 0
+var trips := 0
 var anim := Anim.IDLE
 
 var _jump_held := false
@@ -62,6 +64,8 @@ func capture() -> MotorState:
 	s.swimming = swimming
 	s.jump_held = _jump_held
 	s.clock = clock
+	s.hold = hold
+	s.trips = trips
 	return s
 
 
@@ -72,6 +76,20 @@ func restore(s: MotorState) -> void:
 	swimming = s.swimming
 	_jump_held = s.jump_held
 	clock = s.clock
+	hold = s.hold
+	trips = s.trips
+
+
+## Quieto en la parrilla de salida.
+func held() -> bool:
+	return clock < hold
+
+
+## Pone el reloj en hora. Si espera la salida, le sigue faltando lo mismo.
+func set_clock(now: int) -> void:
+	if held() and hold != MotorState.FOREVER:
+		hold += now - clock
+	clock = now
 
 
 ## Avanza un tick. Llamar solo desde _physics_process.
@@ -83,6 +101,9 @@ func simulate(input: PlayerInput) -> void:
 	_jump_held = jump_held
 
 	clock += 1
+	if held():
+		input = _still(input)
+		jump_pressed = false
 	var obstacles := Obstacle.near(get_world_3d(), global_position)
 	var carried := Vector3.ZERO
 	for o in obstacles:
@@ -120,6 +141,15 @@ func simulate(input: PlayerInput) -> void:
 	_air_ticks = 0 if grounded or swimming else _air_ticks + 1
 	_update_emote(input, jumped)
 	anim = _emote if _emote_ticks > 0 else _pick_anim(input)
+
+
+## Lo mismo sin moverse: puede mirar alrededor y hacer gestos.
+static func _still(input: PlayerInput) -> PlayerInput:
+	var i := PlayerInput.new()
+	i.yaw = input.yaw
+	i.pitch = input.pitch
+	i.emote = input.emote
+	return i
 
 
 # Un gesto no mueve al personaje: solo cambia como se le ve. Cualquier movimiento lo corta.

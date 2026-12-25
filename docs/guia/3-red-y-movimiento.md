@@ -62,7 +62,9 @@ Si una mecánica nueva necesita **recordar algo entre ticks** y eso cambia el mo
 
 Una plataforma móvil tiene que estar en el mismo sitio para el input 512 en el cliente y en el servidor, aunque lo procesen en momentos distintos. Por eso el reloj **viaja con el jugador**: `MotorState.clock` suma uno por input, y `simulate` coloca los obstáculos cercanos según ese número antes de moverte.
 
-- El servidor manda el primer valor en `Entered`. Si el reloj de alguien se separa más de medio segundo del suyo, lo pone en hora. Eso no cuenta como corrección, y volver a un punto de control tampoco.
+- El servidor manda el primer valor en `Entered`. Si el reloj de alguien se separa más de medio segundo del suyo, lo pone en hora. Eso no cuenta como corrección.
+- **Quieto hasta el "¡ya!":** `MotorState.hold` es el tick de tu reloj hasta el que las teclas no te mueven. El servidor lo pone en la parrilla y tu cliente lo predice, así que sales en el tick exacto sin esperar ningún mensaje.
+- **Cambiar de sitio:** `MotorState.trips` suma uno cada vez que el servidor te mueve (punto de control, parrilla, viaje). Tu cliente lo ve cambiar, salta allí y no lo cuenta como corrección.
 - `Obstacle` es un `StaticBody3D` que se mueve por fórmula y llama a `force_update_transform()`. Con `AnimatableBody3D`, repetir inputs da otro resultado.
 - La balsa no arrastra sola: `carry` dice cuánto te lleva en ese tick. El tronco y el mazo no tienen colisión: `push` calcula el golpe, así que no pueden aplastarte.
 
@@ -105,7 +107,7 @@ Todos están en `src/Shared/NetApi.gd`. Hay dos clases:
 
 | Clase | Para qué | Mensajes |
 |---|---|---|
-| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores, carrera (estado, punto, resultado, cartel; volver y abandonar) |
+| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores, carrera (estado, punto, puesto, resultado, tabla, cartel; volver), partidas (puerta, espera, aviso, viaje, quién falta, portales; apuntarse, aceptar, mapa cargado, revancha, salir) |
 | **Sin garantía** (`unreliable`) | Lo que se repite: si uno se pierde, ya viene otro | Inputs (60/s), fotos (20/s), animales (10/s), ping (1/s) |
 
 La entrada al mundo:
@@ -133,6 +135,29 @@ sequenceDiagram
     S-->>C: Left y Characters
 ```
 
+Y una partida en un mapa aparte, con más gente:
+
+```mermaid
+sequenceDiagram
+    participant C as GameClient
+    participant S as MatchMaker
+    S-->>C: Door (has cruzado el portal)
+    C->>S: Join (buscar gente)
+    S-->>C: Queue (cuántos sois y cuánto falta)
+    Note over C: sigues paseando
+    S-->>C: Invite (20 s para entrar)
+    C->>S: Accept
+    S-->>C: Travel (qué mapa y dónde ponerlo)
+    Note over C: pantalla de carga
+    C->>S: Loaded
+    S-->>C: MatchWaiting (quién falta)
+    S-->>C: RaceState: cuenta atrás
+    Note over C,S: carrera
+    S-->>C: RaceTable (final)
+    C->>S: Rematch, o Quit
+    S-->>C: Travel vacío: al valle
+```
+
 Los datos frecuentes viajan como bytes para ocupar poco. Por eso `pack`/`unpack` y `write`/`read` deben coincidir campo a campo y en el mismo orden.
 
 **`Protocol.VERSION`:** súbelo cuando cambies un mensaje, el formato de unos bytes o el significado de un número que viaja (por ejemplo, insertar un animal en `Fauna.Kind`). Así un juego viejo recibe un aviso en vez de fallar de forma rara.
@@ -141,7 +166,7 @@ Los datos frecuentes viajan como bytes para ocupar poco. Por eso `pack`/`unpack`
 
 - El cliente no manda posiciones: no puede teletransportarse.
 - Cada tick da permiso para **un** movimiento, acumulable hasta 20 (`credits`). Mandar inputs más rápido no te hace correr más, y un tirón de red se puede recuperar.
-- En la carrera, el cliente solo puede pedir "volver" y "abandonar". Los puntos y el tiempo los decide `RaceMode` con los ticks del servidor.
+- En una partida, el cliente solo puede pedir: apuntarse (y solo si está en la puerta), aceptar, revancha, volver al punto y salir. Los puntos y el tiempo los decide `RaceMode` con los ticks del servidor.
 - Todo lo que llega se valida: `PlayerInput.unpack`, `CharacterData.from_dict` y `validate_name`.
 
 Regla para lo que añadas: **trata cada dato del cliente como si lo hubiera escrito un tramposo.**

@@ -32,6 +32,8 @@ flowchart LR
 | `CreateScreen` | El creador |
 | `Hud` | Lo que ves jugando, el cronómetro y el resultado de la carrera, y el menú de Esc |
 | `ActionWheel` | La rueda de acciones |
+| `MatchPanel` | Lo que sale al cruzar una puerta: contrarreloj, bots o más gente |
+| `LoadingScreen` | La imagen entre mapas. La maneja `Journey` |
 | `OnScreenKeyboard` | Teclado para el mando |
 | `PadScreen` | Base de las pantallas: dice qué se enfoca primero con el mando |
 | `Ui` | Colores, estilo y atajos: `Ui.button`, `Ui.label`, `Ui.panel` |
@@ -80,9 +82,19 @@ Los obstáculos hacen lo mismo: el modelo va aparte de la colisión y `Obstacle.
 
 `Ferryman` va montado en el dibujo de la balsa. Es solo decorado: no choca ni pasa por el servidor, y todos lo ven casi igual porque se guía por el mismo reloj. Rema con dos clips hechos por código (`gestos/remar_der` y `remar_izq`) y el remo se coloca cada fotograma entre sus dos manos. Es un buen modelo para otros personajes de adorno: `CharacterVisual.play_clip` reproduce cualquier clip sin tocar las animaciones de los jugadores.
 
+## Viajar a otro mapa
+
+`Journey` hace el viaje completo: funde al color del portal, enseña la pantalla de carga, carga la escena en segundo plano, la pone donde dice el servidor y avisa con `loaded`. Dura 3 segundos como mínimo la primera vez; después se puede saltar. Si la carga falla, vuelves al valle con un mensaje.
+
+El valle no se descarga nunca. `Ambience` y los pasos preguntan `Terrain.contains()` para no buscar hierba o cueva donde no las hay.
+
+## El fantasma
+
+En contrarreloj, `Ghost` graba tu vuelta 10 veces por segundo y la guarda si es la mejor, en `fantasmas/<circuito>.bin`, dentro de la carpeta de datos (87 KB como máximo). La siguiente vez corre contigo, translúcido y en silencio. Solo existe en tu equipo. Si el archivo está dañado o el circuito ha cambiado (`RaceTrack.fingerprint`), se ignora.
+
 ## La carrera
 
-`RaceView` enseña lo que dice el servidor: el haz de luz del siguiente punto, el cartel y el cronómetro. Entre punto y punto cuenta por su cuenta y, al llegar cada aviso, se ajusta al tiempo oficial. Los textos están en `Hud.refresh_race` y `Hud.show_result`.
+`RaceView` enseña lo que dice el servidor: el haz de luz del siguiente punto, el cartel y el cronómetro. Entre punto y punto cuenta por su cuenta y, al llegar cada aviso, se ajusta al tiempo oficial. Los textos están en `Hud.refresh_race`, `Hud.show_result` y `Hud.show_table`.
 
 ## Sonido y ambiente
 

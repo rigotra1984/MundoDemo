@@ -1,0 +1,1584 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/Deck.gd" id="tarima"]
+[ext_resource type="Script" path="res://src/Shared/Obstacle.gd" id="obstaculo"]
+[ext_resource type="Script" path="res://src/Shared/RaceZone.gd" id="zona"]
+[ext_resource type="Script" path="res://src/Shared/RaceTrack.gd" id="circuito"]
+[ext_resource type="Script" path="res://src/Shared/RouteStep.gd" id="paso"]
+[ext_resource type="Script" path="res://src/Shared/RouteShortcut.gd" id="atajo"]
+[ext_resource type="Script" path="res://src/Shared/WaterVolume.gd" id="agua"]
+[ext_resource type="PackedScene" path="res://escenas/props/BanderaAzul.tscn" id="bandera"]
+[ext_resource type="PackedScene" path="res://escenas/props/BanderaRoja.tscn" id="roja"]
+[ext_resource type="PackedScene" path="res://escenas/props/Portal.tscn" id="portal"]
+[ext_resource type="PackedScene" path="res://escenas/props/MontanaA.tscn" id="ma"]
+[ext_resource type="PackedScene" path="res://escenas/props/MontanaB.tscn" id="mb"]
+[ext_resource type="PackedScene" path="res://escenas/props/MontanaC.tscn" id="mc"]
+
+[sub_resource type="BoxShape3D" id="fondo"]
+size = Vector3(420, 2, 420)
+
+[sub_resource type="StandardMaterial3D" id="arena"]
+albedo_color = Color(0.43, 0.5, 0.36, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="fondo_malla"]
+material = SubResource("arena")
+size = Vector3(420, 2, 420)
+
+[sub_resource type="BoxShape3D" id="muro"]
+size = Vector3(2, 120, 300)
+
+[node name="CircuitoGrande" type="Node3D"]
+
+[node name="Mar" type="Node3D" parent="."]
+script = ExtResource("agua")
+size = Vector3(420, 12, 420)
+cell = 4.0
+
+[node name="Fondo" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8, 0)
+
+[node name="Malla" type="MeshInstance3D" parent="Fondo"]
+mesh = SubResource("fondo_malla")
+
+[node name="Colision" type="CollisionShape3D" parent="Fondo"]
+shape = SubResource("fondo")
+
+[node name="Borde" type="StaticBody3D" parent="."]
+
+[node name="Muro1" type="CollisionShape3D" parent="Borde"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130, 20, 0)
+shape = SubResource("muro")
+
+[node name="Muro2" type="CollisionShape3D" parent="Borde"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -130, 20, 0)
+shape = SubResource("muro")
+
+[node name="Muro3" type="CollisionShape3D" parent="Borde"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 20, 130)
+shape = SubResource("muro")
+
+[node name="Muro4" type="CollisionShape3D" parent="Borde"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 20, -130)
+shape = SubResource("muro")
+
+[node name="Carrera" type="Node3D" parent="."]
+script = ExtResource("circuito")
+id = "grande"
+title = "Gran circuito"
+goal = "Ocho tramos sobre el agua. Sigue el haz de luz hasta lo alto del podio."
+
+[node name="Salida" type="Marker3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -49.25, 1.03, -39.8)
+script = ExtResource("zona")
+hint = "¡A sus puestos!"
+radius = 3
+
+[node name="Cartel" type="Marker3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -43.65, 1.03, -44)
+
+[node name="Punto1" type="Marker3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 26.35, 1.03, -39.8)
+script = ExtResource("zona")
+hint = "Salta de tablón en tablón"
+radius = 2.6
+
+[node name="Punto2" type="Marker3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 87.75, 1.03, -39.8)
+script = ExtResource("zona")
+hint = "Las balsas van y vienen: espera a que se acerquen"
+radius = 2.6
+
+[node name="Punto3" type="Marker3D" parent="Carrera"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 16.55, 1.03, -11.2)
+script = ExtResource("zona")
+hint = "Sube la escalera y cruza cuando el mazo se aleje"
+radius = 2.6
+
+[node name="Punto4" type="Marker3D" parent="Carrera"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -35.75, 1.03, -11.5)
+script = ExtResource("zona")
+hint = "Rodea por las tarimas... o atrévete con las piedras"
+radius = 2.6
+
+[node name="Punto5" type="Marker3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -85.35, 1.03, -11.5)
+script = ExtResource("zona")
+hint = "Tres troncos, cada uno más rápido"
+radius = 2.6
+
+[node name="Punto6" type="Marker3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -46.45, 1.03, 27.2)
+script = ExtResource("zona")
+hint = "Tres mazos seguidos: hay sitio para esperar entre uno y otro"
+radius = 2.6
+
+[node name="Punto7" type="Marker3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 25.85, 1.03, 27.2)
+script = ExtResource("zona")
+hint = "Los tablones estrechos rodean; la viga del mazo va recta"
+radius = 2.6
+
+[node name="Meta" type="Marker3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 85.15, 6.53, 27.2)
+script = ExtResource("zona")
+hint = "¡A lo alto del podio!"
+radius = 2.4
+
+[node name="Muelle" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.25, 1.03, -39.8)
+script = ExtResource("tarima")
+size = Vector3(14, 0.24, 11)
+legs = 8
+
+[node name="Rampa1" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 0.81816, -0.57499, 0, 0.57499, 0.81816, -49.25, -0.235, -32.5)
+script = ExtResource("tarima")
+size = Vector3(1.8, 0.16, 4.4)
+
+[node name="Tarima1" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.35, 1.03, -39.8)
+script = ExtResource("tarima")
+size = Vector3(15, 0.24, 3)
+legs = 8.03
+
+[node name="Tarima2" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.05, 1.03, -39.8)
+script = ExtResource("tarima")
+size = Vector3(12, 0.24, 2.2)
+legs = 8.03
+
+[node name="Piedra1" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.15, 1.03, -38.2)
+script = ExtResource("tarima")
+size = Vector3(2, 0.24, 2)
+legs = 8.03
+
+[node name="Piedra2" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.25, 1.03, -40.8)
+script = ExtResource("tarima")
+size = Vector3(2, 0.24, 2)
+legs = 8.03
+
+[node name="Piedra3" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 1.03, -38.6)
+script = ExtResource("tarima")
+size = Vector3(2, 0.24, 2)
+legs = 8.03
+
+[node name="Piedra4" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.55, 1.03, -40.6)
+script = ExtResource("tarima")
+size = Vector3(2, 0.24, 2)
+legs = 8.03
+
+[node name="Tarima3" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.75, 1.03, -39.8)
+script = ExtResource("tarima")
+size = Vector3(12, 0.24, 3)
+legs = 8.03
+
+[node name="Descanso1" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.35, 1.03, -39.8)
+script = ExtResource("tarima")
+size = Vector3(8, 0.24, 8)
+legs = 8.03
+
+[node name="Rampa2" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 0.81816, -0.57499, 0, 0.57499, 0.81816, 26.35, -0.235, -34)
+script = ExtResource("tarima")
+size = Vector3(1.8, 0.16, 4.4)
+
+[node name="Bandera1" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.35, 1.03, -43.2)
+
+[node name="Bandera2" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.35, 1.03, -36.4)
+
+[node name="Balsa1" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.65, 0.4, -39.8)
+script = ExtResource("obstaculo")
+travel = Vector3(6, 0, 0)
+period = 7
+shift = 0
+
+[node name="Plataforma1" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.55, 1.03, -39.8)
+script = ExtResource("tarima")
+size = Vector3(7.2, 0.24, 7.2)
+legs = 8.03
+
+[node name="Tronco1" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.55, 1.03, -39.8)
+script = ExtResource("obstaculo")
+type = 1
+period = 4.4
+shift = 2.2
+
+[node name="Tarima4" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.05, 1.03, -39.8)
+script = ExtResource("tarima")
+size = Vector3(9, 0.24, 3)
+legs = 8.03
+
+[node name="Balsa2" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.85, 0.4, -39.8)
+script = ExtResource("obstaculo")
+travel = Vector3(7, 0, 0)
+period = 8
+shift = 3
+
+[node name="Tarima5" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76.15, 1.03, -39.8)
+script = ExtResource("tarima")
+size = Vector3(10, 0.24, 3)
+legs = 8.03
+
+[node name="Descanso2" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.75, 1.03, -39.8)
+script = ExtResource("tarima")
+size = Vector3(8, 0.24, 8)
+legs = 8.03
+
+[node name="Rampa3" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 0.81816, -0.57499, 0, -0.57499, -0.81816, 87.75, -0.235, -45.6)
+script = ExtResource("tarima")
+size = Vector3(1.8, 0.16, 4.4)
+
+[node name="Bandera3" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 91.15, 1.03, -39.8)
+
+[node name="Bandera4" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84.35, 1.03, -39.8)
+
+[node name="Tarima6" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 87.75, 1.03, -31.1)
+script = ExtResource("tarima")
+size = Vector3(5, 0.24, 3)
+legs = 8.03
+
+[node name="Piedra5" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 87.75, 2.13, -26.2)
+script = ExtResource("tarima")
+size = Vector3(2.2, 0.24, 2.2)
+legs = 9.13
+
+[node name="Piedra6" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 87.75, 3.23, -22.7)
+script = ExtResource("tarima")
+size = Vector3(2.2, 0.24, 2.2)
+legs = 10.23
+
+[node name="Piedra7" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 87.75, 4.33, -19.2)
+script = ExtResource("tarima")
+size = Vector3(2.2, 0.24, 2.2)
+legs = 11.33
+
+[node name="Piedra8" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 87.75, 5.43, -15.7)
+script = ExtResource("tarima")
+size = Vector3(2.2, 0.24, 2.2)
+legs = 12.43
+
+[node name="Tarima7" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 87.75, 6.53, -11.2)
+script = ExtResource("tarima")
+size = Vector3(4, 0.24, 4)
+legs = 13.53
+
+[node name="Pasarela1" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 79.35, 6.53, -11.2)
+script = ExtResource("tarima")
+size = Vector3(12.8, 0.24, 2.2)
+legs = 13.53
+
+[node name="Mazo1" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 82.15, 6.53, -11.2)
+script = ExtResource("obstaculo")
+type = 2
+period = 3
+shift = 0
+reach = 3.5
+
+[node name="Mazo2" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 76.55, 6.53, -11.2)
+script = ExtResource("obstaculo")
+type = 2
+period = 3.35
+shift = 1.1
+reach = 3.5
+
+[node name="Tarima8" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 64.95, 6.53, -11.2)
+script = ExtResource("tarima")
+size = Vector3(12, 0.24, 3)
+legs = 13.53
+
+[node name="Tarima9" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 51.85, 5.43, -11.2)
+script = ExtResource("tarima")
+size = Vector3(9, 0.24, 2.2)
+legs = 12.43
+
+[node name="Tarima10" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 42.25, 4.33, -11.2)
+script = ExtResource("tarima")
+size = Vector3(5, 0.24, 3)
+legs = 11.33
+
+[node name="Tarima11" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 32.65, 3.23, -11.2)
+script = ExtResource("tarima")
+size = Vector3(9, 0.24, 3)
+legs = 10.23
+
+[node name="Piedra9" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 24.35, 2.13, -11.2)
+script = ExtResource("tarima")
+size = Vector3(2.4, 0.24, 2.4)
+legs = 9.13
+
+[node name="Descanso3" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 16.55, 1.03, -11.2)
+script = ExtResource("tarima")
+size = Vector3(8, 0.24, 8)
+legs = 8.03
+
+[node name="Rampa4" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 0.81816, -0.57499, 0, -0.57499, -0.81816, 16.55, -0.235, -17)
+script = ExtResource("tarima")
+size = Vector3(1.8, 0.16, 4.4)
+
+[node name="Bandera5" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.55, 1.03, -7.8)
+
+[node name="Bandera6" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.55, 1.03, -14.6)
+
+[node name="Tarima12" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 6.15, 1.03, -11.2)
+script = ExtResource("tarima")
+size = Vector3(8, 0.24, 3)
+legs = 8.03
+
+[node name="Tarima13" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.65, 1.03, -3)
+script = ExtResource("tarima")
+size = Vector3(9, 0.24, 3)
+legs = 8.03
+
+[node name="Piedra10" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.65, 1.03, 4.5)
+script = ExtResource("tarima")
+size = Vector3(2, 0.24, 2)
+legs = 8.03
+
+[node name="Piedra11" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.65, 1.03, 8.5)
+script = ExtResource("tarima")
+size = Vector3(2, 0.24, 2)
+legs = 8.03
+
+[node name="Tarima14" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.65, 1.03, 14.5)
+script = ExtResource("tarima")
+size = Vector3(6, 0.24, 3)
+legs = 8.03
+
+[node name="Tarima15" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -7.25, 1.03, 16)
+script = ExtResource("tarima")
+size = Vector3(14, 0.24, 3)
+legs = 8.03
+
+[node name="Tarima16" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -22.85, 1.03, 16)
+script = ExtResource("tarima")
+size = Vector3(12, 0.24, 2)
+legs = 8.03
+
+[node name="Tarima17" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -27.85, 1.03, 8.3)
+script = ExtResource("tarima")
+size = Vector3(9, 0.24, 3)
+legs = 8.03
+
+[node name="Piedra12" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -28.85, 1.03, 0.8)
+script = ExtResource("tarima")
+size = Vector3(2, 0.24, 2)
+legs = 8.03
+
+[node name="Piedra13" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -26.85, 1.03, -3.2)
+script = ExtResource("tarima")
+size = Vector3(2, 0.24, 2)
+legs = 8.03
+
+[node name="Tarima18" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -27.85, 1.03, -9.6)
+script = ExtResource("tarima")
+size = Vector3(6.8, 0.24, 3)
+legs = 8.03
+
+[node name="Descanso4" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -35.75, 1.03, -11.5)
+script = ExtResource("tarima")
+size = Vector3(8, 0.24, 8)
+legs = 8.03
+
+[node name="Rampa5" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 0.81816, -0.57499, 0, -0.57499, -0.81816, -35.75, -0.235, -17.3)
+script = ExtResource("tarima")
+size = Vector3(1.8, 0.16, 4.4)
+
+[node name="Bandera7" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.75, 1.03, -8.1)
+
+[node name="Bandera8" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.75, 1.03, -14.9)
+
+[node name="PiedraChica1" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.108, 1.03, -10.6215)
+script = ExtResource("tarima")
+size = Vector3(1.5, 0.24, 1.5)
+legs = 8
+
+[node name="PiedraChica2" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.07533, 1.03, -11.8655)
+script = ExtResource("tarima")
+size = Vector3(1.5, 0.24, 1.5)
+legs = 8
+
+[node name="PiedraChica3" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.25867, 1.03, -10.7096)
+script = ExtResource("tarima")
+size = Vector3(1.5, 0.24, 1.5)
+legs = 8
+
+[node name="PiedraChica4" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.442, 1.03, -11.9536)
+script = ExtResource("tarima")
+size = Vector3(1.5, 0.24, 1.5)
+legs = 8
+
+[node name="PiedraChica5" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6253, 1.03, -10.7976)
+script = ExtResource("tarima")
+size = Vector3(1.5, 0.24, 1.5)
+legs = 8
+
+[node name="PiedraChica6" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.8087, 1.03, -12.0417)
+script = ExtResource("tarima")
+size = Vector3(1.5, 0.24, 1.5)
+legs = 8
+
+[node name="PiedraChica7" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.992, 1.03, -10.8857)
+script = ExtResource("tarima")
+size = Vector3(1.5, 0.24, 1.5)
+legs = 8
+
+[node name="Plataforma2" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -45.75, 1.03, -11.5)
+script = ExtResource("tarima")
+size = Vector3(7.2, 0.24, 7.2)
+legs = 8.03
+
+[node name="Tronco2" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45.75, 1.03, -11.5)
+script = ExtResource("obstaculo")
+type = 1
+period = 4.5
+shift = 0
+
+[node name="Plataforma3" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -55.35, 1.03, -11.5)
+script = ExtResource("tarima")
+size = Vector3(7.2, 0.24, 7.2)
+legs = 8.03
+
+[node name="Tronco3" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55.35, 1.03, -11.5)
+script = ExtResource("obstaculo")
+type = 1
+period = 3.6
+shift = 1
+
+[node name="Tarima19" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -65.35, 1.03, -11.5)
+script = ExtResource("tarima")
+size = Vector3(8, 0.24, 3)
+legs = 8.03
+
+[node name="Plataforma4" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -75.35, 1.03, -11.5)
+script = ExtResource("tarima")
+size = Vector3(7.2, 0.24, 7.2)
+legs = 8.03
+
+[node name="Tronco4" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -75.35, 1.03, -11.5)
+script = ExtResource("obstaculo")
+type = 1
+period = 3.2
+shift = 0.5
+
+[node name="Descanso5" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -85.35, 1.03, -11.5)
+script = ExtResource("tarima")
+size = Vector3(8, 0.24, 8)
+legs = 8.03
+
+[node name="Rampa6" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, -0.57499, -0.81816, 0, 0.81816, -0.57499, 1, 0, 0, -91.15, -0.235, -11.5)
+script = ExtResource("tarima")
+size = Vector3(1.8, 0.16, 4.4)
+
+[node name="Bandera9" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -81.95, 1.03, -11.5)
+
+[node name="Bandera10" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -88.75, 1.03, -11.5)
+
+[node name="Tarima20" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -85.35, 1.03, -1.8)
+script = ExtResource("tarima")
+size = Vector3(7, 0.24, 3)
+legs = 8.03
+
+[node name="Balsa3" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -85.35, 0.4, 4)
+script = ExtResource("obstaculo")
+travel = Vector3(0, 0, 8)
+period = 9
+shift = 0
+
+[node name="Tarima21" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -85.35, 1.03, 17.3)
+script = ExtResource("tarima")
+size = Vector3(6, 0.24, 3)
+legs = 8.03
+
+[node name="Tarima22" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -85.35, 1.03, 25.7)
+script = ExtResource("tarima")
+size = Vector3(6, 0.24, 3)
+legs = 8.03
+
+[node name="Pasarela2" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74.65, 1.03, 27.2)
+script = ExtResource("tarima")
+size = Vector3(18.4, 0.24, 2.2)
+legs = 8.03
+
+[node name="Mazo3" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -80.25, 1.03, 27.2)
+script = ExtResource("obstaculo")
+type = 2
+period = 2.8
+shift = 0
+reach = 3.5
+
+[node name="Mazo4" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -74.65, 1.03, 27.2)
+script = ExtResource("obstaculo")
+type = 2
+period = 3.15
+shift = 1.1
+reach = 3.5
+
+[node name="Mazo5" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -69.05, 1.03, 27.2)
+script = ExtResource("obstaculo")
+type = 2
+period = 3.5
+shift = 2.2
+reach = 3.5
+
+[node name="Tarima23" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -57.85, 1.03, 27.2)
+script = ExtResource("tarima")
+size = Vector3(10, 0.24, 3)
+legs = 8.03
+
+[node name="Descanso6" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.45, 1.03, 27.2)
+script = ExtResource("tarima")
+size = Vector3(8, 0.24, 8)
+legs = 8.03
+
+[node name="Rampa7" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 0.81816, -0.57499, 0, 0.57499, 0.81816, -46.45, -0.235, 33)
+script = ExtResource("tarima")
+size = Vector3(1.8, 0.16, 4.4)
+
+[node name="Bandera11" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.45, 1.03, 23.8)
+
+[node name="Bandera12" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.45, 1.03, 30.6)
+
+[node name="Tarima24" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.45, 1.03, 27.2)
+script = ExtResource("tarima")
+size = Vector3(4, 0.24, 3)
+legs = 8.03
+
+[node name="Piedra14" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.05, 2.13, 27.2)
+script = ExtResource("tarima")
+size = Vector3(2.2, 0.24, 2.2)
+legs = 9.13
+
+[node name="Piedra15" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.55, 3.23, 27.2)
+script = ExtResource("tarima")
+size = Vector3(2.2, 0.24, 2.2)
+legs = 10.23
+
+[node name="Piedra16" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.05, 4.33, 27.2)
+script = ExtResource("tarima")
+size = Vector3(2.2, 0.24, 2.2)
+legs = 11.33
+
+[node name="Tarima25" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.05, 5.43, 27.2)
+script = ExtResource("tarima")
+size = Vector3(5, 0.24, 4)
+legs = 12.43
+
+[node name="Tarima26" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -21.55, 5.43, 36.4)
+script = ExtResource("tarima")
+size = Vector3(10, 0.24, 1)
+legs = 12.43
+
+[node name="Tarima27" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -21.55, 5.43, 45.6)
+script = ExtResource("tarima")
+size = Vector3(4, 0.24, 4)
+legs = 12.43
+
+[node name="Tarima28" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.35, 5.43, 45.6)
+script = ExtResource("tarima")
+size = Vector3(12, 0.24, 1)
+legs = 12.43
+
+[node name="Tarima29" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.55, 5.43, 45.6)
+script = ExtResource("tarima")
+size = Vector3(11, 0.24, 1)
+legs = 12.43
+
+[node name="Tarima30" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.45, 5.43, 45.6)
+script = ExtResource("tarima")
+size = Vector3(4, 0.24, 4)
+legs = 12.43
+
+[node name="Tarima31" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12.45, 4.33, 36.4)
+script = ExtResource("tarima")
+size = Vector3(9.6, 0.24, 1.4)
+legs = 11.33
+
+[node name="Tarima32" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12.45, 3.23, 27.2)
+script = ExtResource("tarima")
+size = Vector3(4, 0.24, 4)
+legs = 10.23
+
+[node name="Piedra17" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.25, 2.13, 27.2)
+script = ExtResource("tarima")
+size = Vector3(2.4, 0.24, 2.4)
+legs = 9.13
+
+[node name="Descanso7" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.85, 1.03, 27.2)
+script = ExtResource("tarima")
+size = Vector3(8, 0.24, 8)
+legs = 8.03
+
+[node name="Rampa8" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 0.81816, -0.57499, 0, 0.57499, 0.81816, 25.85, -0.235, 33)
+script = ExtResource("tarima")
+size = Vector3(1.8, 0.16, 4.4)
+
+[node name="Bandera13" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.85, 1.03, 23.8)
+
+[node name="Bandera14" parent="Carrera" instance=ExtResource("bandera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.85, 1.03, 30.6)
+
+[node name="Viga1" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.85, 5.43, 27.2)
+script = ExtResource("tarima")
+size = Vector3(27.4, 0.24, 0.8)
+legs = 12.43
+
+[node name="Mazo6" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -10.508, 5.43, 27.2)
+script = ExtResource("obstaculo")
+type = 2
+period = 2.6
+shift = 0
+reach = 3.5
+
+[node name="Mazo7" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.178, 5.43, 27.2)
+script = ExtResource("obstaculo")
+type = 2
+period = 3
+shift = 0.7
+reach = 3.5
+
+[node name="Balsa4" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.15, 0.4, 27.2)
+script = ExtResource("obstaculo")
+travel = Vector3(6, 0, 0)
+period = 6.5
+shift = 1
+
+[node name="Tarima33" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.45, 1.03, 27.2)
+script = ExtResource("tarima")
+size = Vector3(4, 0.24, 3)
+legs = 8.03
+
+[node name="Plataforma5" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.25, 1.03, 27.2)
+script = ExtResource("tarima")
+size = Vector3(7.2, 0.24, 7.2)
+legs = 8.03
+
+[node name="Tronco5" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.25, 1.03, 27.2)
+script = ExtResource("obstaculo")
+type = 1
+period = 3
+shift = 0
+
+[node name="Tarima34" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.05, 1.03, 27.2)
+script = ExtResource("tarima")
+size = Vector3(4, 0.24, 3)
+legs = 8.03
+
+[node name="Piedra18" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.45, 2.13, 27.2)
+script = ExtResource("tarima")
+size = Vector3(2.2, 0.24, 2.2)
+legs = 9.13
+
+[node name="Piedra19" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.95, 3.23, 27.2)
+script = ExtResource("tarima")
+size = Vector3(2.2, 0.24, 2.2)
+legs = 10.23
+
+[node name="Piedra20" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.45, 4.33, 27.2)
+script = ExtResource("tarima")
+size = Vector3(2.2, 0.24, 2.2)
+legs = 11.33
+
+[node name="Pasarela3" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75.75, 5.43, 27.2)
+script = ExtResource("tarima")
+size = Vector3(7.2, 0.24, 2.2)
+legs = 12.43
+
+[node name="Mazo8" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 75.75, 5.43, 27.2)
+script = ExtResource("obstaculo")
+type = 2
+period = 2.6
+shift = 0
+reach = 3.5
+
+[node name="Podio" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85.15, 6.53, 27.2)
+script = ExtResource("tarima")
+size = Vector3(8, 0.24, 8)
+legs = 13.53
+
+[node name="Estandarte1" parent="Carrera" instance=ExtResource("roja")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.65, 6.53, 24.7)
+
+[node name="Estandarte2" parent="Carrera" instance=ExtResource("roja")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.65, 6.53, 29.7)
+
+[node name="Ruta" type="Node3D" parent="Carrera"]
+
+[node name="Paso1" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42.8, 1.03, -39.8)
+script = ExtResource("paso")
+
+[node name="Paso2" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.55, 1.03, -39.8)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso3" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4, 1.03, -39.8)
+script = ExtResource("paso")
+
+[node name="Paso4" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.75, 1.03, -39.8)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso5" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6, 1.03, -39.8)
+script = ExtResource("paso")
+
+[node name="Paso6" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.15, 1.03, -38.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso7" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.25, 1.03, -40.8)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso8" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 1.03, -38.6)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso9" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.55, 1.03, -40.6)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso10" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.05, 1.03, -39.8)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso11" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.2, 1.03, -39.8)
+script = ExtResource("paso")
+
+[node name="Paso12" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.65, 1.03, -39.8)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso13" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.35, 1.03, -39.8)
+script = ExtResource("paso")
+
+[node name="Paso14" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.8, 1.03, -39.8)
+script = ExtResource("paso")
+
+[node name="Paso15" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.95, 1.03, -37.5)
+script = ExtResource("paso")
+move = 2
+
+[node name="Paso16" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.25, 1.03, -37.5)
+script = ExtResource("paso")
+
+[node name="Paso17" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.85, 1.03, -39.8)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso18" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59, 1.03, -39.8)
+script = ExtResource("paso")
+
+[node name="Paso19" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.45, 1.03, -39.8)
+script = ExtResource("paso")
+move = 2
+
+[node name="Paso20" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80.6, 1.03, -39.8)
+script = ExtResource("paso")
+
+[node name="Paso21" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85.05, 1.03, -39.8)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso22" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.75, 1.03, -39.8)
+script = ExtResource("paso")
+
+[node name="Paso23" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.75, 1.03, -36.35)
+script = ExtResource("paso")
+
+[node name="Paso24" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.75, 1.03, -32.3)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso25" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.75, 1.03, -29.15)
+script = ExtResource("paso")
+
+[node name="Paso26" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.75, 2.13, -26.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso27" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.75, 3.23, -22.7)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso28" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.75, 4.33, -19.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso29" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.75, 5.43, -15.7)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso30" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.75, 6.53, -11.9)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso31" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.75, 6.53, -11.2)
+script = ExtResource("paso")
+
+[node name="Paso32" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84.75, 6.53, -11.2)
+script = ExtResource("paso")
+
+[node name="Paso33" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 79.35, 6.53, -11.2)
+script = ExtResource("paso")
+move = 3
+
+[node name="Paso34" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73.75, 6.53, -11.2)
+script = ExtResource("paso")
+move = 3
+
+[node name="Paso35" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73.5, 6.53, -11.2)
+script = ExtResource("paso")
+
+[node name="Paso36" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.65, 6.53, -11.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso37" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.5, 6.53, -11.2)
+script = ExtResource("paso")
+
+[node name="Paso38" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.05, 5.43, -11.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso39" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.9, 5.43, -11.2)
+script = ExtResource("paso")
+
+[node name="Paso40" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.45, 4.33, -11.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso41" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.3, 4.33, -11.2)
+script = ExtResource("paso")
+
+[node name="Paso42" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.85, 3.23, -11.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso43" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.7, 3.23, -11.2)
+script = ExtResource("paso")
+
+[node name="Paso44" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.35, 2.13, -11.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso45" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.25, 1.03, -11.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso46" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.55, 1.03, -11.2)
+script = ExtResource("paso")
+
+[node name="Paso47" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.1, 1.03, -11.2)
+script = ExtResource("paso")
+
+[node name="Paso48" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.85, 1.03, -11.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso49" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 1.03, -11.2)
+script = ExtResource("paso")
+
+[node name="Paso50" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 1.03, -11.2)
+script = ExtResource("paso")
+
+[node name="Paso51" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 1.03, -6.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso52" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 1.03, 0.95)
+script = ExtResource("paso")
+
+[node name="Paso53" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.65, 1.03, 4.5)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso54" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.65, 1.03, 8.5)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso55" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 1.03, 12.8)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso56" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 1.03, 16.95)
+script = ExtResource("paso")
+
+[node name="Paso57" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 1.03, 16)
+script = ExtResource("paso")
+
+[node name="Paso58" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.55, 1.03, 16)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso59" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.7, 1.03, 16)
+script = ExtResource("paso")
+
+[node name="Paso60" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.15, 1.03, 16)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso61" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.3, 1.03, 16)
+script = ExtResource("paso")
+
+[node name="Paso62" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.85, 1.03, 16)
+script = ExtResource("paso")
+
+[node name="Paso63" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.85, 1.03, 11.5)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso64" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.85, 1.03, 4.35)
+script = ExtResource("paso")
+
+[node name="Paso65" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.85, 1.03, 0.8)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso66" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.85, 1.03, -3.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso67" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.85, 1.03, -7.5)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso68" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.85, 1.03, -12.45)
+script = ExtResource("paso")
+
+[node name="Paso69" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.85, 1.03, -11.5)
+script = ExtResource("paso")
+
+[node name="Paso70" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.05, 1.03, -11.5)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso71" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.75, 1.03, -11.5)
+script = ExtResource("paso")
+
+[node name="Paso72" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.2, 1.03, -11.5)
+script = ExtResource("paso")
+
+[node name="Paso73" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43.15, 1.03, -13.8)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso74" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.45, 1.03, -13.8)
+script = ExtResource("paso")
+
+[node name="Paso75" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52.75, 1.03, -13.8)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso76" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58.05, 1.03, -13.8)
+script = ExtResource("paso")
+
+[node name="Paso77" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62.65, 1.03, -11.5)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso78" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -68.8, 1.03, -11.5)
+script = ExtResource("paso")
+
+[node name="Paso79" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72.75, 1.03, -9.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso80" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -78.05, 1.03, -9.2)
+script = ExtResource("paso")
+
+[node name="Paso81" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -82.65, 1.03, -11.5)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso82" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85.35, 1.03, -11.5)
+script = ExtResource("paso")
+
+[node name="Paso83" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85.35, 1.03, -8.05)
+script = ExtResource("paso")
+
+[node name="Paso84" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85.35, 1.03, -4)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso85" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85.35, 1.03, 1.15)
+script = ExtResource("paso")
+
+[node name="Paso86" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85.35, 1.03, 15.6)
+script = ExtResource("paso")
+move = 2
+
+[node name="Paso87" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85.35, 1.03, 19.75)
+script = ExtResource("paso")
+
+[node name="Paso88" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85.35, 1.03, 24)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso89" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85.35, 1.03, 28.15)
+script = ExtResource("paso")
+
+[node name="Paso90" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85.35, 1.03, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso91" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -82.85, 1.03, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso92" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -77.45, 1.03, 27.2)
+script = ExtResource("paso")
+move = 3
+
+[node name="Paso93" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -71.85, 1.03, 27.2)
+script = ExtResource("paso")
+move = 3
+
+[node name="Paso94" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66.25, 1.03, 27.2)
+script = ExtResource("paso")
+move = 3
+
+[node name="Paso95" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66, 1.03, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso96" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.55, 1.03, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso97" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -53.4, 1.03, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso98" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.15, 1.03, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso99" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.45, 1.03, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso100" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43, 1.03, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso101" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.15, 1.03, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso102" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 1.03, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso103" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.05, 2.13, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso104" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.55, 3.23, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso105" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.05, 4.33, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso106" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.25, 5.43, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso107" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.55, 5.43, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso108" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.55, 5.43, 32.7)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso109" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.55, 5.43, 40.85)
+script = ExtResource("paso")
+
+[node name="Paso110" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.55, 5.43, 44.9)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso111" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.55, 5.43, 47.05)
+script = ExtResource("paso")
+
+[node name="Paso112" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.55, 5.43, 45.6)
+script = ExtResource("paso")
+
+[node name="Paso113" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.05, 5.43, 45.6)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso114" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.9, 5.43, 45.6)
+script = ExtResource("paso")
+
+[node name="Paso115" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.65, 5.43, 45.6)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso116" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 5.43, 45.6)
+script = ExtResource("paso")
+
+[node name="Paso117" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.75, 5.43, 45.6)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso118" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.9, 5.43, 45.6)
+script = ExtResource("paso")
+
+[node name="Paso119" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.45, 5.43, 45.6)
+script = ExtResource("paso")
+
+[node name="Paso120" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.45, 4.33, 39.9)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso121" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.45, 4.33, 32.15)
+script = ExtResource("paso")
+
+[node name="Paso122" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.45, 3.23, 27.9)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso123" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.45, 3.23, 25.75)
+script = ExtResource("paso")
+
+[node name="Paso124" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.45, 3.23, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso125" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.25, 2.13, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso126" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.15, 1.03, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso127" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.85, 1.03, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso128" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.3, 1.03, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso129" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.75, 1.03, 27.2)
+script = ExtResource("paso")
+move = 2
+
+[node name="Paso130" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.9, 1.03, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso131" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.65, 1.03, 29.5)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso132" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.95, 1.03, 29.5)
+script = ExtResource("paso")
+
+[node name="Paso133" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.35, 1.03, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso134" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.5, 1.03, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso135" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.45, 2.13, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso136" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.95, 3.23, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso137" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.45, 4.33, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso138" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73.15, 5.43, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso139" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.55, 5.43, 27.2)
+script = ExtResource("paso")
+move = 3
+
+[node name="Paso140" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.8, 5.43, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso141" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82.45, 6.53, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso142" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85.15, 6.53, 27.2)
+script = ExtResource("paso")
+
+[node name="Atajo1" type="Node3D" parent="Carrera"]
+script = ExtResource("atajo")
+leaves = "Paso50"
+joins = "Paso69"
+
+[node name="Paso1" type="Marker3D" parent="Carrera/Atajo1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.108, 1.03, -10.6215)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso2" type="Marker3D" parent="Carrera/Atajo1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.07533, 1.03, -11.8655)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso3" type="Marker3D" parent="Carrera/Atajo1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.25867, 1.03, -10.7096)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso4" type="Marker3D" parent="Carrera/Atajo1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.442, 1.03, -11.9536)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso5" type="Marker3D" parent="Carrera/Atajo1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6253, 1.03, -10.7976)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso6" type="Marker3D" parent="Carrera/Atajo1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.8087, 1.03, -12.0417)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso7" type="Marker3D" parent="Carrera/Atajo1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.992, 1.03, -10.8857)
+script = ExtResource("paso")
+move = 1
+
+[node name="Atajo2" type="Node3D" parent="Carrera"]
+script = ExtResource("atajo")
+leaves = "Paso107"
+joins = "Paso124"
+
+[node name="Paso1" type="Marker3D" parent="Carrera/Atajo2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.708, 5.43, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso2" type="Marker3D" parent="Carrera/Atajo2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.308, 5.43, 27.2)
+script = ExtResource("paso")
+move = 3
+
+[node name="Paso3" type="Marker3D" parent="Carrera/Atajo2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.022, 5.43, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso4" type="Marker3D" parent="Carrera/Atajo2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.378, 5.43, 27.2)
+script = ExtResource("paso")
+move = 3
+
+[node name="Paso5" type="Marker3D" parent="Carrera/Atajo2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.3, 5.43, 27.2)
+script = ExtResource("paso")
+
+[node name="Paso6" type="Marker3D" parent="Carrera/Atajo2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.65, 3.23, 27.2)
+script = ExtResource("paso")
+move = 1
+
+[node name="ArcoDeLlegada" parent="." instance=ExtResource("portal")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -55.05, 1.03, -39.8)
+
+[node name="Horizonte" type="Node3D" parent="."]
+
+[node name="Montana1" parent="Horizonte" instance=ExtResource("ma")]
+transform = Transform3D(1.6552, 0, 0.3876, 0, 1.7000, 0, -0.3876, 0, 1.6552, 184.08, -1, 18.47)
+
+[node name="Montana2" parent="Horizonte" instance=ExtResource("mb")]
+transform = Transform3D(0.8407, 0, 1.7970, 0, 1.9839, 0, -1.7970, 0, 0.8407, 168.27, -1, 90.34)
+
+[node name="Montana3" parent="Horizonte" instance=ExtResource("mc")]
+transform = Transform3D(-0.6808, 0, 1.3550, 0, 1.5164, 0, -1.3550, 0, -0.6808, 110.25, -1, 134.85)
+
+[node name="Montana4" parent="Horizonte" instance=ExtResource("ma")]
+transform = Transform3D(-1.5036, 0, 0.3079, 0, 1.5348, 0, -0.3079, 0, -1.5036, 57.30, -1, 190.13)
+
+[node name="Montana5" parent="Horizonte" instance=ExtResource("mb")]
+transform = Transform3D(-1.5207, 0, -1.2841, 0, 1.9904, 0, 1.2841, 0, -1.5207, -17.10, -1, 170.41)
+
+[node name="Montana6" parent="Horizonte" instance=ExtResource("mc")]
+transform = Transform3D(0.0564, 0, -1.6765, 0, 1.6775, 0, 1.6765, 0, 0.0564, -92.83, -1, 172.91)
+
+[node name="Montana7" parent="Horizonte" instance=ExtResource("ma")]
+transform = Transform3D(1.1475, 0, -0.8436, 0, 1.4242, 0, 0.8436, 0, 1.1475, -138.10, -1, 112.92)
+
+[node name="Montana8" parent="Horizonte" instance=ExtResource("mb")]
+transform = Transform3D(1.8324, 0, 0.5057, 0, 1.9009, 0, -0.5057, 0, 1.8324, -177.81, -1, 53.58)
+
+[node name="Montana9" parent="Horizonte" instance=ExtResource("mc")]
+transform = Transform3D(0.7160, 0, 1.7014, 0, 1.8459, 0, -1.7014, 0, 0.7160, -189.39, -1, -19.00)
+
+[node name="Montana10" parent="Horizonte" instance=ExtResource("ma")]
+transform = Transform3D(-0.6795, 0, 1.2295, 0, 1.4048, 0, -1.2295, 0, -0.6795, -153.87, -1, -82.61)
+
+[node name="Montana11" parent="Horizonte" instance=ExtResource("mb")]
+transform = Transform3D(-1.7219, 0, 0.2827, 0, 1.7450, 0, -0.2827, 0, -1.7219, -125.58, -1, -153.59)
+
+[node name="Montana12" parent="Horizonte" instance=ExtResource("mc")]
+transform = Transform3D(-1.4513, 0, -1.3265, 0, 1.9661, 0, 1.3265, 0, -1.4513, -49.38, -1, -163.87)
+
+[node name="Montana13" parent="Horizonte" instance=ExtResource("ma")]
+transform = Transform3D(0.1080, 0, -1.4790, 0, 1.4830, 0, 1.4790, 0, 0.1080, 19.63, -1, -195.68)
+
+[node name="Montana14" parent="Horizonte" instance=ExtResource("mb")]
+transform = Transform3D(1.3040, 0, -0.8819, 0, 1.5742, 0, 0.8819, 0, 1.3040, 84.09, -1, -156.63)
+
+[node name="Montana15" parent="Horizonte" instance=ExtResource("mc")]
+transform = Transform3D(1.9040, 0, 0.6068, 0, 1.9984, 0, -0.6068, 0, 1.9040, 144.31, -1, -117.99)
+
+[node name="Montana16" parent="Horizonte" instance=ExtResource("ma")]
+transform = Transform3D(0.5738, 0, 1.5287, 0, 1.6329, 0, -1.5287, 0, 0.5738, 181.61, -1, -54.73)

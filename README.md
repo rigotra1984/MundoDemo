@@ -33,6 +33,7 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | Q / E | Paso lateral |
 | Espacio | Saltar; en el agua, subir; en la superficie, salir de un salto |
 | X o C | Bucear |
+| G | Entrar a tu partida cuando está lista |
 | Shift | Caminar despacio (y no asustar a los animales) |
 | Tab (mantener) + ratón | Rueda de acciones: señala una y suelta Tab para hacerla; Esc cancela |
 | 1 a 8 | Atajos de las acciones: saludar, bailar, rascarse, celebrar, sentarse, estirarse, reverencia, aplaudir |
@@ -50,6 +51,7 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | Stick derecho | Cámara (y apuntar hacia dónde nadas); en los menús, girar al personaje |
 | Cruz | Saltar; en el agua, subir; en la superficie, salir de un salto. En los menús, aceptar |
 | Círculo | Bucear. En los menús, volver |
+| Triángulo | Entrar a tu partida cuando está lista |
 | L1 (mantener) + stick derecho | Rueda de acciones: señala una y suelta L1 para hacerla; Círculo cancela |
 | L2 / R2 | Alejar / acercar la cámara |
 | R3 | Poner la cámara a la espalda |
@@ -81,7 +83,15 @@ Detalles y resultados: `docs/ps4-viabilidad.md`.
 - **Cielo:** gaviotas, cuervos y pajaritos que echan a volar si te acercas.
 - **Cueva:** la entrada está en la ladera de la colina del mirador, entre dos antorchas. Dentro hay arañas, murciélagos, ratas, una laguna y un cofre.
 
-**La carrera:** pisa el círculo azul que hay junto a la torre de la aldea y espera la cuenta atrás. Sigue el haz de luz por las cajas, el muelle, la balsa del barquero y las plataformas del lago hasta la bandera de la isla. Si caes al agua, sube por una rampa. El cartel de la salida enseña tu récord y los cinco mejores tiempos.
+**La carrera:** pisa el círculo azul que hay junto a la torre de la aldea y elige:
+
+- **Contrarreloj:** solo, contra tu fantasma, que es la grabación de tu mejor vuelta.
+- **Carrera con bots:** de 1 a 7, en tres niveles.
+- **Carrera con más gente** (online): se espera 20 segundos y los bots ocupan los sitios libres. Mientras, puedes seguir paseando; un aviso te dice cuándo entrar.
+
+Sigue el haz de luz por las cajas, el muelle, la balsa del barquero y las plataformas del lago hasta la bandera de la isla. Si caes al agua, sube por una rampa. El cartel de la salida enseña tu récord y los cinco mejores tiempos.
+
+**Los portales:** cada competición con mapa propio tiene uno escondido en el valle. De momento hay uno, el del **gran circuito**: ocho tramos sobre el agua, dos atajos y unos dos o tres minutos. Los postes de los caminos llevan hasta él, y los que descubres quedan apuntados en el menú.
 
 Los animales notan cómo te mueves: corriendo los asustas de lejos; con Shift, o quieto, te dejan acercarte más.
 
@@ -100,7 +110,8 @@ Opciones, siempre después de `--`:
 | `--port=7777` | Cambiar el puerto (también en el cliente) |
 | `--data=RUTA` | Carpeta donde se guardan los personajes |
 | `--bot` | Cliente que juega solo. Abre varios para llenar el mundo |
-| `--race` | Con `--bot`: corre la carrera una y otra vez. `--race=viajera` se queda en la balsa y `--race=tronco` se deja golpear |
+| `--race` | Con `--bot`: corre la carrera una y otra vez. `--race=viajera` se queda en la balsa y `--race=tronco` se deja golpear; `bots` y `gente` compiten en el valle, `grande` y `grande-gente` en el gran circuito, y `viajes` entra y sale de él sin parar |
+| `--espera=20` | Con `--server`: segundos que se espera a más gente antes de una carrera |
 | `--connect=IP` | Servidor para el bot |
 | `--console` | Prueba en PC el modo consola: 60 FPS, sin MSAA, sombras más ligeras y servidor dentro del propio juego |
 | `--lag=150` | Latencia artificial en el cliente, para probar como en internet |
@@ -140,10 +151,15 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Shared/Cave.gd` | Forma de la cueva |
 | `src/Shared/Obstacle.gd` | Obstáculos móviles: balsa, tronco y mazo |
 | `src/Shared/RaceTrack.gd`, `RaceZone.gd`, `Deck.gd` | El circuito, sus puntos y sus tarimas |
+| `src/Shared/Portal.gd`, `Door.gd`, `Signpost.gd` | Los portales, las puertas a una partida y los postes |
+| `src/Shared/RaceBrain.gd` | Los bots que corren. **Aquí se ajustan sus niveles** |
+| `src/Shared/RouteStep.gd`, `RouteShortcut.gd` | El camino de los bots, colocado en cada circuito |
 | `src/Shared/Emotes.gd` | Lista de gestos |
 | `src/Server/FaunaSim.gd` | Rutinas y reacciones de los animales. **Aquí se decide cuántos hay y dónde** |
 | `src/Server/GameServer.gd` | Sesiones, simulación y envío del mundo |
-| `src/Server/RaceMode.gd` | La carrera: salida, puntos, tiempo y récords |
+| `src/Server/MatchMaker.gd` | Puertas, esperas, avisos, bots y mapas aparte |
+| `src/Server/Match.gd`, `RaceMode.gd` | Una partida cualquiera, y la carrera: salida, puntos, puestos y récords |
+| `src/Server/ServerPlayer.gd` | Alguien en el mundo, persona o bot |
 | `src/Server/CharacterStore.gd` | Guardado de personajes |
 | `src/Client/Controls.gd`, `Gamepad.gd` | Teclas y botones. **Aquí se cambian los controles** |
 | `src/Shared/Platform.gd` | Argumentos de arranque y qué cambia en el modo consola |
@@ -151,6 +167,9 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Client/UI/ActionWheel.gd` | La rueda de acciones |
 | `src/Client/LocalPlayer.gd` | Predicción y corrección |
 | `src/Client/Ferryman.gd` | El barquero que rema en la balsa |
+| `src/Client/Journey.gd` | El viaje a otro mapa y su pantalla de carga |
+| `src/Client/PortalView.gd` | Luz, motas, sonido y nombre de los portales |
+| `src/Client/Ghost.gd` | El fantasma de tu mejor vuelta |
 | `src/Client/RaceView.gd` | Haz de luz, cartel y cronómetro de la carrera |
 | `src/Client/RemotePlayer.gd` | Cómo se dibuja a los demás |
 | `src/Client/CharacterVisual.gd` | Animaciones del personaje, gestos espontáneos y pasos |
@@ -158,7 +177,9 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Client/AnimalVisual.gd` | Modelo, tamaño y voz de cada animal |
 | `src/Client/Birds.gd` | Aves (solo decorado, no pasan por el servidor) |
 | `src/Client/Ambience.gd`, `Sfx.gd` | Sonido de fondo, luz de la cueva y efectos |
-| `escenas/Mundo.tscn` | El mapa. Se edita con el editor |
+| `escenas/Mundo.tscn` | El valle. Se edita con el editor |
+| `escenas/mapas/` | Los mapas a los que se llega por un portal |
+| `escenas/cargas/` | Las escenas con las que se hacen las imágenes de carga |
 
 **Editar el mapa:** abre `escenas/Mundo.tscn` y arrastra objetos desde `escenas/props`. Si cambias la fórmula de `Terrain.gd`, los objetos ya colocados no se mueven solos. Lo mismo pasa con `Cave.gd` y lo que hay dentro de la cueva. Cliente y servidor deben tener siempre el mismo mapa.
 

@@ -10,7 +10,7 @@ Se hace **una etapa cada vez**, y cada una deja algo que se puede jugar.
 |---|---|---|---|---|
 | [0. Medir en PS4](etapa-0-medir-ps4.md) | Lo de hoy, con números | Pequeño | — | Pendiente |
 | [1. Carrera contrarreloj](etapa-1-contrarreloj.md) | Un circuito con obstáculos y tu mejor tiempo | Mediano | — | **Hecha; falta que la juegues** |
-| [2. Carrera con rivales](etapa-2-rivales.md) | Carreras contra personas y bots, en el valle y en un mapa grande | Grande | 1 | Pendiente |
+| [2. Carrera con rivales](etapa-2-rivales.md) | Carreras contra personas y bots, en el valle y en un mapa grande | Grande | 1 | **Hecha; falta que la juegues** |
 | [3. Empujón y Arena del Lago](etapa-3-arena.md) | Combates de tirar al agua | Grande | 2 | Pendiente |
 | [4. Clases y habilidades](etapa-4-clases.md) | Cinco formas de jugar | Mediano | 3 | Pendiente |
 | [5. Guerra de Banderas](etapa-5-banderas.md) | El modo estrella, por equipos | Grande | 4 | Pendiente |

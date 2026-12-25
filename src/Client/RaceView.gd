@@ -1,7 +1,8 @@
 class_name RaceView
 extends Node3D
 ## La carrera vista por el cliente: el haz de luz del siguiente punto, el circulo de salida, el cartel de
-## records y el cronometro. No decide nada: enseña lo que dice RaceMode desde el servidor.
+## records y el cronometro. No decide nada: enseña lo que dice RaceMode desde el servidor. Solo la cuenta atras
+## sale de tu propio reloj, que es el que de verdad te suelta.
 
 const State := RaceTrack.State
 const BEAM_HEIGHT := 45.0
@@ -12,12 +13,20 @@ var state := State.FREE
 var track: RaceTrack
 var next := 0
 
-var _tracks: Array[RaceTrack]
+var racers := 0
+## Tu puesto ahora mismo, o 0 si corres solo.
+var place := 0
+
+var _tracks: Array[RaceTrack] = []
+var _visiting: Array[RaceTrack] = [] # los del mapa aparte, si hay uno
 var _boards := {} # id del circuito -> Label3D
 var _rings := {}  # id del circuito -> circulo de la salida
+var _extras: Array[Node3D] = [] # lo que se quita con el mapa
 var _beam: MeshInstance3D
 var _ring: MeshInstance3D
-var _since := 0        # msec en que empezo la cuenta atras o la carrera
+var _since := 0        # msec en que empezo la carrera
+var _hold := 0         # valor del reloj del jugador en el que arranca, o 0 si aun no se sabe
+var _left := 0         # ticks que faltan para salir
 var _last_number := 0
 
 
@@ -38,31 +47,68 @@ func _ready() -> void:
 	reset()
 
 
+## Los circuitos de un mapa aparte. Su salida no lleva circulo: alli no hay que apuntarse.
+func add_map(map: Node3D) -> void:
+	for t in RaceTrack.all_in(map):
+		_visiting.append(t)
+		var sign := _build_sign(t)
+		if sign:
+			_extras.append(sign)
+
+
+func remove_map() -> void:
+	if _visiting.has(track):
+		reset()
+	for t in _visiting:
+		_boards.erase(t.id)
+	for n in _extras:
+		n.queue_free()
+	_extras.clear()
+	_visiting.clear()
+
+
 func reset() -> void:
 	state = State.FREE
 	track = null
 	next = 0
+	place = 0
+	racers = 0
 	_show_next()
 
 
-func change(id: String, now: int) -> void:
-	for t in _tracks:
+func change(id: String, now: int, how_many: int) -> void:
+	if now == State.FREE:
+		reset()
+		return
+	for t in _tracks + _visiting:
 		if t.id == id:
 			track = t
 	if not track:
 		return
+	racers = how_many
+	if now == State.RUNNING and state == State.RUNNING:
+		return # ya habia salido segun tu reloj
+	if now == State.COUNTDOWN:
+		next = 0
+		place = 0
+		_hold = 0
+		_last_number = 0
 	state = now as State
-	next = 0
-	_since = Time.get_ticks_msec()
-	_last_number = 0
 	if state == State.RUNNING:
-		Sfx.play_ui("carrera_ya", -8)
+		_go()
+	_show_next()
+
+
+func _go() -> void:
+	state = State.RUNNING
+	_since = Time.get_ticks_msec()
+	Sfx.play_ui("carrera_ya", -8)
 	_show_next()
 
 
 ## Has pasado por un punto. El servidor manda su tiempo y el cronometro se ajusta a el.
 func reach(point: int, ticks: int) -> void:
-	if not track or point >= track.points.size():
+	if not track or state != State.RUNNING or point >= track.points.size():
 		return
 	next = point
 	_since = Time.get_ticks_msec() - ticks * 1000 / Protocol.TICK_RATE
@@ -85,16 +131,27 @@ func elapsed_ticks() -> int:
 	return (Time.get_ticks_msec() - _since) * Protocol.TICK_RATE / 1000
 
 
+## Ticks desde que arrancaste, segun tu reloj. Negativo si aun no.
+func run_clock(clock: float) -> float:
+	return clock - _hold if state == State.RUNNING and _hold > 0 else -1.0
+
+
 ## El numero de la cuenta atras, de 3 a 1.
 func countdown() -> int:
-	return clampi(RaceTrack.COUNTDOWN_SECONDS - (Time.get_ticks_msec() - _since) / 1000, 1, RaceTrack.COUNTDOWN_SECONDS)
+	return clampi(ceili(_left / float(Protocol.TICK_RATE)), 1, 3)
 
 
-## Llamar una vez por fotograma.
-func update() -> void:
-	if state == State.COUNTDOWN and countdown() != _last_number:
-		_last_number = countdown()
-		Sfx.play_ui("carrera_cuenta", -8)
+## Llamar una vez por fotograma. motor: el tuyo, o null fuera del mundo.
+func update(motor: PlayerMotor) -> void:
+	if state == State.COUNTDOWN and motor:
+		if motor.held() and motor.hold != MotorState.FOREVER:
+			_hold = motor.hold
+			_left = motor.hold - motor.clock
+			if countdown() != _last_number:
+				_last_number = countdown()
+				Sfx.play_ui("carrera_cuenta", -8)
+		elif _hold > 0 and motor.clock >= _hold:
+			_go()
 	if _ring.visible:
 		_ring.scale = Vector3.ONE * track.points[next].radius * (1 + 0.06 * sin(Time.get_ticks_msec() * 0.006))
 
@@ -104,17 +161,17 @@ func _show_next() -> void:
 	_beam.visible = on
 	_ring.visible = on
 	for id: String in _rings:
-		_rings[id].visible = not on
+		_rings[id].visible = state == State.FREE
 	if on:
 		var at := track.points[next].global_position
 		_beam.global_position = at + Vector3.UP * (BEAM_HEIGHT / 2)
 		_ring.global_position = at + Vector3.UP * 0.1
 
 
-func _build_sign(t: RaceTrack) -> void:
+func _build_sign(t: RaceTrack) -> Node3D:
 	var spot: Node3D = t.get_node_or_null("Cartel")
 	if not spot:
-		return
+		return null
 	var board := Node3D.new()
 	add_child(board)
 	board.global_transform = spot.global_transform
@@ -132,10 +189,11 @@ func _build_sign(t: RaceTrack) -> void:
 		board.add_child(mesh)
 	var title := _text(board, 44, GOLD, Vector3(0, 2.55, 0.07))
 	title.font = Ui.title_font()
-	title.text = "Carrera del valle"
+	title.text = t.title
 	var list := _text(board, 30, Color("ece4d2"), Vector3(0, 2.3, 0.07))
 	list.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_boards[t.id] = list
+	return board
 
 
 static func _text(parent: Node3D, size: int, color: Color, at: Vector3) -> Label3D:

@@ -142,6 +142,11 @@ static func _is_cave_mouth(x: int, z: int) -> bool:
 	return absf(cx - Cave.MOUTH_X) < 2.9 and absf(cz - Cave.MOUTH_Z) < 0.72
 
 
+## Si un punto esta en el valle, y no en un mapa aparte.
+static func contains(p: Vector3) -> bool:
+	return absf(p.x) < SIZE and absf(p.z) < SIZE
+
+
 ## Altura exacta de la malla que se pisa, y mucho mas barata que height_at: solo interpola entre vertices.
 static func surface_at(x: float, z: float) -> float:
 	var gx := (x + SIZE / 2) / CELL

@@ -80,7 +80,35 @@ En `escenas/Mundo.tscn`, dentro de `Carrera`:
 - **Otro punto:** duplica un `Punto`, ponle el número siguiente y escribe su `hint`. Los números deben ser seguidos.
 - **Otro obstáculo:** duplica uno. Con `shift` lo desfasas del original.
 
-Sube `Protocol.VERSION`. Si cambia el recorrido, ajusta los pasos de `RaceBrain.gd`: es el bot que lo prueba. Los récords antiguos se conservan; si ya no son justos, cambia el `id` del circuito.
+Sube `Protocol.VERSION`. Si cambia el recorrido, mueve también los pasos del nodo `Ruta`: por ahí van los bots, y el que lo prueba. Los récords antiguos se conservan; si ya no son justos, cambia el `id` del circuito.
+
+## Añadir un circuito
+
+No hace falta código. Lo más corto es partir de `escenas/mapas/CircuitoGrande.tscn`:
+
+1. Duplica la escena, ábrela y cambia en su `RaceTrack` el `id` (con él se guardan los récords), el `title` y el `goal`.
+2. Coloca las tarimas, los obstáculos y las zonas `Salida`, `Punto1`, `Punto2`... y `Meta`.
+3. Pon en `Ruta` un `RouteStep` en cada sitio donde haya que pisar, en orden, con su `move`. Un salto con carrerilla llega a unos 5 m en llano; deja margen.
+4. Si hay un atajo, un `RouteShortcut` con sus pasos, y en `leaves` y `joins` los nombres de los pasos de `Ruta` donde empieza y termina.
+5. Debajo de todo pon agua (`WaterVolume`) y rampas para volver a subir.
+6. Enlázalo con un [portal](#añadir-un-portal).
+
+Pruébalo offline contra bots difíciles. Si uno se queda siempre en el mismo sitio, ahí falla un paso o el salto es demasiado largo.
+
+## Añadir un portal
+
+1. Arrastra `escenas/props/Portal.tscn` al nodo `Portales` de `Mundo.tscn`. El frente, -Z, tiene que dar a un sitio llano: por ahí se vuelve.
+2. Rellena en el inspector `id` (no lo cambies después: con él se guarda como descubierto), `title`, `color`, `map` y el grupo *Pantalla de carga*.
+3. `mode` es el tipo de partida. `carrera` ya existe; uno nuevo es una clase que extiende `Match`, apuntada en `MatchMaker.MODES`.
+4. Pon algún `Poste.tscn` en los cruces, del mismo color.
+5. Sube `Protocol.VERSION` y reinicia el servidor.
+
+## Hacer una pantalla de carga
+
+1. Duplica `escenas/cargas/Circuito.tscn`: es una escena normal con personajes, decorado, luz y un nodo `Camara`.
+2. Colócalo todo a tu gusto y deja libre el tercio de abajo, donde va el texto. `instant` elige el segundo en que se congelan balsas y mazos.
+3. Escribe en `output` el archivo, dentro de `assets/cargas`, y ejecuta la escena con **F6**. Guarda la imagen a 1920 × 1080.
+4. Elige esa imagen en el campo `image` del portal.
 
 ## Añadir un sonido
 
@@ -205,8 +233,8 @@ func _on_chat(peer: int, text: String) -> void:
 	if text == "":
 		return
 	var who := _sessions[peer].player.character.name
-	for s in _playing():
-		_net.send_chat_to(s.peer, who, text)
+	for p in people():
+		_net.send_chat_to(p.id, who, text)
 ```
 
 **3.** `src/Client/Controls.gd`: la tecla.
@@ -268,6 +296,8 @@ Con Docker en marcha, `./scripts/ps4-godot.sh`. Detalles en [ps4-viabilidad.md](
 | Un objeto flota o está enterrado | Cambió la fórmula del terreno después de colocarlo |
 | Un animal nuevo no aparece o está en la cueva | Su posición en `Fauna.Kind`, o el sitio elegido es agua o ladera |
 | Un sonido no se oye | Falta el `_1`, no es `.wav` o estás a más de 28 m |
+| Un bot no avanza en un circuito | Un paso de `Ruta` fuera de sitio, o un salto demasiado largo |
+| Un portal no hace nada | `id` repetido, `map` vacío o un `mode` que no está en `MatchMaker.MODES` (sale en la consola del servidor) |
 | Un script nuevo "no existe" | Abre el proyecto en el editor, o ejecuta `godot --headless --path . --import` |
 
 **Herramientas:** `print` sale en el panel *Salida* o en la terminal. `--lag=150` simula internet. *Depurar > Personalizar instancias de ejecución* abre varias ventanas. Y en el editor, F9 pone un punto de interrupción.

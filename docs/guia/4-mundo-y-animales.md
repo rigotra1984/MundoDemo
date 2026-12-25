@@ -14,7 +14,7 @@ flowchart TD
     F --> T["Terreno (Terrain.gd)"]
     F --> K["Cueva (Cave.gd)"]
     F --> W["Lago y Laguna (WaterVolume.gd)"]
-    H --> P["Aldea, Bosque, Orilla, Isla, Mirador,<br/>Muelle, Saltos, Carrera, Horizonte"]
+    H --> P["Aldea, Bosque, Orilla, Isla, Mirador,<br/>Muelle, Saltos, Carrera, Portales, Horizonte"]
     R --> S["PuntoDeAparicion: donde naces"]
     R --> E["EscenarioDePersonaje: fondo del creador"]
     R --> L["Sol y Ambiente"]
@@ -34,6 +34,7 @@ El mapa mide 200 × 200 m con el centro en (0, 0). **X** crece hacia el este, **
 | Lago (centro) | 36, 4 |
 | Isla | 46, 0 |
 | Salida de la carrera | -24, 9 |
+| Portal del gran circuito | -21, -56 |
 | Colina del mirador | -22, -52 |
 | Boca de la cueva | -17, -38 |
 | Sala grande de la cueva | -23, -55 |
@@ -65,9 +66,9 @@ Si cambias la fórmula, los objetos ya colocados **no** suben ni bajan solos.
 | `BOX` | Caja | Barriles, cajas |
 | `MESH` | La forma exacta | Casas y rocas. Es la más cara |
 
-## El circuito
+## Los circuitos
 
-El nodo `Carrera` es un `RaceTrack`. Todo se lee de sus hijos:
+Hay dos: el nodo `Carrera` del valle y `escenas/mapas/CircuitoGrande.tscn`, en su propio mapa. Los dos son un `RaceTrack` y todo se lee de sus hijos:
 
 | Nodo | Qué es |
 |---|---|
@@ -77,7 +78,21 @@ El nodo `Carrera` es un `RaceTrack`. Todo se lee de sus hijos:
 | `Balsa`, `Tronco`, `Mazo` | `Obstacle`, con recorrido, periodo y desfase |
 | `Plataforma`, `Pasarela`, `Rampa...` | `Deck`: tarimas de tablas. Sus patas son solo un dibujo |
 
+| `Ruta` | Por dónde van los bots: una lista de `RouteStep` en orden |
+| `RouteShortcut` | Pasos de un atajo. `leaves` y `joins` son los pasos de `Ruta` donde se separa y se une |
+
+Cada `RouteStep` dice cómo se llega a él: `RUN` corriendo, `JUMP` de un salto, `RIDE` en una balsa o `CROSS` esperando a que el mazo deje pasar.
+
 Entre el recorrido de la balsa y cualquier borde debe quedar **1 m**: el personaje mide 76 cm de ancho y así nadie queda atrapado.
+
+## Los portales
+
+`escenas/props/Portal.tscn` es un arco con una membrana. El arco choca; la membrana no. En el inspector se rellenan el modo, el título, el color, el mapa y lo que sale en la pantalla de carga. Su frente es **-Z**: por ahí se vuelve.
+
+- El servidor decide si lo has cruzado, por tu posición. Para que vuelva a abrirse hay que apartarse 3,5 m.
+- A menos de 9 m queda descubierto y se apunta en tu personaje.
+- `PortalView` añade en el cliente la luz, las motas, el zumbido y el nombre. A más de 28 m se apagan.
+- `Poste.tscn` es la señal de los cruces: lleva el dibujo del modo, sin nombre ni distancia.
 
 ## Animales
 

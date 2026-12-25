@@ -3,7 +3,8 @@ extends Node
 ##   --server            servidor, desde una terminal   --port=7777     puerto
 ##   --data=RUTA         carpeta de guardado            --lag=150       latencia artificial (cliente)
 ##   --bot               cliente que juega solo         --connect=IP    servidor para el bot
-##   --offline           el bot juega sin conexion
+##   --offline           el bot juega sin conexion      --race[=MODO]   el bot corre (modos en RunnerBot)
+##   --espera=20         servidor: segundos que se espera a mas gente antes de una partida
 
 
 func _ready() -> void:

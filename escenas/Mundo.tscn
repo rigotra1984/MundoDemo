@@ -48,6 +48,9 @@
 [ext_resource type="Script" path="res://src/Shared/RaceZone.gd" id="zona"]
 [ext_resource type="Script" path="res://src/Shared/Obstacle.gd" id="obstaculo"]
 [ext_resource type="Script" path="res://src/Shared/Deck.gd" id="tarima"]
+[ext_resource type="Script" path="res://src/Shared/RouteStep.gd" id="paso"]
+[ext_resource type="PackedScene" path="res://escenas/props/Portal.tscn" id="portal"]
+[ext_resource type="PackedScene" path="res://escenas/props/Poste.tscn" id="poste"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kg17h"]
 albedo_color = Color(0.5411765, 0.38431373, 0.21960784, 1)
@@ -1656,6 +1659,8 @@ transform = Transform3D(-0.45622, 0, -0.88987, 0, 1, 0, 0.88987, 0, -0.45622, -3
 [node name="Carrera" type="Node3D" parent="."]
 script = ExtResource("circuito")
 id = "valle"
+title = "Carrera del valle"
+goal = "Sigue el haz de luz por las cajas, el muelle y las plataformas del lago hasta la bandera de la isla."
 
 [node name="Salida" type="Marker3D" parent="Carrera"]
 transform = Transform3D(0.7682213, 0, -0.6401844, 0, 1, 0, 0.6401844, 0, 0.7682213, -24, 2.4, 9)
@@ -1755,6 +1760,101 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 1.03, 9.3)
 
 [node name="BanderaPlataforma" parent="Carrera" instance=ExtResource("14_tvc13")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.8, 1.03, 4.95)
+
+[node name="Ruta" type="Node3D" parent="Carrera"]
+
+[node name="Paso1" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.2, 2.3, 3)
+script = ExtResource("paso")
+
+[node name="Paso2" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 3.08, 3)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso3" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.1, 4.28, 4.43)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso4" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.2, 5.48, 4.29)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso5" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.3, 6.68, 2.75)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso6" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.4, 7.88, 1.48)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso7" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 9.08, 1.87)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso8" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1.03, 8.6)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso9" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 1.03, 8.5)
+script = ExtResource("paso")
+
+[node name="Paso10" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 1.03, 8.6)
+script = ExtResource("paso")
+
+[node name="Paso11" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.4, 1.03, 8)
+script = ExtResource("paso")
+
+[node name="Paso12" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.3, 1.03, 6.1)
+script = ExtResource("paso")
+move = 2
+
+[node name="Paso13" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.3, 1.03, 5.8)
+script = ExtResource("paso")
+
+[node name="Paso14" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.8, 1.03, 4.1)
+script = ExtResource("paso")
+move = 3
+
+[node name="Paso15" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 1.7, 2.6)
+script = ExtResource("paso")
+
+[node name="Paso16" type="Marker3D" parent="Carrera/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.5, 1.9, 0)
+script = ExtResource("paso")
+
+[node name="Portales" type="Node3D" parent="."]
+
+[node name="PortalCircuito" parent="Portales" instance=ExtResource("portal")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -21, 13.9, -56.5)
+id = "circuito"
+title = "Gran circuito"
+map = "res://escenas/mapas/CircuitoGrande.tscn"
+image = "res://assets/cargas/circuito.webp"
+goal = "Cruza ocho tramos sobre el agua y sube al podio antes que nadie."
+tips = PackedStringArray("Hay dos atajos. Son más cortos porque son peores.", "El tronco se salta; el mazo se espera.", "Si caes, busca una rampa o vuelve al punto de control desde el menú.", "En el aire casi no puedes girar: apunta antes de saltar.", "Sobre una balsa, ve al centro y salta cuando casi toque la otra orilla.")
+
+[node name="Poste1" parent="Portales" instance=ExtResource("poste")]
+transform = Transform3D(0.995, 0, 0.099833, 0, 1, 0, -0.099833, 0, 0.995, -34.6, 2.4, 4)
+
+[node name="Poste2" parent="Portales" instance=ExtResource("poste")]
+transform = Transform3D(0.96639, 0, -0.25708, 0, 1, 0, 0.25708, 0, 0.96639, -35.6, 2.6, -10.5)
+
+[node name="Poste3" parent="Portales" instance=ExtResource("poste")]
+transform = Transform3D(0.85252, 0, -0.52269, 0, 1, 0, 0.52269, 0, 0.85252, -32.8, 4.1, -28.8)
 
 [node name="Horizonte" type="Node3D" parent="." unique_id=827096961]
 

@@ -16,6 +16,20 @@ var has_position := false
 var position: Vector3
 var yaw := 0.0
 var best_times := {} # id del circuito -> ticks
+var portals: Array[String] = [] # id de los que ha descubierto
+
+
+## Un personaje cualquiera, para bots.
+static func random(called: String) -> CharacterData:
+	var c := CharacterData.new()
+	c.name = called
+	c.kind = randi() % CharacterOptions.CLASSES.size()
+	c.skin = randi() % 6
+	c.hair = randi() % CharacterOptions.HAIRS.size()
+	c.cloth = randi() % CharacterOptions.CLOTHS.size()
+	c.cape = randf() < 0.5
+	c.head_gear = randf() < 0.5
+	return c
 
 
 func to_dict() -> Dictionary:
@@ -49,7 +63,7 @@ static func _typed(d: Dictionary, key: String, default: Variant) -> Variant:
 func to_save() -> Dictionary:
 	return {"Id": id, "Name": name, "Class": kind, "Skin": skin, "Hair": hair, "Cloth": cloth, "Cape": cape,
 		"HeadGear": head_gear, "Height": height, "HasPosition": has_position,
-		"X": position.x, "Y": position.y, "Z": position.z, "Yaw": yaw, "BestTimes": best_times}
+		"X": position.x, "Y": position.y, "Z": position.z, "Yaw": yaw, "BestTimes": best_times, "Portals": portals}
 
 
 static func from_save(d: Dictionary) -> CharacterData:
@@ -63,6 +77,9 @@ static func from_save(d: Dictionary) -> CharacterData:
 	for track: String in times:
 		if int(times[track]) > 0:
 			c.best_times[track] = int(times[track]) # JSON devuelve decimales
+	for portal: Variant in _typed(d, "Portals", []):
+		if portal is String and not c.portals.has(portal):
+			c.portals.append(portal)
 	return c
 
 
