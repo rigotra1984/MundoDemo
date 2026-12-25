@@ -18,7 +18,7 @@ const CLIPS := {
 	Anim.SWIM_IDLE: ["nado/flotar", 1.0], Anim.SWIM: ["nado/nadar", 1.0],
 	Anim.WAVE: ["gestos/saludar", 1.0], Anim.DANCE: ["gestos/bailar", 1.0], Anim.SCRATCH: ["gestos/rascarse", 1.0],
 	Anim.CHEER: ["Cheer", 1.0], Anim.SIT: ["Sit_Floor_Idle", 1.0], Anim.STRETCH: ["gestos/estirarse", 1.0],
-	Anim.BOW: ["gestos/reverencia", 1.0], Anim.CLAP: ["gestos/aplaudir", 1.0],
+	Anim.BOW: ["gestos/reverencia", 1.0], Anim.CLAP: ["gestos/aplaudir", 1.0], Anim.GUARD: ["Blocking", 1.0],
 }
 
 # Pelea: clip, segundo en el que empieza, segundo en el que acaba y en cuanto tiempo se hace. Al llegar al final
@@ -29,6 +29,11 @@ const MOVES := {
 	Anim.HIT: ["Hit_B", 0.0, 0.8, 0.6],
 	Anim.DODGE: ["Dodge_Forward", 0.0, 0.4, 0.28], Anim.DODGE_BACK: ["Dodge_Backward", 0.0, 0.4, 0.28],
 	Anim.DODGE_LEFT: ["Dodge_Left", 0.0, 0.4, 0.28], Anim.DODGE_RIGHT: ["Dodge_Right", 0.0, 0.4, 0.28],
+	Anim.PARRY: ["Block_Hit", 0.0, 0.5, 0.23],
+	Anim.SPIN_UP: ["2H_Melee_Attack_Spin", 0.0, 0.6, 0.45], Anim.SPIN: ["2H_Melee_Attack_Spin", 0.6, 1.35, 0.32],
+	Anim.BLINK: ["Spellcast_Shoot", 0.15, 0.6, 0.22], Anim.TRIP: ["Dodge_Forward", 0.0, 0.4, 0.32],
+	Anim.SET_TRAP: ["PickUp", 0.15, 1.0, 0.32], Anim.TRAPPED: ["Hit_A", 0.0, 0.6, 0.4],
+	Anim.DOWN: ["Lie_StandUp", 0.0, 2.1, 0.88],
 }
 
 # Lo que hace el personaje por su cuenta cuando esta parado, y con que frecuencia relativa.
@@ -47,6 +52,10 @@ var _label: Label3D
 var _name := ""
 var _team := 0
 var _ring: MeshInstance3D # el aro del equipo
+var _armed := false
+var _weapons: Array = [] # nombres de malla
+var _shield: Node3D      # el arco de luz del escudo
+var _was_at: Vector3     # donde se dibujo en el fotograma anterior
 var _stop_at := INF # segundo del clip en el que se queda parado
 var _skeleton: Skeleton3D
 var _current := NONE
@@ -71,12 +80,13 @@ func apply(c: CharacterData, show_name := false) -> void:
 	if not _model or _model.scene_file_path != info.scene:
 		_set_model(info.scene)
 	scale = Vector3.ONE * c.height
+	_weapons = info.weapons
 
 	var material := _make_material(c, info)
 	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		var hand := mesh.get_parent() as BoneAttachment3D
 		if hand and hand.bone_name.begins_with("handslot"):
-			mesh.visible = false # sin armas en esta demo
+			mesh.visible = _armed and info.weapons.has(str(mesh.name))
 		elif mesh.name.ends_with("_Cape"):
 			mesh.visible = c.cape
 		elif mesh.name.ends_with("_Hat") or mesh.name.ends_with("_Helmet"):
@@ -99,6 +109,18 @@ func apply(c: CharacterData, show_name := false) -> void:
 	_label.outline_modulate = Color(0, 0, 0, 0.85)
 	add_child(_label)
 	mark(_team)
+
+
+## Saca o guarda las armas: solo se llevan donde se puede pelear.
+func arm(armed: bool) -> void:
+	if armed == _armed or not _model:
+		return
+	_armed = armed
+	for hand: BoneAttachment3D in _model.find_children("*", "BoneAttachment3D", true, false):
+		if hand.bone_name.begins_with("handslot"):
+			for mesh in hand.get_children():
+				if mesh is MeshInstance3D:
+					mesh.visible = armed and _weapons.has(str(mesh.name))
 
 
 ## Señala su equipo con el color, una letra en el nombre y un aro de forma distinta. 0 lo quita.
@@ -188,6 +210,7 @@ func play(anim: int) -> void:
 	_next_fidget = randf_range(2.5, 7)
 	_stop_at = INF
 	_sound_of_change(before, anim)
+	_show_shield(anim == Anim.GUARD or anim == Anim.PARRY)
 
 	if MOVES.has(anim):
 		var move: Array = MOVES[anim]
@@ -257,12 +280,22 @@ func animate(delta: float) -> void:
 			_play_once(_last_fidget, SOFT_BLEND)
 	if audible:
 		_footsteps()
+	_was_at = global_position
 
 
 func _pick_fidget() -> String:
 	var options := FIDGETS.keys().filter(func(clip: String) -> bool: return clip != _last_fidget)
 	var weights := options.map(func(clip: String) -> float: return FIDGETS[clip])
 	return options[RandomNumberGenerator.new().rand_weighted(weights)]
+
+
+func _show_shield(up: bool) -> void:
+	if up and not _shield and Platform.draws:
+		_shield = AbilityFx.shield()
+		add_child(_shield)
+	elif not up and _shield:
+		_shield.queue_free()
+		_shield = null
 
 
 # ---------- Sonido ----------
@@ -281,6 +314,9 @@ func _sound_of_change(before: int, now: int) -> void:
 		Sfx.play("esquiva", global_position, -7)
 		Sfx.dust(global_position + Vector3.UP * 0.1, 0.4)
 		return
+	if now >= Anim.GUARD and now <= Anim.TRAPPED:
+		_ability_effect(before, now)
+		return
 	if now == Anim.CHARGE:
 		return
 	if _is_swim(now) and not _is_swim(before):
@@ -295,6 +331,36 @@ func _sound_of_change(before: int, now: int) -> void:
 			Sfx.play("salto", global_position, -15)
 	elif before == Anim.AIR:
 		Sfx.play(_ground_sound(), global_position, -1, 0.8) # caer suena mas grave que pisar
+
+
+func _ability_effect(before: int, now: int) -> void:
+	var here := global_position
+	match now:
+		Anim.GUARD:
+			if before != Anim.PARRY:
+				Sfx.play("escudo", here, -6)
+		Anim.PARRY:
+			Sfx.play("rebote", here, 0, 1, 45)
+		Anim.SPIN_UP:
+			Sfx.play("impulso", here, -6)
+		Anim.SPIN:
+			Sfx.play("torbellino", here, -2, 1, 45)
+			Sfx.dust(here + Vector3.UP * 0.1, 1)
+			AbilityFx.ring(get_parent().get_parent(), here, Abilities.SPIN_REACH)
+		Anim.BLINK:
+			Sfx.play("parpadeo", here, -3)
+			AbilityFx.flash(get_parent().get_parent(), _was_at)
+			AbilityFx.flash(get_parent().get_parent(), here)
+		Anim.TRIP:
+			Sfx.play("esquiva", here, -4, 0.8)
+			Sfx.dust(here + Vector3.UP * 0.1, 0.7)
+		Anim.DOWN:
+			Sfx.play("golpe", here, 0, 0.8, 45)
+			Sfx.dust(here + Vector3.UP * 0.2, 1)
+		Anim.SET_TRAP:
+			Sfx.play("trampa", here, -10)
+		Anim.TRAPPED:
+			Sfx.play("trampa_salta", here, 0, 1, 45)
 
 
 ## Suena un paso justo cuando un pie de la animacion baja al suelo.

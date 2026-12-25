@@ -77,9 +77,26 @@ Una plataforma móvil tiene que estar en el mismo sitio para el input 512 en el 
 
 - **El golpe que recibes no se puede predecir.** El servidor llama a `PlayerMotor.shove`, que cambia tu velocidad y suma uno a `MotorState.pushes`. Tu cliente ve cambiar ese número, rehace el movimiento y lo cuenta como *empujón*, no como corrección. Así "Correcciones" sigue sirviendo de alarma.
 - **Justo con latencia:** cada paquete de inputs dice en qué tick estabas viendo a los demás. `Combat` guarda 300 ms de posiciones y mira dónde estaba el rival entonces. El servidor recorta ese dato, porque un tramposo puede mentir. Si el otro ya ha esquivado, el golpe no le da: la duda es para quien recibe.
-- **`MotorState.bout`** es el número de ronda. Con 0, como en el valle, no se puede empujar ni esquivar.
+- **`MotorState.bout`** es el número de ronda. Con 0 solo se puede pelear dentro de una `PracticeZone`, que es parte del mapa: los dos lados responden lo mismo (`PlayerMotor.can_fight`).
 - **El suelo de la arena** se hunde según `bout` y los ticks desde `hold`, que es cuando arranca la ronda en tu reloj. No viaja ningún mensaje.
 - Quien deja de mandar inputs 2 segundos queda fuera de la ronda: sin inputs no se le mueve, y sería invulnerable.
+
+### Habilidades
+
+Siguen la misma división que el empujón. La clase llega al motor al crearlo (`PlayerMotor.kind`) y los números están en `Abilities`.
+
+| Habilidad | Lo predice tu cliente | Lo decide el servidor (`Combat`) |
+|---|---|---|
+| Escudo | Alzarlo y andar despacio | Si el golpe venía de frente, y el rebote de quien pega |
+| Torbellino | El impulso y el giro | A quién alcanza al soltarlo |
+| Parpadeo | Todo: dónde acabas depende solo del mapa | Nada |
+| Zancadilla | La carrera | A quién derriba |
+| Trampa | El gesto de ponerla | Dónde queda y quién la pisa |
+
+- **Lo que te hacen a ti** (`shove`, `trip`, `trap`, `parried`) suma siempre uno a `MotorState.pushes`, así que nunca cuenta como corrección. Si añades otro efecto, haz lo mismo.
+- **`PlayerMotor.cast`** dice qué habilidad alcanza a otros en este tick. No va en `MotorState`: es un resultado, no un estado.
+- **El Parpadeo** avanza de metro en metro con `move_and_collide`, después de colocar los obstáculos. Si se hiciera antes, chocaría con el suelo de la arena según el reloj de otro jugador.
+- **Las trampas van en la foto**, no en un mensaje aparte: quien llega tarde las tiene sin más, y solo viajan las de tu lado y las que tienes a menos de 6 m. Un cliente tramposo no puede enseñar las demás.
 
 **Compruébalo tú:** arranca un servidor, cambia después `RUN_SPEED` y conecta el juego sin reiniciar el servidor. Cada uno calcula una velocidad y las correcciones se disparan. Al reiniciar el servidor, vuelven a cero.
 
@@ -180,7 +197,7 @@ Los datos frecuentes viajan como bytes para ocupar poco. Por eso `pack`/`unpack`
 - El cliente no manda posiciones: no puede teletransportarse.
 - Cada tick da permiso para **un** movimiento, acumulable hasta 20 (`credits`). Mandar inputs más rápido no te hace correr más, y un tirón de red se puede recuperar.
 - En una partida, el cliente solo puede pedir: apuntarse (y solo si está en la puerta), aceptar, revancha, volver al punto y salir. Los puntos y el tiempo los decide `RaceMode` con los ticks del servidor; los golpes y las caídas, `ArenaMode`.
-- La recarga del empujón va dentro de `simulate`: pedirlo 60 veces por segundo da uno por segundo.
+- Las recargas del empujón y de la habilidad van dentro de `simulate`: pedirlo 60 veces por segundo da uno por segundo.
 - Todo lo que llega se valida: `PlayerInput.unpack`, `CharacterData.from_dict` y `validate_name`.
 
 Regla para lo que añadas: **trata cada dato del cliente como si lo hubiera escrito un tramposo.**

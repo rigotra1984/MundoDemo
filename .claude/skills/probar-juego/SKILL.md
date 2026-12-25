@@ -5,10 +5,11 @@ description: Comprueba que MundoDemo sigue funcionando, con un servidor y bots r
 
 # Probar el juego
 
-1. Ejecuta `./scripts/probar.sh` (minuto y medio como mucho). Primero, cuatro combates en la arena, sin conexión y a toda velocidad. Después prueba online con dos bots y offline con uno, en paralelo. Además, un corredor en cada modo tiene que terminar la carrera, tres clientes compiten con bots (uno se desconecta a mitad y los otros dos deben recibir la misma clasificación) y un viajero corre en el mapa aparte.
+1. Ejecuta `./scripts/probar.sh` (minuto y medio como mucho). Primero, sin conexión y a toda velocidad, un combate en la arena con cada clase, un tramposo, uno que se va a mitad y un bot en la zona de práctica. Después prueba online con dos bots y offline con uno, en paralelo. Además, un corredor en cada modo tiene que terminar la carrera, tres clientes compiten con bots (uno se desconecta a mitad y los otros dos deben recibir la misma clasificación) y un viajero corre en el mapa aparte.
 2. Si tocaste red o física, repite con latencia. Pueden ir a la vez en puertos distintos si el proyecto ya está importado: `LAG=150 PUERTO=7801 ./scripts/probar.sh`.
    Correcciones sueltas de un solo tick en varios bots suelen ser el equipo saturado (se pierden inputs): repite sin nada más en marcha antes de buscar un fallo.
-3. Si falla, el script dice en qué carpeta dejó los registros. Léelos antes de suponer nada.
+3. Si tocaste habilidades, empujones o `FightBrain`, ejecuta también `./scripts/torneo.sh` (menos de un minuto): ninguna clase debe salirse del 40-60 %.
+4. Si falla, el script dice en qué carpeta dejó los registros. Léelos antes de suponer nada.
 
 | Resultado | Dónde mirar |
 |---|---|
@@ -19,6 +20,8 @@ description: Comprueba que MundoDemo sigue funcionando, con un servidor y bots r
 | "no llegó a correr en el mapa aparte" | `Journey`, `Portal` o la escena de `escenas/mapas` |
 | "no terminó", o un combate con 0 empujones recibidos | `ArenaMode`, `Combat`, `FightBrain`, o `RunnerBot.WAYS` si no llega al portal |
 | "empuja demasiado seguido" | `PlayerMotor._fight_step`: la recarga |
+| "usa la habilidad sin esperar la recarga" | `PlayerMotor._fight_step` y `ability_wait` |
+| Un combate con 0 habilidades, o "practica" con 0 golpes | `FightBrain._attacks` y `_counter`, `Combat`, o `PracticeZone` y `Practice` |
 | "no volvió a entrar" | `GameServer._leave_world` y `_store_position` |
 | "no llegó a jugar" | `servidor.log`: puerto ocupado, versión distinta o nombre repetido |
 

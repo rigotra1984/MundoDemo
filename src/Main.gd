@@ -5,10 +5,15 @@ extends Node
 ##   --bot               cliente que juega solo         --connect=IP    servidor para el bot
 ##   --offline           el bot juega sin conexion      --race[=MODO]   el bot corre (modos en RunnerBot)
 ##   --bots=4 --nivel=2  el bot: cuantos rivales pide y de que nivel, de 0 a 2
+##   --clase=2           el bot: su clase, por posicion en CharacterOptions.CLASSES; sin esto, al azar
 ##   --espera=20         servidor: segundos que se espera a mas gente antes de una partida
+##   --torneo            mide el equilibrio entre clases y sale: ver Tournament
 
 
 func _ready() -> void:
+	if Platform.has_flag("torneo"):
+		add_child(Tournament.new())
+		return
 	var net: NetApi = $Net
 	var port := Platform.arg("port", str(Protocol.DEFAULT_PORT)).to_int()
 

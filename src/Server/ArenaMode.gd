@@ -1,7 +1,7 @@
 class_name ArenaMode
 extends Match
 ## Tirar al agua a los demas, por rondas. Todos contra todos o por equipos, al mejor de cinco; o una persona sola
-## contra oleadas de bots, hasta que caiga. Aqui se decide a quien alcanza cada empujon y quien ha caido.
+## contra oleadas de bots, hasta que caiga. A quien alcanza cada golpe lo dice Combat; aqui, quien ha caido y quien gana.
 
 const MAX_ROUNDS := 8          # con empates incluidos
 const DECIDED_ROUNDS := 5
@@ -24,12 +24,12 @@ class Fighter:
 	var heard := 0      # ultimo input procesado, y cuando
 	var heard_at := 0
 	var last_strike := 0
+	var last_used := 0  # la habilidad
 
 var arena: Arena
 
 var _fighters: Dictionary[int, Fighter] = {}
 var _combat := Combat.new()
-var _strikes := [] # [quien, fuerza] de este tick
 var _bout := 0
 var _decided := 0
 var _started := 0
@@ -41,7 +41,10 @@ var _best := 0     # record de oleadas antes de esta partida
 # Para las pruebas.
 var _falls_alone := 0
 var _shoves := 0
+var _blows := {} # Combat.Blow -> cuantos
 var _shortest := 1 << 30 # menos ticks entre dos empujones de la misma persona
+var _used := 0
+var _hastiest := INF # menos entre dos habilidades de la misma persona, en recargas
 
 
 func _on_setup() -> void:
@@ -63,7 +66,7 @@ func _count_team(team: int) -> int:
 
 func _on_removed(p: ServerPlayer) -> void:
 	_fighters.erase(p.id)
-	_strikes = _strikes.filter(func(s: Array) -> bool: return s[0] != p)
+	_combat.leave(p)
 	if not p.is_bot():
 		_net.send_arena(p.id, Arena.State.FREE, 0, "", [], 0, -1)
 		if state == State.PLAYING or state == State.RESULT:
@@ -118,7 +121,6 @@ func _on_countdown() -> void:
 		if players.size() - 1 < mini(_bout, MOST_BOTS):
 			_maker.add_bot(self)
 	_combat.forget()
-	_strikes.clear()
 	_over_at = 0
 	_winner = ""
 	var order := players.duplicate()
@@ -130,6 +132,7 @@ func _on_countdown() -> void:
 		f.seated = false
 		f.shoved_at = -BLAME_TICKS
 		f.last_strike = 0
+		f.last_used = 0
 		# Como en las carreras: se cuenta desde su reloj, para que lo prediga y todos arranquen a la vez.
 		p.place(arena.spot(i, order.size()), p.motor.clock + COUNTDOWN_SECONDS * Protocol.TICK_RATE, _bout)
 		if p.is_bot():
@@ -147,8 +150,9 @@ func _on_play() -> void:
 
 
 func moved(p: ServerPlayer) -> void:
-	if state == State.PLAYING and _over_at == 0 and p.motor.struck >= 0 and not _fighters[p.id].out:
-		_strikes.append([p, p.motor.struck])
+	if state == State.PLAYING and _over_at == 0 and not _fighters[p.id].out:
+		_combat.add(p)
+		_count(p)
 
 
 func _on_step() -> void:
@@ -158,17 +162,9 @@ func _on_step() -> void:
 			_next()
 		return
 	var up := _standing()
-	_combat.record(_tick, up)
-	# A la vez para todos: si dos se empujan en el mismo tick, salen los dos.
-	var landed := []
-	for s: Array in _strikes:
-		_count_strike(s[0])
-		var targets := up.filter(func(t: ServerPlayer) -> bool: return _side(t) != _side(s[0]))
-		for t in _combat.reached(_tick, s[0], targets):
-			landed.append([s[0], t, s[1]])
-	_strikes.clear()
-	for l: Array in landed:
-		_land(l[0], l[1], l[2])
+	for h in _combat.step(_tick, up, _side):
+		_landed(h)
+	_combat.traps = _combat.traps.filter(func(t: Combat.Trap) -> bool: return arena.holds(t.position, _bout, _tick - _started))
 	for p in up:
 		_check(p)
 	_seat_fallen()
@@ -178,23 +174,32 @@ func _on_step() -> void:
 		_end_round("" if left.size() != 1 else str(left.keys()[0]))
 
 
-func _land(by: ServerPlayer, to: ServerPlayer, power: float) -> void:
-	if not to.motor.can_be_shoved(): # otro se ha adelantado
-		return
-	to.motor.shove(Combat.facing(by.motor.yaw), power)
-	_shoves += 1
-	var f := _fighters[to.id]
-	f.shoved_by = by.id
+func _landed(h: Combat.Hit) -> void:
+	if h.blow == Combat.Blow.PUSH:
+		_shoves += 1
+	_blows[h.blow] = _blows.get(h.blow, 0) + 1
+	var f := _fighters[h.to.id]
+	f.shoved_by = h.by.id
 	f.shoved_at = _tick
-	if not by.is_bot():
-		_net.send_push_landed(by.id, power)
+	if not h.by.is_bot():
+		_net.send_push_landed(h.by.id, h.power)
 
 
-func _count_strike(p: ServerPlayer) -> void:
+func _count(p: ServerPlayer) -> void:
 	var f := _fighters[p.id]
-	if f.last_strike > 0:
-		_shortest = mini(_shortest, _tick - f.last_strike)
-	f.last_strike = _tick
+	if p.motor.struck >= 0:
+		if f.last_strike > 0:
+			_shortest = mini(_shortest, _tick - f.last_strike)
+		f.last_strike = _tick
+	if p.motor.used:
+		_used += 1
+		if f.last_used > 0:
+			_hastiest = minf(_hastiest, (_tick - f.last_used) / float(Abilities.of(p.motor.kind).wait))
+		f.last_used = _tick
+
+
+func traps_for(p: ServerPlayer) -> Array[Snapshot.Trap]:
+	return _combat.traps_for(p, _side(p))
 
 
 ## Si ha caido, o si ha dejado de responder.
@@ -236,22 +241,17 @@ func _seat_fallen() -> void:
 func _show_rivals() -> void:
 	var seen: Array[FightBrain.Rival] = []
 	for p in _standing():
-		var r := FightBrain.Rival.new()
-		r.id = p.id
-		r.side = _side(p)
-		r.position = p.motor.global_position
-		r.yaw = p.motor.yaw
-		r.anim = p.motor.anim
-		seen.append(r)
+		seen.append(FightBrain.Rival.of(p.id, _side(p), p.motor))
 	for p in players:
 		if p.is_bot():
 			(p.brain as FightBrain).rivals = seen
+			(p.brain as FightBrain).traps = _combat.traps_for(p, _side(p))
 
 
 func _end_round(side: String) -> void:
 	_winner = side
 	_over_at = _tick + OVER_TICKS
-	_strikes.clear()
+	_combat.forget()
 	if side != "":
 		_decided += 1
 	for p in _standing():
@@ -336,6 +336,10 @@ func _on_result() -> void:
 		p.place(arena.spot(i, players.size()), MotorState.FOREVER)
 		if not p.is_bot():
 			_net.send_turned(p.id, p.motor.yaw)
+	var tally := PackedStringArray()
+	for blow: int in _blows:
+		tally.append("%s %d" % [Combat.Blow.find_key(blow), _blows[blow]])
+	print("[arena] golpes: %s. Habilidades %d, la más seguida a %.2f recargas" % [", ".join(tally), _used, minf(_hastiest, 99)])
 	print("[arena] fin: %s. Rondas %d, empujones %d, mínimo entre dos del mismo %.2f s" % ["empate" if _winner == "" else "gana " + _name_of(_winner),
 		_bout, _shoves, _shortest * Protocol.DT if _shortest < 1 << 30 else 0.0])
 	_tell(Arena.State.RESULT)

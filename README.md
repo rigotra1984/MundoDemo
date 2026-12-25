@@ -33,7 +33,7 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | Q / E | Paso lateral |
 | Espacio | Saltar; en el agua, subir; en la superficie, salir de un salto |
 | X o C | Bucear |
-| G | Entrar a tu partida cuando está lista |
+| G | En la arena y en la zona de práctica, tu habilidad. En el valle, entrar a tu partida cuando está lista |
 | F | En la arena, empujar. Mantener carga el golpe: lanza más lejos, pero te frena y se ve venir |
 | R | En la arena, esquivar hacia donde te mueves |
 | Shift | Caminar despacio (y no asustar a los animales) |
@@ -54,6 +54,7 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | Cruz | Saltar; en el agua, subir; en la superficie, salir de un salto. En los menús, aceptar |
 | Círculo | Bucear. En los menús, volver |
 | Cuadrado | En la arena, empujar; mantener carga el golpe |
+| R1 + Cuadrado | En la arena y en la zona de práctica, tu habilidad |
 | Triángulo | En la arena, esquivar; en el valle, entrar a tu partida cuando está lista |
 | L1 (mantener) + stick derecho | Rueda de acciones: señala una y suelta L1 para hacerla; Círculo cancela |
 | L2 / R2 | Alejar / acercar la cámara |
@@ -99,7 +100,19 @@ Sigue el haz de luz por las cajas, el muelle, la balsa del barquero y las plataf
 - **Gran circuito** (dorado): ocho tramos sobre el agua, dos atajos y unos dos o tres minutos.
 - **Arena del Lago** (azul): tira a los demás al agua a empujones, de 2 a 6 jugadores, todos contra todos o por equipos, al mejor de 5 rondas. Desde el segundo 20 el suelo se hunde de fuera a dentro. Si caes, miras el resto desde la cámara de otro; saltar cambia de persona. Tú solo juegas a **supervivencia**: oleadas de bots, con récord.
 
-Los postes de los caminos llevan hasta él, y los que descubres quedan apuntados en el menú.
+**Cada clase tiene una habilidad**, para la arena:
+
+| Clase | Habilidad | Cómo se contrarresta |
+|---|---|---|
+| Caballero | **Escudo:** segundo y medio sin que te empujen de frente; quien lo intenta, rebota | Esperar, o ir por la espalda |
+| Bárbaro | **Torbellino:** medio segundo de impulso y empuja a todos los que tenga a 3 m | Esquivar |
+| Mago | **Parpadeo:** aparece 6 m más allá, hacia donde se mueve, sin cruzar paredes | Adivinar dónde sale |
+| Pícara | **Zancadilla:** carrera corta que derriba | Saltarla |
+| Explorador | **Trampa:** quien la pisa cojea dos segundos, sin esquivas ni habilidad | Solo se ve de cerca: rodearla |
+
+Para probarlas sin apuntarte a nada, entra en el **círculo de piedras** que hay junto a la diana de la aldea: ahí se puede empujar, y hay alguien muy paciente que se deja. En las carreras no funcionan, para que los récords sean comparables.
+
+Los postes de los caminos llevan hasta cada portal, y los que descubres quedan apuntados en el menú.
 
 Los animales notan cómo te mueves: corriendo los asustas de lejos; con Shift, o quieto, te dejan acercarte más.
 
@@ -118,8 +131,9 @@ Opciones, siempre después de `--`:
 | `--port=7777` | Cambiar el puerto (también en el cliente) |
 | `--data=RUTA` | Carpeta donde se guardan los personajes |
 | `--bot` | Cliente que juega solo. Abre varios para llenar el mundo |
-| `--race` | Con `--bot`: corre la carrera una y otra vez. `--race=viajera` se queda en la balsa y `--race=tronco` se deja golpear; `bots` y `gente` compiten en el valle, `grande` y `grande-gente` en el gran circuito, y `viajes` entra y sale de él sin parar. Para la arena: `arena`, `arena-gente`, `arena-equipos`, `arena-oleadas`, `arena-tramposo` (intenta empujar en todos los ticks) y `arena-vuelve` (se va en plena pelea y entra otra vez) |
+| `--race` | Con `--bot`: corre la carrera una y otra vez. `--race=viajera` se queda en la balsa y `--race=tronco` se deja golpear; `bots` y `gente` compiten en el valle, `grande` y `grande-gente` en el gran circuito, y `viajes` entra y sale de él sin parar. Para la arena: `arena`, `arena-gente`, `arena-equipos`, `arena-oleadas`, `arena-tramposo` (intenta empujar y usar su habilidad en todos los ticks) y `arena-vuelve` (se va en plena pelea y entra otra vez). `practica` se entrena en la aldea |
 | `--bots=4`, `--nivel=2` | Con `--race`: cuántos rivales pide el bot y de qué nivel, de 0 a 2 |
+| `--clase=2` | Con `--bot`: su clase, de 0 (Caballero) a 4 (Explorador). Sin esto, al azar |
 | `--espera=20` | Con `--server`: segundos que se espera a más gente antes de una partida |
 | `--connect=IP` | Servidor para el bot |
 | `--console` | Prueba en PC el modo consola: 60 FPS, sin MSAA, sombras más ligeras y servidor dentro del propio juego |
@@ -132,6 +146,8 @@ Para probar el renderer Compatibility (OpenGL): `godot --path . --rendering-meth
 El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en el acto, así que puede perder hasta 10 segundos de recorrido, nunca personajes. Los personajes están en `personajes.json`; el servidor imprime la ruta al arrancar.
 
 **Comprobar que todo sigue bien** después de un cambio, con un servidor y bots, en minuto y medio como mucho: `./scripts/probar.sh`
+
+**Comprobar el equilibrio entre clases**, con 2000 rondas entre bots, en menos de un minuto: `./scripts/torneo.sh`
 
 ## Cómo funciona
 
@@ -155,6 +171,8 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Main.gd` | Decide si arranca como cliente o servidor |
 | `src/Shared/NetApi.gd` | Todos los mensajes de red |
 | `src/Shared/PlayerMotor.gd` | Caminar, saltar, nadar, empujar y esquivar. **Aquí se ajustan velocidades, salto y fuerza de los empujones** |
+| `src/Shared/Abilities.gd` | La habilidad de cada clase. **Aquí se ajustan sus números** |
+| `src/Shared/PracticeZone.gd` | El círculo de la aldea donde se puede pelear |
 | `src/Shared/CharacterData.gd` | Clases, colores y validación del personaje |
 | `src/Shared/Terrain.gd` | Forma del terreno |
 | `src/Shared/Cave.gd` | Forma de la cueva |
@@ -170,7 +188,8 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Server/GameServer.gd` | Sesiones, simulación y envío del mundo |
 | `src/Server/MatchMaker.gd` | Puertas, esperas, avisos, bots y mapas aparte |
 | `src/Server/Match.gd`, `RaceMode.gd` | Una partida cualquiera, y la carrera: salida, puntos, puestos y récords |
-| `src/Server/ArenaMode.gd`, `Combat.gd` | La arena: rondas, caídas y puntos; y a quién alcanza un empujón |
+| `src/Server/ArenaMode.gd`, `Combat.gd` | La arena: rondas, caídas y puntos; y a quién alcanza cada empujón y cada habilidad |
+| `src/Server/Practice.gd`, `Tournament.gd` | La zona de práctica con su bot quieto, y el torneo que mide el equilibrio |
 | `src/Server/ServerPlayer.gd` | Alguien en el mundo, persona o bot |
 | `src/Server/CharacterStore.gd` | Guardado de personajes |
 | `src/Client/Controls.gd`, `Gamepad.gd` | Teclas y botones. **Aquí se cambian los controles** |
@@ -184,6 +203,7 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Client/Ghost.gd` | El fantasma de tu mejor vuelta |
 | `src/Client/RaceView.gd` | Haz de luz, cartel y cronómetro de la carrera |
 | `src/Client/ArenaView.gd` | La ronda, a quién miras si has caído y el crujido del suelo |
+| `src/Client/AbilityFx.gd` | Los destellos de las habilidades y el cepo |
 | `src/Client/RemotePlayer.gd` | Cómo se dibuja a los demás |
 | `src/Client/CharacterVisual.gd` | Animaciones del personaje, gestos espontáneos y pasos |
 | `src/Client/GestureAnimations.gd` | Los gestos hechos por código |

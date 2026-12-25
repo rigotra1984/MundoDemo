@@ -13,6 +13,7 @@ var _current: CharacterData
 var _confirm_delete := false
 var _enter: Button
 var _delete: Button
+var _ability := Ui.paragraph("", 15, Ui.TEXT)
 var _error := Ui.label("", 16, Ui.DANGER)
 
 
@@ -49,6 +50,12 @@ func _ready() -> void:
 	add_child(bottom)
 	_error.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bottom.add_child(_error)
+	_ability.custom_minimum_size = Vector2(380, 0)
+	_ability.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ability.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	_ability.add_theme_constant_override("outline_size", 6)
+	bottom.add_child(_ability)
+	_show_ability()
 	_enter = Ui.button("Entrar al mundo", func() -> void: enter.emit(_current), true)
 	bottom.add_child(_enter)
 	Ui.place_bottom(bottom, 36)
@@ -58,7 +65,13 @@ func _select(c: CharacterData) -> void:
 	_current = c
 	_confirm_delete = false
 	_delete.text = "Borrar"
+	_show_ability()
 	selected.emit(c)
+
+
+func _show_ability() -> void:
+	var a := Abilities.of(_current.kind)
+	_ability.text = "%s: %s" % [a.name, a.text]
 
 
 func _on_delete() -> void:

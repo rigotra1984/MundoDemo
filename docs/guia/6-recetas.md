@@ -23,6 +23,7 @@ flowchart LR
 | Velocidad, salto, gravedad | `Shared/PlayerMotor.gd` | Sí, si hay jugadores con otra versión |
 | Teclas y botones | `Client/Controls.gd` | No |
 | Colores y clases | `Shared/CharacterOptions.gd` | Sí |
+| Habilidades de clase | `Shared/Abilities.gd` | Sí |
 | Gestos | `Shared/Emotes.gd` y otros tres | Sí |
 | Animales | `Server/FaunaSim.gd` | Solo si cambias `Fauna.Kind` |
 | Objetos del mapa | `escenas/Mundo.tscn` | Sí, si tienen colisión |
@@ -56,6 +57,25 @@ const DODGE_EVERY := 180
 ```
 
 El alcance y el ángulo están en `src/Server/Combat.gd` (`REACH`, `CONE`) y los niveles de los bots, en `FightBrain.LEVELS`. Los tiempos en ticks viajan en un byte: 255 como mucho. Sube `Protocol.VERSION`.
+
+## Cambiar una habilidad
+
+Todos los números están en `src/Shared/Abilities.gd`: la recarga (`wait`) y la duración (`ticks`) de cada una en la tabla, y debajo lo propio de cada habilidad. `ticks` viaja en un byte: 255 como mucho. Sube `Protocol.VERSION` y comprueba el equilibrio:
+
+```
+./scripts/torneo.sh          # 200 rondas por pareja, bots normales
+./scripts/torneo.sh 200 2    # con bots difíciles
+```
+
+Ninguna clase debe ganar más del 60 % ni menos del 40 %. Con 200 rondas por pareja, el total de una clase baila unos 2 puntos entre una ejecución y otra. Son bots, y de uno contra uno: el torneo ve los desequilibrios grandes, no de qué abusará la gente.
+
+**Una habilidad nueva** se añade en este orden:
+
+1. `Abilities`: su `Type`, su fila en la tabla y sus números.
+2. `PlayerMotor`: qué te hace a ti (`_start_ability`, `_ability_step`) y su animación, al final de `Anim`.
+3. `Combat`: a quién alcanza (`add`, `_reaches`, `_apply`).
+4. `FightBrain`: cuándo la usa un bot (`_attacks` o `_counter`).
+5. `CharacterVisual` (`MOVES` y `_ability_effect`) y el dibujo de `AbilityIcon`.
 
 ## Cambiar una tecla
 
@@ -136,7 +156,7 @@ Ejemplo: asentir con la cabeza. Son cuatro archivos.
 **1.** `src/Shared/PlayerMotor.gd`: añádelo **al final** del enum.
 
 ```gdscript
-CHARGE, PUSH, HIT, DODGE, DODGE_BACK, DODGE_LEFT, DODGE_RIGHT, NOD }
+GUARD, PARRY, SPIN_UP, SPIN, BLINK, TRIP, SET_TRAP, DOWN, TRAPPED, NOD }
 ```
 
 **2.** `src/Shared/Emotes.gd`: nombre, animación y segundos (0 = hasta que te muevas).

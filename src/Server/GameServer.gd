@@ -19,6 +19,7 @@ var _store: CharacterStore
 var _world: Node3D
 var _fauna: FaunaSim
 var _matches: MatchMaker
+var _practice: Practice
 var _bots: Array[ServerPlayer] = []
 var _spawn: Vector3
 var _spawn_yaw := 0.0
@@ -84,6 +85,7 @@ func _begin(net: NetApi, data_dir: String) -> void:
 	_spawn_yaw = spawn.global_rotation.y
 	_fauna = FaunaSim.new(_world)
 	_matches = MatchMaker.new(self, net, _store, _world)
+	_practice = Practice.new(self, net, _world)
 
 	net.login_received.connect(_on_login)
 	net.create_received.connect(_on_create)
@@ -221,6 +223,7 @@ func _on_enter(peer: int, id: String) -> void:
 func _add_motor(p: ServerPlayer, spot: Transform3D) -> void:
 	p.motor = PlayerMotor.new()
 	p.motor.name = "Jugador%d" % p.id
+	p.motor.kind = p.character.kind
 	_world.add_child(p.motor)
 	p.motor.clock = _tick
 	p.place(spot)
@@ -259,6 +262,7 @@ func _leave_world(peer: int) -> bool:
 	print("[servidor] %s sale del mundo." % p.character.name)
 	_sessions[peer].player = null
 	_matches.left(p)
+	_practice.left(p)
 	p.motor.queue_free()
 	for o in people():
 		_net.send_player_left(o.id, peer)
@@ -303,6 +307,7 @@ func _physics_process(_delta: float) -> void:
 			p.motor.simulate(input)
 			p.last_processed = input.seq
 			_matches.moved(p)
+			_practice.moved(p)
 			# Cada jugador lleva su reloj. Si se separa mucho (perdio inputs, se quedo colgado), en hora.
 			if p.pending.is_empty() and absi(p.motor.clock - _tick) > Protocol.MAX_CLOCK_DRIFT:
 				p.motor.set_clock(_tick)
@@ -312,6 +317,7 @@ func _physics_process(_delta: float) -> void:
 		_matches.moved(b)
 		_catch(b)
 	_matches.step(_tick)
+	_practice.step(_tick)
 	humans = people()
 	_step_fauna(humans)
 	if _tick % Protocol.TICKS_PER_SNAPSHOT == 0:
@@ -337,7 +343,7 @@ func _step_fauna(humans: Array[ServerPlayer]) -> void:
 		return # sin nadie mirando, el valle duerme
 	var list: Array[FaunaSim.Person] = []
 	for p: ServerPlayer in humans + _bots:
-		if p.away or p.is_bot() and p.game.map:
+		if p.away or p.is_bot() and (not p.game or p.game.map): # el de practica no espanta a nadie
 			continue
 		var who := FaunaSim.Person.new()
 		who.id = p.id
@@ -368,6 +374,7 @@ func _send_snapshots(humans: Array[ServerPlayer]) -> void:
 			r.pitch = m.pitch
 			r.anim = m.anim
 			snap.others.append(r)
+		snap.traps = p.game.traps_for(p) if p.game else _practice.traps_for(p)
 		_net.send_snapshot(p.id, snap.pack())
 
 

@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://escenas/props/Carretilla.tscn" id="13_cp60d"]
 [ext_resource type="PackedScene" path="res://escenas/props/BanderaAzul.tscn" id="14_tvc13"]
 [ext_resource type="PackedScene" path="res://escenas/props/Diana.tscn" id="15_lhguu"]
+[ext_resource type="Script" path="res://src/Shared/PracticeZone.gd" id="practica"]
 [ext_resource type="PackedScene" path="res://escenas/props/CajaA.tscn" id="16_dy4ov"]
 [ext_resource type="PackedScene" path="res://escenas/props/CajaB.tscn" id="17_pavpj"]
 [ext_resource type="PackedScene" path="res://escenas/props/BanderaRoja.tscn" id="18_3spn6"]
@@ -391,6 +392,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.5, 2.4, 21.5)
 
 [node name="Diana1" parent="Aldea" unique_id=2976663 instance=ExtResource("15_lhguu")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -45.5, 2.4, 17.5)
+
+[node name="Practica" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41, 2.4, 17.5)
+script = ExtResource("practica")
+radius = 4.0
+
+[node name="Muneco" type="Marker3D" parent="Practica"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -1.6, 0, 0)
 
 [node name="Saltos" type="Node3D" parent="." unique_id=1480559643]
 
@@ -1865,7 +1874,7 @@ color = Color(0.36, 0.66, 1, 1)
 map = "res://escenas/mapas/ArenaDelLago.tscn"
 image = "res://assets/cargas/arena.webp"
 goal = "Tira a los demás al agua. Gana quien se quede en pie más rondas."
-tips = PackedStringArray("Un empujón cargado lanza mucho más lejos, pero se ve venir.", "Ponte del lado del centro: así empujas siempre hacia fuera.", "Esquivar te salva de cualquier empujón, si aciertas el momento.", "Cuando un trozo tiembla te quedan segundo y medio.", "Recién empujado nadie puede volver a empujarte durante un instante.")
+tips = PackedStringArray("Un empujón cargado lanza mucho más lejos, pero se ve venir.", "Ponte del lado del centro: así empujas siempre hacia fuera.", "Esquivar te salva de cualquier empujón, si aciertas el momento.", "Cuando un trozo tiembla te quedan segundo y medio.", "Cada clase tiene su habilidad: pruébala en el círculo de piedras de la aldea.", "Contra un escudo, espera o ve por la espalda.", "Las zancadillas se saltan; los torbellinos se esquivan.", "Recién empujado nadie puede volver a empujarte durante un instante.")
 
 [node name="Poste4" parent="Portales" instance=ExtResource("poste")]
 transform = Transform3D(0.25, 0, -0.9682, 0, 1, 0, 0.9682, 0, 0.25, 0, 2.2, 15.5)

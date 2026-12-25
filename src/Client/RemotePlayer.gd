@@ -23,14 +23,20 @@ func mark(team: int) -> void:
 	_visual.mark(team)
 
 
+## Con sus armas en la mano, o sin ellas.
+func arm(armed: bool) -> void:
+	_visual.arm(armed)
+
+
 ## Como se le esta viendo ahora mismo, para los bots de las pruebas.
 func shown() -> Snapshot.Remote:
 	return _states[0] if visible and not _states.is_empty() else null
 
 
 func push(time: float, s: Snapshot.Remote) -> void:
-	# Si estuvo fuera de alcance, o ha cambiado de sitio de golpe, no lo arrastres desde donde estaba.
-	if not _times.is_empty() and (time - _times[-1] > 1 or _states[-1].position.distance_to(s.position) > JUMP):
+	# Si estuvo fuera de alcance, ha parpadeado o ha cambiado de sitio de golpe, no lo arrastres desde donde estaba.
+	var blinked := s.anim == PlayerMotor.Anim.BLINK and not _states.is_empty() and _states[-1].anim != s.anim
+	if not _times.is_empty() and (blinked or time - _times[-1] > 1 or _states[-1].position.distance_to(s.position) > JUMP):
 		_times.clear()
 		_states.clear()
 	_times.append(time)

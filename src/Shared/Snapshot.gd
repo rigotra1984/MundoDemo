@@ -9,10 +9,18 @@ class Remote:
 	var pitch := 0.0
 	var anim := 0
 
+## Una trampa que puedes ver. Van en la foto, y no en un mensaje aparte, para que quien llega tarde o vuelve de
+## otro mapa las tenga sin mas, y para no contarle a nadie las que aun no ha visto.
+class Trap:
+	var id := 0
+	var position: Vector3
+	var own := false # tuya o de tu equipo: no te hace nada
+
 var tick := 0
 var ack_seq := 0         # ultimo input tuyo que el servidor ya aplico
 var me: MotorState       # tu estado real segun el servidor
 var others: Array[Remote] = []
+var traps: Array[Trap] = []
 
 
 func pack() -> PackedByteArray:
@@ -29,6 +37,13 @@ func pack() -> PackedByteArray:
 		b.put_half(o.yaw)
 		b.put_half(o.pitch)
 		b.put_u8(o.anim)
+	b.put_u8(traps.size())
+	for t in traps:
+		b.put_u16(t.id)
+		b.put_float(t.position.x)
+		b.put_float(t.position.y)
+		b.put_float(t.position.z)
+		b.put_u8(1 if t.own else 0)
 	return b.data_array
 
 
@@ -47,4 +62,10 @@ static func unpack(data: PackedByteArray) -> Snapshot:
 		o.pitch = b.get_half()
 		o.anim = b.get_u8()
 		s.others.append(o)
+	for i in b.get_u8():
+		var t := Trap.new()
+		t.id = b.get_u16()
+		t.position = Vector3(b.get_float(), b.get_float(), b.get_float())
+		t.own = b.get_u8() != 0
+		s.traps.append(t)
 	return s
