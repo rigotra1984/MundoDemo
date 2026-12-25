@@ -4,8 +4,9 @@
 # Otros dos corren la contrarreloj, uno en el servidor y otro sin conexion: tienen que llegar a la meta.
 # Tres mas se apuntan juntos a una carrera, con bots del servidor en los huecos: uno se desconecta a mitad y los
 # otros dos tienen que recibir la misma clasificacion. Y otro cruza el portal y corre en el mapa aparte.
-# Antes, cuatro combates en la arena, sin conexion y a toda velocidad: uno normal, uno por equipos, uno con un
-# cliente que intenta empujar en todos los ticks y otro que se va en plena pelea y vuelve a entrar.
+# Antes, combates en la arena sin conexion y a toda velocidad: uno con cada clase (el segundo, por equipos), uno con
+# un cliente que intenta empujar y usar su habilidad en todos los ticks y otro que se va en plena pelea y vuelve a
+# entrar. Y otro cliente se entrena en la zona de practica del valle.
 #
 #   ./scripts/probar.sh [segundos]             por defecto 45 (minimo 45: es lo que tarda la carrera)
 #   LAG=150 ./scripts/probar.sh                con latencia simulada en los bots
@@ -38,10 +39,12 @@ lanza() { # nombre argumentos...
 echo "== Importar"
 "$godot" --headless --path "$raiz" --import >"$tmp/importar.log" 2>&1 || { tail -20 "$tmp/importar.log"; falla "no se pudo importar"; }
 
-echo "== Arena: un combate, otro por equipos, un tramposo y uno que se va a mitad"
-arenas="arena arena-equipos arena-tramposo arena-vuelve"
+echo "== Arena: un combate con cada clase, un tramposo y uno que se va a mitad. Y la zona de práctica"
+combates="arena-caballero arena-equipos arena-mago arena-picara arena-explorador arena-tramposo"
+arenas="$combates arena-vuelve practica"
+clase_de() { case $1 in *caballero) echo 0;; *equipos | *tramposo) echo 1;; *mago | practica) echo 2;; *picara) echo 3;; *) echo 4;; esac; }
 for n in $arenas; do
-	"$godot" --headless --fixed-fps 60 --path "$raiz" -- --bot --race=$n --bots=3 --offline --lag="$lag" --data="$tmp/$n" >"$tmp/$n.log" 2>&1 &
+	"$godot" --headless --fixed-fps 60 --path "$raiz" -- --bot --race=$n --clase="$(clase_de $n)" --bots=3 --offline --lag="$lag" --data="$tmp/$n" >"$tmp/$n.log" 2>&1 &
 	procesos+=($!)
 	eval "pid_${n//-/_}=$!"
 done
@@ -50,8 +53,9 @@ for ((i = 0; i < 180; i++)); do # hasta 90 s; lo normal son 15
 	for n in $arenas; do
 		pid="pid_${n//-/_}"
 		fin='^\[arena\] RESULT'; [ $n = arena-vuelve ] && fin='^\[bot\] entra en .*46\.'
+		[ $n = practica ] && fin='^\[bot\] 60 s'
 		if ! kill -0 "${!pid}" 2>/dev/null; then continue; fi
-		if grep -q "$fin" "$tmp/$n.log"; then kill "${!pid}" 2>/dev/null || true; wait "${!pid}" 2>/dev/null || true; else quedan=1; fi
+		if grep -q "$fin" "$tmp/$n.log" 2>/dev/null; then kill "${!pid}" 2>/dev/null || true; wait "${!pid}" 2>/dev/null || true; else quedan=1; fi
 	done
 	[ $quedan = 1 ] || break
 	sleep 0.5
@@ -102,14 +106,19 @@ if [ -z "$tabla1" ] || [ "$tabla1" != "$tabla2" ]; then echo "  ^ el otro recibi
 punto="$(grep '^\[carrera\] punto' "$tmp/viajero.log" | tail -1 || true)"
 echo "viajero: ${punto:-no llegó a correr en el mapa aparte}"
 [ -n "$punto" ] || mal=1
-for n in arena arena-equipos arena-tramposo; do
+for n in $combates; do
 	fin="$(grep '^\[arena\] fin' "$tmp/$n.log" | head -1 || true)"
 	final="$(grep '^\[arena\] RESULT' "$tmp/$n.log" | head -1 || true)"
 	echo "$n: ${fin:-no terminó}"
-	[[ "$final" == *"correcciones 0" && "$final" != *"recibidos 0,"* ]] || { echo "  ^ el cliente dice: ${final:-nada}"; mal=1; }
+	[[ "$final" == *"correcciones 0" && "$final" != *"recibidos 0,"* && "$final" != *"habilidades 0,"* ]] || { echo "  ^ el cliente dice: ${final:-nada}"; mal=1; }
 	# Un empujon por segundo como mucho, por muchos que pida.
 	awk -F'mismo ' '/^\[arena\] fin/ { bien = $2 + 0 >= 1 } END { exit !bien }' "$tmp/$n.log" || { echo "  ^ empuja demasiado seguido"; mal=1; }
+	# Y una habilidad por recarga; el pequeño margen es lo que baila la red.
+	awk -F'seguida a ' '/^\[arena\] golpes/ { bien = $2 + 0 >= 0.97; exit } END { exit !bien }' "$tmp/$n.log" || { echo "  ^ usa la habilidad sin esperar la recarga"; mal=1; }
 done
+practica="$(grep '^\[bot\] 60 s' "$tmp/practica.log" || true)"
+echo "practica: ${practica:-no llegó}"
+[[ "$practica" == *"correcciones 0,"* && "$practica" != *"habilidades 0,"* && "$practica" != *"golpes 0,"* ]] || mal=1
 vuelta="$(grep '^\[bot\] entra en' "$tmp/arena-vuelve.log" | sed -n 2p || true)"
 echo "arena-vuelve: ${vuelta:-no volvió a entrar}"
 [[ "$vuelta" == *"(46."* ]] || mal=1 # delante del portal, en la isla
