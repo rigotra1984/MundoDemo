@@ -3,18 +3,11 @@ extends Node
 ## El servidor autoritativo. Recibe teclas, simula a todos los jugadores y reparte el resultado.
 ## Arranca con:  godot --headless --path . -- --server
 
-class Player:
-	var character: CharacterData
-	var motor: PlayerMotor
-	var pending: Array[PlayerInput] = []
-	var last_received := 0
-	var last_processed := 0
-	var credits := 0
-
+## Una conexion. Lo que hay en el mundo es su ServerPlayer; los bots tienen uno, pero no Session.
 class Session:
 	var peer: int
 	var account := ""
-	var player: Player
+	var player: ServerPlayer # null fuera del mundo
 
 const MAX_PENDING := 30
 const MAX_CREDITS := 20
@@ -25,7 +18,8 @@ var _net: NetApi
 var _store: CharacterStore
 var _world: Node3D
 var _fauna: FaunaSim
-var _race: RaceMode
+var _matches: MatchMaker
+var _bots: Array[ServerPlayer] = []
 var _spawn: Vector3
 var _spawn_yaw := 0.0
 var _tick := 0
@@ -89,7 +83,7 @@ func _begin(net: NetApi, data_dir: String) -> void:
 	_spawn = spawn.global_position
 	_spawn_yaw = spawn.global_rotation.y
 	_fauna = FaunaSim.new(_world)
-	_race = RaceMode.new(net, _store, _world)
+	_matches = MatchMaker.new(self, net, _store, _world)
 
 	net.login_received.connect(_on_login)
 	net.create_received.connect(_on_create)
@@ -172,17 +166,22 @@ func _on_delete(peer: int, id: String) -> void:
 	_send_list(peer)
 
 
-## Las sesiones de quienes estan dentro del mundo.
-func _playing() -> Array[Session]:
-	var list: Array[Session] = []
+## Las personas que estan dentro del mundo, sin los bots.
+func people() -> Array[ServerPlayer]:
+	var list: Array[ServerPlayer] = []
 	for s: Session in _sessions.values():
 		if s.player:
-			list.append(s)
+			list.append(s.player)
 	return list
 
 
+## La persona de esa conexion, o null si no esta dentro del mundo.
+func player(peer: int) -> ServerPlayer:
+	return _sessions[peer].player if _sessions.has(peer) else null
+
+
 func _in_world(character_id: String) -> bool:
-	return _playing().any(func(s: Session) -> bool: return s.player.character.id == character_id)
+	return people().any(func(p: ServerPlayer) -> bool: return p.character.id == character_id)
 
 
 # ---------- Entrar y salir del mundo ----------
@@ -201,23 +200,48 @@ func _on_enter(peer: int, id: String) -> void:
 		_net.send_error(peer, "Ese personaje ya está dentro del mundo.")
 		return
 
-	var motor := PlayerMotor.new()
-	motor.name = "Jugador%d" % peer
-	_world.add_child(motor)
-	var pos := c.position if c.has_position else _spawn + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
-	motor.restore(MotorState.at(pos + Vector3.UP * 0.05, _tick))
-	motor.yaw = c.yaw if c.has_position else _spawn_yaw
-	var p := Player.new()
+	var p := ServerPlayer.new()
+	p.id = peer
 	p.character = c
-	p.motor = motor
+	var pos := c.position if c.has_position else _spawn + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
+	_add_motor(p, Transform3D(Basis(Vector3.UP, c.yaw if c.has_position else _spawn_yaw), pos))
 
-	_net.send_entered(peer, pos, motor.yaw, _tick)
-	for o in _playing():
-		_net.send_player_joined(o.peer, peer, c)
-		_net.send_player_joined(peer, o.peer, o.player.character)
+	_net.send_entered(peer, pos, p.motor.yaw, _tick)
+	for o in people():
+		_net.send_player_joined(o.id, peer, c)
+		_net.send_player_joined(peer, o.id, o.character)
+	for b in _bots:
+		if _matches.sees(p, b):
+			_net.send_player_joined(peer, b.id, b.character)
 	_sessions[peer].player = p
-	_race.entered(peer, c, motor)
-	print("[servidor] %s entra al mundo. Jugadores: %d" % [c.name, _playing().size()])
+	_matches.entered(p)
+	print("[servidor] %s entra al mundo. Jugadores: %d" % [c.name, people().size()])
+
+
+func _add_motor(p: ServerPlayer, spot: Transform3D) -> void:
+	p.motor = PlayerMotor.new()
+	p.motor.name = "Jugador%d" % p.id
+	_world.add_child(p.motor)
+	p.motor.clock = _tick
+	p.place(spot)
+	p.motor.trips = 0
+
+
+## Lo llama MatchMaker. Un bot no tiene conexion ni se guarda; los demas lo ven como a cualquiera.
+func add_bot(p: ServerPlayer, spot: Transform3D) -> void:
+	_add_motor(p, spot)
+	p.motor.hold = MotorState.FOREVER # quieto hasta que empiece la partida
+	_bots.append(p)
+	for o in people():
+		if _matches.sees(o, p):
+			_net.send_player_joined(o.id, p.id, p.character)
+
+
+func remove_bot(p: ServerPlayer) -> void:
+	_bots.erase(p)
+	p.motor.queue_free()
+	for o in people():
+		_net.send_player_left(o.id, p.id)
 
 
 func _on_leave(peer: int) -> void:
@@ -233,17 +257,18 @@ func _leave_world(peer: int) -> bool:
 	_store_position(p)
 	_store.save()
 	print("[servidor] %s sale del mundo." % p.character.name)
-	_race.left(peer)
-	p.motor.queue_free()
 	_sessions[peer].player = null
-	for o in _playing():
-		_net.send_player_left(o.peer, peer)
+	_matches.left(p)
+	p.motor.queue_free()
+	for o in people():
+		_net.send_player_left(o.id, peer)
 	return true
 
 
-func _store_position(p: Player) -> void:
-	p.character.position = p.motor.global_position
-	p.character.yaw = p.motor.yaw
+## De una partida en otro mapa no se guarda el sitio: si se corta, vuelves delante del portal.
+func _store_position(p: ServerPlayer) -> void:
+	p.character.position = p.home.origin if p.away else p.motor.global_position
+	p.character.yaw = p.home.basis.get_euler().y if p.away else p.motor.yaw
 	p.character.has_position = true
 
 
@@ -266,9 +291,8 @@ func _physics_process(_delta: float) -> void:
 	if not _world:
 		return
 	_tick += 1
-	var playing := _playing()
-	for s in playing:
-		var p := s.player
+	var humans := people()
+	for p in humans:
 		# Anti speed-hack: cada tick ganas permiso para UN movimiento. Quien mande de mas, espera;
 		# quien tuvo un tiron de red puede ponerse al dia con los permisos acumulados.
 		p.credits = mini(p.credits + 1, MAX_CREDITS)
@@ -277,55 +301,73 @@ func _physics_process(_delta: float) -> void:
 			p.credits -= 1
 			p.motor.simulate(input)
 			p.last_processed = input.seq
-			_race.moved(s.peer, _tick)
+			_matches.moved(p)
 			# Cada jugador lleva su reloj. Si se separa mucho (perdio inputs, se quedo colgado), en hora.
 			if p.pending.is_empty() and absi(p.motor.clock - _tick) > Protocol.MAX_CLOCK_DRIFT:
-				p.motor.clock = _tick
-		if p.motor.global_position.y < -40:
-			p.motor.restore(MotorState.at(_spawn, p.motor.clock)) # red de seguridad
-	_race.step(_tick)
-	_step_fauna(playing)
+				p.motor.set_clock(_tick)
+		_catch(p)
+	for b in _bots:
+		b.motor.simulate(b.brain.think(b.motor))
+		_matches.moved(b)
+		_catch(b)
+	_matches.step(_tick)
+	humans = people()
+	_step_fauna(humans)
 	if _tick % Protocol.TICKS_PER_SNAPSHOT == 0:
-		_send_snapshots(playing)
+		_send_snapshots(humans)
 	if _tick % Protocol.TICKS_PER_FAUNA == 0:
-		for s in playing:
-			_net.send_fauna(s.peer, Fauna.pack(_tick, _fauna.near(s.player.motor.global_position, Protocol.FAUNA_RADIUS)))
+		for p in humans:
+			if not p.away:
+				_net.send_fauna(p.id, Fauna.pack(_tick, _fauna.near(p.motor.global_position, Protocol.FAUNA_RADIUS)))
 
 
-func _step_fauna(playing: Array[Session]) -> void:
-	if playing.is_empty():
+## Red de seguridad para quien se cae fuera del mapa.
+func _catch(p: ServerPlayer) -> void:
+	if p.motor.global_position.y > -40:
+		return
+	if p.game and p.game.state == Match.State.PLAYING:
+		p.game.rescue(p)
+	else:
+		p.place(p.home if p.away else Transform3D(Basis(Vector3.UP, _spawn_yaw), _spawn))
+
+
+func _step_fauna(humans: Array[ServerPlayer]) -> void:
+	if humans.all(func(p: ServerPlayer) -> bool: return p.away):
 		return # sin nadie mirando, el valle duerme
-	var people: Array[FaunaSim.Person] = []
-	for s in playing:
+	var list: Array[FaunaSim.Person] = []
+	for p: ServerPlayer in humans + _bots:
+		if p.away or p.is_bot() and p.game.map:
+			continue
 		var who := FaunaSim.Person.new()
-		who.id = s.peer
-		who.position = s.player.motor.global_position
-		who.speed = s.player.motor.velocity.length()
-		people.append(who)
-	_fauna.step(people)
+		who.id = p.id
+		who.position = p.motor.global_position
+		who.speed = p.motor.velocity.length()
+		list.append(who)
+	_fauna.step(list)
 
 
-func _send_snapshots(playing: Array[Session]) -> void:
+func _send_snapshots(humans: Array[ServerPlayer]) -> void:
 	const R2 := Protocol.INTEREST_RADIUS * Protocol.INTEREST_RADIUS
+	var everyone := humans + _bots
 	# Todos contra todos: perfecto para decenas de jugadores. Para cientos, reparte el mapa en celdas.
-	for s in playing:
-		var here := s.player.motor.global_position
+	for p in humans:
+		var here := p.motor.global_position
 		var snap := Snapshot.new()
 		snap.tick = _tick
-		snap.ack_seq = s.player.last_processed
-		snap.me = s.player.motor.capture()
-		for o in playing:
-			var m := o.player.motor
-			if o == s or m.global_position.distance_squared_to(here) > R2:
+		snap.ack_seq = p.last_processed
+		snap.me = p.motor.capture()
+		for o: ServerPlayer in everyone:
+			var m := o.motor
+			if o == p or m.global_position.distance_squared_to(here) > R2:
 				continue
 			var r := Snapshot.Remote.new()
-			r.id = o.peer
+			r.id = o.id
 			r.position = m.global_position
 			r.yaw = m.yaw
 			r.pitch = m.pitch
 			r.anim = m.anim
 			snap.others.append(r)
-		_net.send_snapshot(s.peer, snap.pack())
+		_net.send_snapshot(p.id, snap.pack())
 
 
 # ---------- Guardado y cierre ----------
@@ -340,11 +382,11 @@ func _process(delta: float) -> void:
 
 
 func _save_all() -> void:
-	var playing := _playing()
-	if playing.is_empty():
+	var humans := people()
+	if humans.is_empty():
 		return
-	for s in playing:
-		_store_position(s.player)
+	for p in humans:
+		_store_position(p)
 	_store.save()
 
 

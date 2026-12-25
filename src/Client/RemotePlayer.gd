@@ -3,6 +3,9 @@ extends Node3D
 ## Otro jugador. No se predice: se dibuja 100 ms en el pasado, interpolando entre dos fotos del
 ## servidor. Asi se ve fluido aunque los datos lleguen solo 20 veces por segundo.
 
+const JUMP := 6.0  # en 50 ms nadie recorre esto por su pie
+const GONE := 0.25 # si las fotos nuevas ya no lo traen, no esta
+
 var _visual := CharacterVisual.new()
 var _times := PackedFloat64Array()
 var _states: Array[Snapshot.Remote] = []
@@ -16,8 +19,8 @@ func setup(c: CharacterData) -> void:
 
 
 func push(time: float, s: Snapshot.Remote) -> void:
-	# Si estuvo fuera de alcance, no lo arrastres desde donde estaba.
-	if not _times.is_empty() and time - _times[-1] > 1:
+	# Si estuvo fuera de alcance, o ha cambiado de sitio de golpe, no lo arrastres desde donde estaba.
+	if not _times.is_empty() and (time - _times[-1] > 1 or _states[-1].position.distance_to(s.position) > JUMP):
 		_times.clear()
 		_states.clear()
 	_times.append(time)
@@ -31,10 +34,11 @@ func _drop_oldest() -> void:
 	_states.remove_at(0)
 
 
-func render(time: float, delta: float) -> void:
+## newest: la hora de la ultima foto recibida.
+func render(time: float, newest: float, delta: float) -> void:
 	while _times.size() > 2 and _times[1] <= time:
 		_drop_oldest()
-	visible = not _times.is_empty() and time - _times[-1] < 1.5 # sin noticias: esta lejos
+	visible = not _times.is_empty() and newest - _times[-1] < GONE and time - _times[-1] < 1.5
 	if not visible:
 		return
 

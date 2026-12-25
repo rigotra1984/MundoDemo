@@ -64,9 +64,10 @@ func update(camera: Vector3, delta: float) -> void:
 	_env.fog_light_color = _fog_color.lerp(CAVE_FOG, _dark)
 	_env.fog_density = lerpf(_fog_density, 0.012, _dark)
 
-	var shore := Terrain.smooth(50, 32, Vector2(camera.x, camera.z).distance_to(Terrain.LAKE)) * Terrain.smooth(25, 6, camera.y)
+	var away := not Terrain.contains(camera) # en un mapa aparte: mar abierto y sin bosque
+	var shore := Terrain.smooth(30, 4, camera.y) if away else Terrain.smooth(50, 32, Vector2(camera.x, camera.z).distance_to(Terrain.LAKE)) * Terrain.smooth(25, 6, camera.y)
 	# El archivo del bosque esta grabado muy bajo, de ahi la ganancia.
-	_fade(_forest, (1 - _dark) * (0.35 if under else 1.0), 17, delta)
+	_fade(_forest, (1 - _dark) * (0.35 if under else 0.15 if away else 1.0), 17, delta)
 	_fade(_shore, (1 - _dark) * (0.0 if under else shore), -15, delta)
 	_fade(_cave, _dark, -5, delta)
 	_fade(_bubbles, 1.0 if under else 0.0, -10, delta)

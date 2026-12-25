@@ -1,7 +1,8 @@
 class_name MotorState
 ## Todo lo necesario para reanudar la simulacion de un jugador desde un punto exacto.
 
-const SIZE := 29
+const SIZE := 34
+const FOREVER := 0xFFFFFFFF
 
 var position: Vector3
 var velocity: Vector3
@@ -9,6 +10,8 @@ var grounded := false
 var swimming := false
 var jump_held := false
 var clock := 0 # tick del jugador: dice donde estan los obstaculos moviles
+var hold := 0  # mientras clock no llegue aqui, los controles no le mueven: es la parrilla de salida
+var trips := 0 # veces que el servidor lo ha cambiado de sitio (vuelve a 0 tras 255): asi no parece una correccion
 
 
 static func at(p: Vector3, tick: int) -> MotorState:
@@ -25,6 +28,8 @@ func write(b: StreamPeerBuffer) -> void:
 		b.put_float(v.z)
 	b.put_u8((1 if grounded else 0) | (2 if swimming else 0) | (4 if jump_held else 0))
 	b.put_u32(clock)
+	b.put_u32(hold)
+	b.put_u8(trips)
 
 
 static func read(b: StreamPeerBuffer) -> MotorState:
@@ -36,4 +41,6 @@ static func read(b: StreamPeerBuffer) -> MotorState:
 	s.swimming = f & 2 != 0
 	s.jump_held = f & 4 != 0
 	s.clock = b.get_u32()
+	s.hold = b.get_u32()
+	s.trips = b.get_u8()
 	return s

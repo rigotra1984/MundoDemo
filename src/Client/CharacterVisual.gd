@@ -260,6 +260,8 @@ func _ground_sound() -> String:
 	if Cave.depth_at(p) > 0:
 		return "paso_piedra"
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.DOWN * 0.6, 1))
+	if not Terrain.contains(p):
+		return "paso_piedra" if not hit.is_empty() and hit.collider.name.begins_with("Roca") else "paso_madera"
 	if hit.is_empty() or hit.collider is Terrain:
 		return "paso_piedra" if Terrain.ground_at(p.x, p.z) == Terrain.Ground.STONE else "paso_hierba"
 	return "paso_piedra" if hit.collider.name.begins_with("Roca") else "paso_madera"

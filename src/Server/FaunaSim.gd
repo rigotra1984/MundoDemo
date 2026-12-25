@@ -80,6 +80,8 @@ func _init(world: Node3D) -> void:
 	for prop in world.find_children("*", "StaticBody3D", true, false):
 		if prop is Prop and prop.footprint > 0:
 			_add_obstacle(prop.global_position, prop.footprint * prop.global_basis.get_scale().x)
+		elif prop is Portal:
+			_add_obstacle(prop.global_position, Portal.INNER.x / 2 + Portal.PILLAR)
 	_populate(world)
 
 

@@ -8,6 +8,8 @@ static var _all: Array[WaterVolume] = []
 
 ## Ancho (X), profundidad (Y) y largo (Z) en metros.
 @export var size := Vector3(40, 10, 40)
+## Lado de las casillas del dibujo. En un mar abierto, mas grandes: se ven menos y cuestan mucho menos.
+@export var cell := 1.5
 
 
 func _enter_tree() -> void:
@@ -25,8 +27,8 @@ func _ready() -> void:
 	material.shader = load("res://shaders/agua.gdshader")
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(size.x, size.z)
-	plane.subdivide_width = int(size.x / 1.5)
-	plane.subdivide_depth = int(size.z / 1.5)
+	plane.subdivide_width = int(size.x / cell)
+	plane.subdivide_depth = int(size.z / cell)
 	plane.material = material
 	var surface := MeshInstance3D.new()
 	surface.mesh = plane

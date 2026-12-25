@@ -1,0 +1,93 @@
+class_name PortalView
+extends Node3D
+## Lo que rodea a un portal en el cliente: luz, motas que entran, zumbido, nombre y cuanta gente espera. Todo se
+## apaga de lejos, para no gastar en consola. La piedra y la membrana son de Portal.
+
+const NEAR := 28.0  # luz, motas y zumbido
+const CLOSE := 9.0  # nombre y membrana agitada
+
+var portal: Portal
+var waiting := 0
+var until := 0 # msec en que sale la partida
+
+var _light := OmniLight3D.new()
+var _motes := CPUParticles3D.new()
+var _hum := AudioStreamPlayer3D.new()
+var _name := Label3D.new()
+
+
+func _init(of: Portal) -> void:
+	portal = of
+
+
+func _ready() -> void:
+	var middle := Vector3.UP * Portal.INNER.y / 2
+	_light.light_color = portal.color
+	_light.light_energy = 2.2
+	_light.omni_range = 8
+	_light.position = middle + Vector3.FORWARD * 1.2
+	add_child(_light)
+
+	var dot := QuadMesh.new()
+	dot.size = Vector2.ONE * 0.07
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	glow.albedo_color = portal.color.lightened(0.4)
+	dot.material = glow
+	_motes.mesh = dot
+	_motes.amount = 26
+	_motes.lifetime = 2.2
+	_motes.position = middle + Vector3.FORWARD * 1.7
+	_motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_motes.emission_box_extents = Vector3(1.6, 1.6, 0.5)
+	_motes.direction = Vector3.BACK # hacia dentro
+	_motes.spread = 12
+	_motes.gravity = Vector3.ZERO
+	_motes.initial_velocity_min = 0.4
+	_motes.initial_velocity_max = 0.9
+	add_child(_motes)
+
+	var stream: AudioStreamWAV = load("res://assets/sonidos/portal_zumbido.wav")
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_end = int(stream.get_length() * stream.mix_rate)
+	_hum.stream = stream
+	_hum.bus = Sfx.WORLD
+	_hum.max_distance = NEAR
+	_hum.unit_size = 3
+	_hum.volume_db = -8
+	_hum.position = middle
+	add_child(_hum)
+
+	_name.position = Vector3.UP * (Portal.INNER.y + 1.5)
+	_name.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_name.font = Ui.title_font()
+	_name.font_size = 64
+	_name.pixel_size = 0.006
+	_name.outline_size = 16
+	_name.modulate = portal.color.lightened(0.25)
+	add_child(_name)
+
+
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if not camera:
+		return
+	var far := camera.global_position.distance_to(global_position)
+	var near := far < NEAR
+	_light.visible = near
+	_motes.emitting = near
+	_motes.visible = near
+	if near != _hum.playing:
+		_hum.playing = near
+	_name.visible = far < CLOSE * 1.8
+	var close := clampf((CLOSE * 1.6 - far) / CLOSE, 0, 1)
+	portal.stir(close)
+	_hum.pitch_scale = 0.9 + 0.25 * close
+	if _name.visible:
+		var line := ""
+		if waiting > 0:
+			line = "\n%d esperando" % waiting
+			if until > 0:
+				line += " · sale en %d s" % maxi(0, (until - Time.get_ticks_msec()) / 1000)
+		_name.text = portal.title + line

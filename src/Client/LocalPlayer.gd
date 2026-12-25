@@ -3,6 +3,9 @@ extends Node3D
 ## Tu personaje. Predice el movimiento al instante y, cuando llega la respuesta del servidor,
 ## comprueba si acerto. Si no, vuelve al estado del servidor y repite los inputs pendientes.
 
+## Un tick mas simulado.
+signal stepped
+
 const ERROR_TOLERANCE := 0.02 # metros
 const TURN_SPEED := 3.1
 const PAD_TURN_SPEED := 14.0  # con el mando el personaje se gira hacia donde apunta el stick
@@ -22,7 +25,6 @@ var _snapshot: Snapshot
 var _seq := 0
 var _emote := 0            # gesto pedido que aun no ha salido en un input
 var _celebrating := false
-var _moved_until := 0      # hasta que tick se espera un cambio de sitio ordenado por el servidor
 var _yaw := 0.0
 var _pad_walk := false     # stick a medio recorrido: caminar despacio
 var _wait_release := false # el boton que cerro un menu o la rueda no debe hacer saltar ni bucear
@@ -61,7 +63,6 @@ func celebrate() -> void:
 func face(yaw: float) -> void:
 	_yaw = yaw
 	_camera.yaw = yaw
-	_moved_until = motor.clock + Protocol.TICK_RATE
 
 
 ## Reloj de lo que se esta dibujando, entre dos ticks: sirve para poner los obstaculos donde los pisas.
@@ -101,6 +102,7 @@ func _physics_process(_delta: float) -> void:
 		_predicted.pop_front()
 
 	_net.send_input(PlayerInput.pack(_pending, INPUTS_PER_PACKET))
+	stepped.emit()
 
 
 func _reconcile() -> void:
@@ -117,15 +119,16 @@ func _reconcile() -> void:
 		return # nada nuevo confirmado
 	var hit := mine.position.distance_to(s.me.position) < ERROR_TOLERANCE and mine.swimming == s.me.swimming \
 			and mine.velocity.distance_to(s.me.velocity) < 0.2
-	if hit and mine.clock == s.me.clock:
+	var moved := mine.trips != s.me.trips # el servidor lo ha llevado a otro sitio: la prediccion no habia fallado
+	if hit and not moved and mine.clock == s.me.clock and mine.hold == s.me.hold:
 		return
 
 	# El servidor manda: volver a su estado y rehacer lo que aun no ha visto.
-	# Si solo cambia el reloj, o el servidor te llevo a un punto de control, la prediccion no habia fallado.
-	if motor.clock < _moved_until:
-		_moved_until = 0
-	elif not hit:
+	# Que cambie solo el reloj o la espera de la salida tampoco es un fallo.
+	if not hit and not moved:
 		corrections += 1
+		if brain: # en las pruebas, para saber donde
+			print("[correccion] en %.2v, segun el servidor %.2v, velocidad %.2v y %.2v, reloj %d" % [mine.position, s.me.position, mine.velocity, s.me.velocity, s.me.clock])
 	var before := motor.global_position
 	motor.restore(s.me)
 	for i in _pending.size():
@@ -133,8 +136,9 @@ func _reconcile() -> void:
 		_predicted[i] = motor.capture()
 	# El salto se reparte en unas decimas de segundo para que no se note.
 	_smooth_error += before - motor.global_position
-	if _smooth_error.length() > 4:
+	if moved or _smooth_error.length() > 4:
 		_smooth_error = Vector3.ZERO
+		_previous = motor.global_position
 
 
 func _read_controls() -> PlayerInput:

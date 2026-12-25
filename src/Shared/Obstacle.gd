@@ -80,6 +80,21 @@ func place(clock: int) -> void:
 	force_update_transform() # sin esto, la fisica no se entera hasta el tick siguiente
 
 
+## Donde esta la viajera en ese tick. La colision puede ir por el reloj de otro jugador: para calcular, usa esto.
+func spot(clock: int) -> Vector3:
+	return _home.origin + _offset(clock)
+
+
+func home() -> Vector3:
+	return _home.origin
+
+
+## El extremo de su recorrido mas cercano a un punto.
+func nearest_end(p: Vector3) -> Vector3:
+	var end := _home.origin + travel
+	return _home.origin if p.distance_squared_to(_home.origin) < p.distance_squared_to(end) else end
+
+
 ## Lo que la viajera arrastra en este tick a quien tenia los pies encima. Un StaticBody3D no lleva a nadie.
 func carry(feet: Vector3, clock: int) -> Vector3:
 	if type != Type.TRAVELER:

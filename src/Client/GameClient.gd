@@ -22,6 +22,11 @@ var _preview := CharacterVisual.new()
 var _preview_placed := false
 var _ambience: Ambience
 var _race: RaceView
+var _journey: Journey
+var _ghost: Ghost # null si no hay donde guardarlo
+var _doors: Dictionary[String, Door] = {}
+var _portals: Dictionary[String, PortalView] = {}
+var _known_portals: Array = []
 var _birds := Birds.new()
 var _animals: Dictionary[int, AnimalVisual] = {}
 var _ui := CanvasLayer.new()
@@ -38,6 +43,9 @@ var _clock := 0.0
 var _ping_timer := 0.0
 var _ping := 0
 var _bot_seconds := 0
+var _my_id := 0
+var _trips_done := 0
+var _queued_at := "" # puerta en la que estas apuntado
 
 
 func start(net: NetApi, port: int, bot: bool) -> void:
@@ -68,8 +76,23 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	add_child(_ambience)
 	_race = RaceView.new(_world)
 	_world.add_child(_race)
-	for boat in Obstacle.boats():
-		boat.ride(Ferryman.new(boat))
+	_add_ferrymen(_world)
+	_doors = Door.all_in(_world)
+	for d: Door in _doors.values():
+		if d.portal and Platform.draws:
+			_portals[d.id] = PortalView.new(d.portal)
+			d.portal.add_child(_portals[d.id])
+	_journey = Journey.new(_world, _load_seen(), _bot)
+	add_child(_journey)
+	_journey.map_added.connect(func(map: Node3D) -> void:
+		_race.add_map(map)
+		_add_ferrymen(map))
+	_journey.map_removed.connect(_race.remove_map)
+	_journey.loaded.connect(_on_map_loaded)
+	_journey.failed.connect(_on_map_failed)
+	if not _bot or Platform.arg("data") != "":
+		_ghost = Ghost.new(Platform.arg("data", "user://"))
+		_world.add_child(_ghost)
 	_camera.make_current()
 
 	net.characters_received.connect(_on_characters)
@@ -84,6 +107,16 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	net.race_point_received.connect(_on_race_point)
 	net.race_result_received.connect(_on_race_result)
 	net.race_board_received.connect(_race.set_board)
+	net.race_place_received.connect(func(place: int, of: int) -> void:
+		_race.place = place
+		_race.racers = of)
+	net.race_table_received.connect(_on_race_table)
+	net.door_opened.connect(_on_door)
+	net.queue_received.connect(_on_queue)
+	net.invited.connect(_on_invited)
+	net.travel_received.connect(_on_travel)
+	net.match_waiting_received.connect(_journey.set_missing)
+	net.portals_received.connect(_on_portals)
 	net.turned.connect(func(yaw: float) -> void:
 		if _local:
 			_local.face(yaw))
@@ -123,6 +156,16 @@ func _save_setting(section: String, key: String, value: Variant) -> void:
 	var error := cfg.save(SETTINGS_PATH)
 	if error != OK:
 		push_warning("No se pudo guardar %s: %s" % [ProjectSettings.globalize_path(SETTINGS_PATH), error_string(error)])
+
+
+## Las pantallas de carga que ya se leyeron alguna vez.
+func _load_seen() -> Dictionary:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	var seen := {}
+	for id in cfg.get_section_keys("vistos") if cfg.has_section("vistos") else PackedStringArray():
+		seen[id] = true
+	return seen
 
 
 func _save_volume(volume: float) -> void:
@@ -242,27 +285,16 @@ func _on_characters(list: Array) -> void:
 
 	if _bot:
 		if _characters.is_empty():
-			_net.send_create(_random_character())
+			var letters := "" # los nombres no admiten numeros
+			for i in 6:
+				letters += char(97 + randi() % 26)
+			_net.send_create(CharacterData.random("Bot" + letters))
 		else:
 			_enter(_characters[0])
 	elif _characters.is_empty():
 		_show_create()
 	else:
 		_show_select()
-
-
-static func _random_character() -> CharacterData:
-	var c := CharacterData.new()
-	c.name = "Bot"
-	for i in 6:
-		c.name += char(97 + randi() % 26)
-	c.kind = randi() % CharacterOptions.CLASSES.size()
-	c.skin = randi() % 6
-	c.hair = randi() % CharacterOptions.HAIRS.size()
-	c.cloth = randi() % CharacterOptions.CLOTHS.size()
-	c.cape = randf() < 0.5
-	c.head_gear = randf() < 0.5
-	return c
 
 
 func _show_select() -> void:
@@ -311,19 +343,26 @@ func _enter(c: CharacterData) -> void:
 	_net.send_enter(c.id)
 
 
-func _on_entered(_id: int, at: Vector3, yaw: float, tick: int) -> void:
+func _on_entered(id: int, at: Vector3, yaw: float, tick: int) -> void:
 	if not _entering:
 		return
 	_preview.visible = false
+	_my_id = id
+	_queued_at = ""
 	_last_tick = 0
 	_local = LocalPlayer.new(_net, _camera)
 	if _bot:
 		var race := Platform.has_flag("race") or Platform.arg("race") != ""
-		_local.brain = RaceBrain.new(_race, Platform.arg("race")) if race else BotBrain.new()
+		_local.brain = RunnerBot.new(_race, Platform.arg("race")) if race else BotBrain.new()
 		if race:
-			_local.brain.lost.connect(_net.send_race_return)
+			_local.brain.runner.lost.connect(_net.send_race_return)
 	_world.add_child(_local)
 	_local.spawn(_entering, at, yaw, tick)
+	if _ghost:
+		_local.stepped.connect(func() -> void:
+			var elapsed := _race.run_clock(_local.motor.clock)
+			if elapsed >= 0 and _race.racers == 1:
+				_ghost.record(_local.motor, int(elapsed)))
 	_camera.enabled = true
 
 	var hud := Hud.new(_entering)
@@ -335,7 +374,14 @@ func _on_entered(_id: int, at: Vector3, yaw: float, tick: int) -> void:
 	hud.volume_changed.connect(_save_volume)
 	hud.race_return.connect(_race_return)
 	hud.race_quit.connect(_race_quit)
+	hud.rematch.connect(_rematch)
+	hud.queue_left.connect(func() -> void:
+		_net.send_quit()
+		_toggle_menu())
+	hud.match_chosen.connect(_on_match_chosen)
+	hud.match_cancelled.connect(_close_match)
 	_set_screen(hud)
+	_show_portals()
 
 
 func _emote(index: int) -> void:
@@ -349,14 +395,150 @@ func _on_wheel_toggled(open: bool) -> void:
 		_local.ignore_held_buttons() # Circulo cancela la rueda, y tambien bucea
 
 
+# ---------- Puertas y viajes ----------
+
+static func _add_ferrymen(map: Node3D) -> void:
+	for boat in Obstacle.boats():
+		if map.is_ancestor_of(boat):
+			boat.ride(Ferryman.new(boat))
+
+
+func _title_of(door: String) -> String:
+	return _doors[door].title if _doors.has(door) else ""
+
+
+func _on_door(door: String) -> void:
+	if not _local or _screen is not Hud or not _doors.has(door) or _journey.busy():
+		return
+	if _bot:
+		if _local.brain is RunnerBot and _local.brain.door == door:
+			_local.brain.stop_here()
+			_net.send_join(door, _local.brain.kind, 4, RaceBrain.Level.HARD)
+		return
+	if _screen.menu_open():
+		_toggle_menu()
+	Sfx.play_ui("rueda_elegir", -6)
+	_screen.open_match(_doors[door], _offline == null)
+	_camera.disable()
+	_pad.focus_screen()
+
+
+func _on_match_chosen(door: String, kind: NetApi.Join, bots: int, level: int) -> void:
+	_net.send_join(door, kind, bots, level)
+	_close_match()
+
+
+func _close_match() -> void:
+	if _screen is Hud and _screen.match_open():
+		_screen.close_match()
+		_camera.enabled = true
+
+
+func _on_queue(door: String, people: int, seconds: int, mine: bool) -> void:
+	if _portals.has(door):
+		_portals[door].waiting = people
+		_portals[door].until = Time.get_ticks_msec() + seconds * 1000 if seconds >= 0 else 0
+	if not _screen is Hud:
+		return
+	if mine:
+		_queued_at = door
+		_screen.set_queue(_title_of(door), people, seconds)
+	elif _queued_at == door:
+		_queued_at = ""
+		_screen.set_queue("", 0, 0)
+
+
+func _on_invited(door: String, seconds: int) -> void:
+	if _screen is not Hud:
+		return
+	_screen.set_invite(_title_of(door), seconds)
+	if seconds > 0:
+		Sfx.play_ui("carrera_punto", -4)
+		if _bot:
+			_net.send_accept()
+
+
+func _on_travel(door: String, at: Vector3) -> void:
+	if not _local or _screen is not Hud:
+		return
+	_close_match()
+	_close_result()
+	if _screen.menu_open():
+		_toggle_menu()
+	_camera.disable()
+	Sfx.play_ui("portal_cruzar", -6)
+	if door == "":
+		await _journey.go_home()
+		if _local and not _journey.busy():
+			_camera.enabled = true
+	elif _doors.has(door):
+		_journey.go(_doors[door], at)
+
+
+func _on_map_loaded() -> void:
+	if not _bot and _local:
+		for id: String in _doors:
+			if _journey.has_seen(id):
+				_save_setting("vistos", id, true)
+	_net.send_loaded()
+
+
+func _on_map_failed() -> void:
+	_net.send_quit()
+	_camera.enabled = _local != null
+	_on_error("No se pudo cargar el mapa.")
+
+
+func _on_portals(known: Array, found: String) -> void:
+	_known_portals = known
+	_show_portals()
+	if found != "" and _screen is Hud:
+		_screen.notify_player("Portal descubierto: %s" % _title_of(found))
+		Sfx.play_ui("carrera_record", -10)
+
+
+func _show_portals() -> void:
+	if _screen is not Hud:
+		return
+	var names := PackedStringArray()
+	for d: Door in _doors.values():
+		if d.portal:
+			names.append(d.title if _known_portals.has(d.id) else "???")
+	_screen.set_portals(names)
+
+
 # ---------- Carrera ----------
 
-func _on_race_state(track: String, state: int) -> void:
+func _on_race_state(track: String, state: int, racers: int) -> void:
 	if not _local:
 		return
-	_race.change(track, state)
-	if state != RaceTrack.State.FINISHED:
-		_close_result()
+	var before := _race.state
+	_race.change(track, state, racers)
+	match state:
+		RaceTrack.State.COUNTDOWN:
+			_close_result()
+			if _journey.busy():
+				_journey.arrive()
+				_camera.enabled = true
+			_close_match()
+			if _ghost:
+				if racers == 1:
+					_ghost.start(_race.track, _entering)
+				else:
+					_ghost.stop()
+		RaceTrack.State.FREE:
+			_close_result()
+			if _ghost:
+				_ghost.stop()
+		RaceTrack.State.FINISHED:
+			if before == RaceTrack.State.RUNNING:
+				_open_result(0, 0) # si has llegado, el tiempo viene en el mensaje siguiente
+	if _bot:
+		print("[carrera] %s en «%s» con %d" % [RaceTrack.State.find_key(state), track, racers])
+		if state == RaceTrack.State.RUNNING and _local.brain is RunnerBot and _local.brain.trips:
+			_trips_done += 1
+			print("[viaje] %d, correcciones %d, %d nodos, %.1f MB" % [_trips_done, _local.corrections, get_tree().get_node_count(), OS.get_static_memory_usage() / 1e6])
+			_net.send_quit()
 
 
 func _on_race_point(next: int, ticks: int) -> void:
@@ -368,32 +550,59 @@ func _on_race_point(next: int, ticks: int) -> void:
 func _on_race_result(_track: String, ticks: int, previous_best: int) -> void:
 	if not _local or _screen is not Hud:
 		return
-	if _screen.menu_open():
-		_toggle_menu()
 	Sfx.play_ui("carrera_record" if previous_best == 0 or ticks < previous_best else "carrera_meta", -6)
 	_local.celebrate()
-	_screen.show_result(ticks, previous_best)
-	_camera.disable() # quieto mientras elige
-	_pad.focus_screen()
+	_open_result(ticks, previous_best)
+	if _ghost and _race.racers == 1:
+		_ghost.finish(ticks)
 	if _bot:
 		print("[carrera] meta en %s, récord anterior %s, correcciones %d" % [RaceTrack.format(ticks), RaceTrack.format(previous_best), _local.corrections])
-		get_tree().create_timer(2.5).timeout.connect(_race_return)
+		if _race.racers == 1:
+			get_tree().create_timer(2.5).timeout.connect(_rematch)
+
+
+func _open_result(ticks: int, previous_best: int) -> void:
+	if _screen is not Hud:
+		return
+	if _screen.menu_open():
+		_toggle_menu()
+	_screen.show_result(ticks, previous_best, _race.racers == 1)
+	_camera.disable() # quieto mientras elige
+	_pad.focus_screen()
+
+
+func _on_race_table(rows: Array, ticks_left: int, final: bool) -> void:
+	if _screen is not Hud or not _screen.result_open():
+		return
+	_screen.show_table(rows, _my_id, ticks_left, final)
+	if _bot and final:
+		var line := rows.map(func(r: Array) -> String: return "%s %s" % [r[1], RaceTrack.format(r[2])])
+		print("[carrera] clasificacion: ", ", ".join(PackedStringArray(line)))
+		get_tree().create_timer(1.5).timeout.connect(_rematch)
 
 
 func _close_result() -> void:
 	if _screen is Hud and _screen.result_open():
 		_screen.hide_result()
-		_camera.enabled = true
+		_camera.enabled = not _journey.busy()
 
 
-## Volver al punto de control o, desde el resultado, a la salida. Decide el servidor.
+## Volver al punto de control. Decide el servidor.
 func _race_return() -> void:
 	_net.send_race_return()
 	_leave_race_menu()
 
 
+func _rematch() -> void:
+	if not _local:
+		return
+	_net.send_rematch()
+	if _screen is Hud and _screen.result_open():
+		_screen.rematch_asked()
+
+
 func _race_quit() -> void:
-	_net.send_race_quit()
+	_net.send_quit()
 	_leave_race_menu()
 
 
@@ -419,7 +628,10 @@ func _on_player_left(id: int) -> void:
 
 func _clear_world() -> void:
 	_camera.disable()
+	_journey.cancel()
 	_race.reset()
+	if _ghost:
+		_ghost.stop()
 	if _local:
 		_local.queue_free()
 		_local = null
@@ -433,7 +645,10 @@ func _clear_world() -> void:
 
 
 func _toggle_menu() -> void:
-	if _screen is not Hud:
+	if _screen is not Hud or _journey.busy():
+		return
+	if _screen.match_open():
+		_close_match()
 		return
 	if _screen.result_open():
 		_race_quit()
@@ -485,12 +700,16 @@ func _unhandled_input(e: InputEvent) -> void:
 				_emote(i + extra)
 		if _screen is Hud and e.is_action_pressed("wheel"):
 			_screen.open_wheel(e is InputEventJoypadButton)
+		if _screen is Hud and _screen.invite_open() and e.is_action_pressed("enter_match"):
+			_net.send_accept()
+			_screen.set_invite("", 0)
+			_screen.notify_player("Esperando a los demás…")
 		if _local and e.is_action_pressed("pad_recenter"):
 			_camera.recenter(_local.motor.yaw)
 	if e.is_action_pressed("menu"):
 		_toggle_menu()
 	elif e.is_action_pressed("pad_back"):
-		if _screen is Hud and (_screen.menu_open() or _screen.result_open()):
+		if _screen is Hud and (_screen.menu_open() or _screen.result_open() or _screen.match_open()):
 			_toggle_menu()
 		elif _screen is CreateScreen and not _characters.is_empty():
 			_show_select()
@@ -520,7 +739,7 @@ func _process(delta: float) -> void:
 
 	# En los menus no hay partida, pero el lago se ve de fondo: que se mueva igual.
 	Obstacle.draw_all(_local.drawn_clock() if _local else Time.get_ticks_msec() * 0.001 * Protocol.TICK_RATE)
-	_race.update()
+	_race.update(_local.motor if _local else null)
 
 	if not _local:
 		_menu_camera()
@@ -530,7 +749,9 @@ func _process(delta: float) -> void:
 
 	_clock += delta
 	for r: RemotePlayer in _remotes.values():
-		r.render(_clock, delta)
+		r.render(_clock, _last_tick / float(Protocol.TICK_RATE), delta)
+	if _ghost:
+		_ghost.draw(_race.run_clock(_local.drawn_clock()), delta)
 	for a: AnimalVisual in _animals.values():
 		a.render(_clock - FAUNA_DELAY, delta)
 
@@ -543,7 +764,7 @@ func _process(delta: float) -> void:
 			print("[bot] %d s, ping %d ms, correcciones %d, ve a %d, %s en %.1v" % [_bot_seconds, _ping, _local.corrections,
 				visible_remotes, PlayerMotor.Anim.find_key(_local.motor.anim), _local.motor.global_position])
 	if _screen is Hud:
-		_screen.refresh(_local.motor.anim, _remotes.size() + 1, -1 if _offline else _ping, _local.corrections, WaterVolume.depth_at(_camera.global_position) > 0)
+		_screen.refresh(_local.motor.anim, _remotes.keys().filter(func(id: int) -> bool: return id > 0).size() + 1, -1 if _offline else _ping, _local.corrections, WaterVolume.depth_at(_camera.global_position) > 0)
 		_screen.refresh_race(_race)
 
 

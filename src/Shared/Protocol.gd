@@ -1,7 +1,7 @@
 class_name Protocol
 ## Constantes que cliente y servidor deben compartir. Si cambias el formato de un mensaje, sube VERSION.
 
-const VERSION := 3
+const VERSION := 4
 const DEFAULT_PORT := 7777
 const MAX_PEERS := 64
 
@@ -21,5 +21,10 @@ const INTEREST_RADIUS := 90.0
 ## Los animales van aparte y mas despacio: 60 / 6 = 10 veces por segundo, y solo los cercanos.
 const TICKS_PER_FAUNA := 6
 const FAUNA_RADIUS := 80.0
+
+## Los mapas aparte se cargan en huecos lejos del valle y entre si: nadie ve ni oye a quien juega en otro.
+const MAPS_AT := Vector3(2000, 0, 0)
+const MAP_SPACING := 600.0
+const MAP_SLOTS := 16
 
 const MAX_CHARACTERS_PER_ACCOUNT := 6

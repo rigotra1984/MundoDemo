@@ -18,12 +18,14 @@ static func register() -> void:
 	_keys("walk", [KEY_SHIFT])
 	_keys("menu", [KEY_ESCAPE])
 	_keys("wheel", [KEY_TAB])
+	_keys("enter_match", [KEY_G])
 	for i in Emotes.ALL.size():
 		_keys("emote_%d" % (i + 1), [KEY_1 + i])
 
 	_pad("jump", JOY_BUTTON_A)
 	_pad("dive", JOY_BUTTON_B)
 	_pad("wheel", JOY_BUTTON_LEFT_SHOULDER) # caminar despacio: stick izquierdo a medio recorrido
+	_pad("enter_match", JOY_BUTTON_Y) # Triangulo: solo cuando hay una partida lista
 	_pad("menu", JOY_BUTTON_START) # Options
 	# Atajos sin abrir la rueda: la cruceta hace los gestos 1 a 4; con R1 pulsado, los 5 a 8.
 	_pad("emote_1", JOY_BUTTON_DPAD_UP)
