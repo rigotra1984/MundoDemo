@@ -4,10 +4,11 @@ class_name MatchMaker
 ## mueve y sale.
 
 ## Modo escrito en el portal -> la clase que lo juega. Un modo nuevo se añade aqui.
-static var MODES := {"carrera": RaceMode, "arena": ArenaMode}
+static var MODES := {"carrera": RaceMode, "arena": ArenaMode, "banderas": FlagMode}
 
 const QUEUE_SECONDS := 20  # desde que se apunta el primero
 const INVITE_SECONDS := 20 # para aceptar cuando esta lista
+const SEAT_SECONDS := 60   # lo que se ve el aviso de volver a tu partida
 const TOP := 5
 const DUMMY_ID := -1 # el bot de la zona de practica; los de las partidas van detras
 const BOT_NAMES := ["Alba", "Bruno", "Candela", "Dario", "Elvira", "Fermin", "Greta", "Hugo", "Irene", "Jacinto",
@@ -50,6 +51,10 @@ func _init(host: GameServer, net: NetApi, store: CharacterStore, world: Node3D) 
 	net.loaded_received.connect(_on_loaded)
 	net.rematch_received.connect(_on_rematch)
 	net.quit_received.connect(_on_quit)
+	net.call_received.connect(func(peer: int, what: int) -> void:
+		var p := _host.player(peer)
+		if p and p.game:
+			p.game.call_out(p, what))
 	net.race_return_received.connect(func(peer: int) -> void:
 		var p := _host.player(peer)
 		if p and p.game:
@@ -68,11 +73,23 @@ func entered(p: ServerPlayer) -> void:
 	_net.send_portals(p.id, p.character.portals, "")
 	for g in _groups:
 		_send_queue_to(p, g)
+	var pending := _seat_of(p)
+	if pending:
+		_net.send_invite(p.id, pending.door.id, SEAT_SECONDS)
+
+
+## La partida en la que se corto y que aun le guarda el sitio, o null.
+func _seat_of(p: ServerPlayer) -> Match:
+	for m in _matches:
+		if m.has_seat(p):
+			return m
+	return null
 
 
 func left(p: ServerPlayer) -> void:
 	_leave_groups(p)
 	if p.game:
+		p.game.keep_seat(p)
 		p.game.remove(p)
 
 
@@ -93,7 +110,11 @@ func moved(p: ServerPlayer) -> void:
 			_net.send_portals(p.id, p.character.portals, d.id)
 		if p.door == "" and d.crossed(here):
 			p.door = d.id
-			_net.send_door(p.id, d.id)
+			var pending := _seat_of(p)
+			if pending and pending.door == d:
+				_net.send_invite(p.id, d.id, SEAT_SECONDS)
+			else:
+				_net.send_door(p.id, d.id)
 
 
 func step(tick: int) -> void:
@@ -118,7 +139,9 @@ func _on_join(peer: int, id: String, kind: int, bots: int, level: int, teams: bo
 	var d := doors[id]
 	bots = clampi(bots, 0, d.most() - 1)
 	level = clampi(level, 0, RaceBrain.LEVELS.size() - 1)
-	teams = teams and d.has_teams()
+	teams = d.always_teams() or teams and d.has_teams()
+	if d.always_teams() and kind == NetApi.Join.SOLO:
+		kind = NetApi.Join.BOTS
 	match kind:
 		NetApi.Join.SOLO:
 			_leave_groups(p)
@@ -139,11 +162,22 @@ func _on_accept(peer: int) -> void:
 	var g := _group_of(p) if p else null
 	if g and g.inviting and not g.accepted.has(p):
 		g.accepted.append(p)
+	elif p and not g and not p.game:
+		var m := _seat_of(p)
+		if m:
+			_bring(p, m)
+		else:
+			_net.send_error(peer, "Esa partida ya ha terminado.")
 
 
 func _on_loaded(peer: int) -> void:
 	var p := _host.player(peer)
-	if not p or not p.game or not p.away or p.game.state != Match.State.WAITING or p.game.is_ready(p):
+	if p:
+		_on_loaded_by(p)
+
+
+func _on_loaded_by(p: ServerPlayer) -> void:
+	if not p.game or not p.away or not p.game.awaits(p) or p.game.is_ready(p):
 		return
 	p.place(p.game.arrival(p), MotorState.FOREVER)
 	_net.send_turned(p.id, p.motor.yaw)
@@ -259,8 +293,10 @@ func _busy(d: Door) -> bool:
 # ---------- Partidas ----------
 
 func _start(d: Door, who: Array[ServerPlayer], bots: int, level: int, teams: bool) -> void:
-	if teams: # tantos en un lado como en otro: 2 contra 2 o 3 contra 3
-		bots = (4 if who.size() + bots <= 4 else 6) - who.size()
+	if teams: # tantos en un lado como en otro
+		var wanted := maxi(who.size(), bots + 1) if d.always_teams() else who.size() + bots
+		var sizes := d.sizes().filter(func(n: int) -> bool: return n >= wanted)
+		bots = (sizes[0] if not sizes.is_empty() else d.most()) - who.size()
 	var map: Node3D
 	if d.map != "":
 		map = _open_map(d)
@@ -275,16 +311,21 @@ func _start(d: Door, who: Array[ServerPlayer], bots: int, level: int, teams: boo
 	m.teams = teams
 	_matches.append(m)
 	for p in who:
-		p.door = d.id
-		m.add(p)
-		if map:
-			p.away = true
-			p.home = d.portal.front()
-			_net.send_travel(p.id, d.id, map.position)
-		else:
-			m.ready(p)
+		_bring(p, m)
 	for i in mini(bots, d.most() - who.size()):
 		add_bot(m)
+
+
+## Mete a una persona en una partida: si tiene mapa propio, de viaje.
+func _bring(p: ServerPlayer, m: Match) -> void:
+	p.door = m.door.id
+	m.add(p)
+	if m.map:
+		p.away = true
+		p.home = m.door.portal.front()
+		_net.send_travel(p.id, m.door.id, m.map.position)
+	else:
+		m.ready(p)
 
 
 ## Una copia del mapa en el primer hueco libre, o null.

@@ -28,6 +28,13 @@ func _init(names: Array[String]) -> void:
 	_names = names
 
 
+## Otras acciones, por ejemplo en una partida por equipos.
+func set_names(names: Array[String]) -> void:
+	if names != _names:
+		close(false)
+		_names = names
+
+
 func _ready() -> void:
 	Ui.fill_screen(self)
 	var glass := ShaderMaterial.new()

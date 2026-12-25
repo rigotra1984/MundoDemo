@@ -23,6 +23,8 @@ const STONE_DARK := Color("6f6c63")
 		color = value
 		if _membrane:
 			_membrane.set_shader_parameter("color", color)
+## El segundo color de la membrana, si lleva dos: transparente, no lleva.
+@export var second_color := Color.TRANSPARENT
 @export_file("*.tscn") var map := ""
 
 @export_group("Pantalla de carga")
@@ -112,6 +114,7 @@ func _draw_membrane() -> void:
 	_membrane = ShaderMaterial.new()
 	_membrane.shader = load("res://shaders/portal.gdshader")
 	_membrane.set_shader_parameter("color", color)
+	_membrane.set_shader_parameter("second", second_color if second_color.a > 0 else color)
 	_membrane.set_shader_parameter("size", INNER)
 	var quad := QuadMesh.new()
 	quad.size = INNER

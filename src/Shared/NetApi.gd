@@ -21,6 +21,7 @@ signal loaded_received(peer: int)
 signal rematch_received(peer: int)
 signal quit_received(peer: int)
 signal race_return_received(peer: int)
+signal call_received(peer: int, what: int)
 
 @rpc("any_peer") func ToServerLogin(version: int, token: String) -> void:
 	if _serves(): login_received.emit(_sender(), version, token)
@@ -49,6 +50,9 @@ signal race_return_received(peer: int)
 ## Corriendo, volver al ultimo punto de control.
 @rpc("any_peer") func ToServerRaceReturn() -> void:
 	if _serves(): race_return_received.emit(_sender())
+## Un aviso rapido a tu equipo. what es un FlagField.Call.
+@rpc("any_peer") func ToServerCall(what: int) -> void:
+	if _serves(): call_received.emit(_sender(), what)
 # Los datos que cambian 60 veces por segundo van sin garantia de entrega: si uno se pierde, ya viene otro.
 @rpc("any_peer", "call_remote", "unreliable", 1) func ToServerInput(data: PackedByteArray) -> void:
 	if _serves(): input_received.emit(_sender(), data)
@@ -60,6 +64,7 @@ func send_create(c: CharacterData) -> void: _send(1, ToServerCreate, [c.to_dict(
 func send_delete(id: String) -> void: _send(1, ToServerDelete, [id])
 func send_enter(id: String) -> void: _send(1, ToServerEnter, [id])
 func send_leave() -> void: _send(1, ToServerLeave, [])
+func send_call_out(what: int) -> void: _send(1, ToServerCall, [what])
 func send_race_return() -> void: _send(1, ToServerRaceReturn, [])
 func send_join(door: String, kind: Join, bots: int, level: int, teams: bool) -> void: _send(1, ToServerJoin, [door, kind, bots, level, teams])
 func send_accept() -> void: _send(1, ToServerAccept, [])
@@ -94,6 +99,9 @@ signal match_waiting_received(missing: Array)
 signal portals_received(known: Array, found: String)
 signal arena_received(state: int, bout: int, winner: String, rows: Array, ticks_left: int, best: int)
 signal push_landed(power: float)
+signal flags_received(state: int, score: Array, flags: Array, rows: Array, ticks_left: int)
+signal flag_news_received(what: int, team: int, who: String)
+signal call_heard(id: int, what: int)
 
 @rpc func ToClientCharacters(list: Array) -> void: characters_received.emit(list)
 @rpc func ToClientError(message: String) -> void: error_received.emit(message)
@@ -118,6 +126,10 @@ signal push_landed(power: float)
 @rpc func ToClientArena(state: int, bout: int, winner: String, rows: Array, ticks_left: int, best: int) -> void:
 	arena_received.emit(state, bout, winner, rows, ticks_left, best)
 @rpc func ToClientPushLanded(power: float) -> void: push_landed.emit(power)
+@rpc func ToClientFlags(state: int, score: Array, flags: Array, rows: Array, ticks_left: int) -> void:
+	flags_received.emit(state, score, flags, rows, ticks_left)
+@rpc func ToClientFlagNews(what: int, team: int, who: String) -> void: flag_news_received.emit(what, team, who)
+@rpc func ToClientCall(id: int, what: int) -> void: call_heard.emit(id, what)
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientSnapshot(data: PackedByteArray) -> void:
 	_delayed(snapshot_received.emit.bind(data))
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientFauna(data: PackedByteArray) -> void:
@@ -161,6 +173,15 @@ func send_arena(peer: int, state: int, bout: int, winner: String, rows: Array, t
 	_send(peer, ToClientArena, [state, bout, winner, rows, ticks_left, best])
 ## Tu empujon ha dado a alguien. Al empujado se lo dice su foto.
 func send_push_landed(peer: int, power: float) -> void: _send(peer, ToClientPushLanded, [power])
+## Todo el estado de la Guerra de Banderas, cada vez que algo cambia. state es un FlagField.State; score, [azul, rojo];
+## flags, la azul y la roja: [FlagField.FlagState, donde, quien la lleva, ticks para volver sola];
+## rows: [id, nombre, equipo, capturas, devoluciones, derribos], de mejor a peor.
+func send_flags(peer: int, state: int, score: Array, flags: Array, rows: Array, ticks_left: int) -> void:
+	_send(peer, ToClientFlags, [state, score, flags, rows, ticks_left])
+## Para el rotulo y el sonido. what es un FlagField.News; team, de quien es la bandera; who, quien lo ha hecho, o "".
+func send_flag_news(peer: int, what: int, team: int, who: String) -> void: _send(peer, ToClientFlagNews, [what, team, who])
+## Alguien de tu equipo avisa.
+func send_call(peer: int, id: int, what: int) -> void: _send(peer, ToClientCall, [id, what])
 func send_snapshot(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientSnapshot, [data])
 func send_fauna(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientFauna, [data])
 

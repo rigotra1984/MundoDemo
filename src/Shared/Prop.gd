@@ -10,6 +10,8 @@ enum Shape { NONE, TRUNK, BOX, MESH }
 @export var model_scale := 1.0
 @export var collision := Shape.MESH
 @export var trunk_radius := 0.4
+## Cambia lo azul del modelo por rojo.
+@export var red := false
 
 ## Radio en metros que ocupa en el suelo. Los animales lo usan para rodearlo.
 var footprint := 0.0
@@ -29,9 +31,22 @@ func _ready() -> void:
 		if mesh.mesh and collision != Shape.NONE:
 			_add_shape(mesh)
 	if Platform.draws:
+		if red:
+			for mesh: MeshInstance3D in meshes:
+				_paint_red(mesh)
 		add_child(node)
 	else:
 		node.free() # el servidor solo necesita la colision
+
+
+static func _paint_red(mesh: MeshInstance3D) -> void:
+	var original := mesh.mesh.surface_get_material(0) as BaseMaterial3D
+	if not original:
+		return
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/tenir.gdshader")
+	m.set_shader_parameter("atlas", original.albedo_texture)
+	mesh.material_override = m
 
 
 func _add_shape(mesh: MeshInstance3D) -> void:

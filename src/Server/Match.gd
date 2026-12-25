@@ -156,6 +156,19 @@ func arrival(_p: ServerPlayer) -> Transform3D: return Transform3D.IDENTITY
 ## Tras cada input simulado, no una vez por tick: quien se pone al dia de golpe no debe saltarse nada.
 func moved(_p: ServerPlayer) -> void: pass
 
+## Si el mapa que acaba de cargar esa persona es para entrar en esta partida.
+func awaits(_p: ServerPlayer) -> bool: return state == State.WAITING
+
+## Se le ha cortado la conexion. Si el modo le guarda el sitio, has_seat dira que puede volver.
+func keep_seat(_p: ServerPlayer) -> void: pass
+func has_seat(_p: ServerPlayer) -> bool: return false
+
+## A quien hay que ver aunque este lejos.
+func always_seen(_p: ServerPlayer) -> bool: return false
+
+## Un aviso rapido a su equipo.
+func call_out(_p: ServerPlayer, _what: int) -> void: pass
+
 ## Volver a un sitio seguro del mapa, porque lo pide o porque se ha caido fuera.
 func rescue(_p: ServerPlayer) -> void: pass
 

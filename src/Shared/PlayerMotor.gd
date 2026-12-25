@@ -34,6 +34,7 @@ const DODGE_TICKS := 15
 const DODGE_SPEED := 16.0      # 4 m en total
 const DODGE_EVERY := 180
 const PUSH_POSE := 18          # ticks que se le ve golpear
+const LOADED_SPEED := 0.9      # con una bandera a cuestas, en tierra y en el agua
 
 # Profundidad medida desde los pies hasta la superficie del agua.
 const FLOAT_DEPTH := 1.2       # donde flotas
@@ -79,7 +80,14 @@ var used := false
 ## La habilidad (Abilities.Type) que alcanza a otros en este tick, o NONE. A quien, lo decide el servidor.
 var cast := Abilities.NONE
 
+# Bandera: ver MotorState.
+var carrying := false
+var loads := 0
+## Ha soltado en este tick lo que llevaba, porque ha querido.
+var let_go := false
+
 var _jump_held := false
+var _drop_held := false
 var _dodge_held := false
 var _ability_held := false
 var _dodge_anim := Anim.DODGE
@@ -127,6 +135,9 @@ func capture() -> MotorState:
 	s.parry = parry
 	s.fallen = fallen
 	s.ability_held = _ability_held
+	s.carrying = carrying
+	s.loads = loads
+	s.drop_held = _drop_held
 	return s
 
 
@@ -154,6 +165,9 @@ func restore(s: MotorState) -> void:
 	parry = s.parry
 	fallen = s.fallen
 	_ability_held = s.ability_held
+	carrying = s.carrying
+	loads = s.loads
+	_drop_held = s.drop_held
 
 
 ## Quieto en la parrilla de salida.
@@ -228,6 +242,14 @@ func parried() -> void:
 	pushes = (pushes + 1) & 0xFF
 
 
+## El servidor le da la bandera, o se la quita. Como los golpes, el cliente se entera por un contador: loads.
+func load_up(now: bool) -> void:
+	carrying = now
+	loads = (loads + 1) & 0xFF
+	if now:
+		ability = 0
+
+
 func _interrupt() -> void:
 	charge = 0
 	ability = 0
@@ -246,6 +268,7 @@ func simulate(input: PlayerInput) -> void:
 	if held():
 		input = _still(input)
 		jump_pressed = false
+	_drop_step(input)
 	_fight_step(input)
 	if stun > 0 or dodge > 0 or using(Abilities.Type.TRIP):
 		input = _still(input)
@@ -302,6 +325,15 @@ static func _still(input: PlayerInput) -> PlayerInput:
 	return i
 
 
+## Soltar la bandera: bucear, pero en tierra.
+func _drop_step(input: PlayerInput) -> void:
+	var held_now := input.has(PlayerInput.DOWN)
+	let_go = carrying and held_now and not _drop_held and not swimming
+	_drop_held = held_now
+	if let_go:
+		carrying = false
+
+
 ## Recargas, empujon, esquiva y habilidad. Solo cuenta lo que haces tu: a quien le das no se predice.
 func _fight_step(input: PlayerInput) -> void:
 	struck = -1.0
@@ -331,7 +363,7 @@ func _fight_step(input: PlayerInput) -> void:
 	if swimming or stun > 0 or dodge > 0 or ability > 0 and mine.busy or not can_fight():
 		charge = 0
 		return
-	if wants_ability and ability_wait == 0 and slow == 0 and (grounded or mine.air):
+	if wants_ability and ability_wait == 0 and slow == 0 and not carrying and (grounded or mine.air):
 		_start_ability(mine, input)
 		return
 	if wants_dodge and dodge_wait == 0 and grounded and slow == 0: # con el cepo en el pie, ni esquivas ni habilidades
@@ -454,6 +486,8 @@ func _ground_step(input: PlayerInput, depth: float, jump_pressed: bool) -> bool:
 		speed *= Abilities.ALL[kind].speed
 	if slow > 0:
 		speed *= Abilities.SLOW_SPEED
+	if carrying:
+		speed *= LOADED_SPEED
 
 	# En el suelo respondes al instante; en el aire casi conservas la inercia.
 	var accel := 70.0 if grounded else 9.0
@@ -499,6 +533,8 @@ func _swim_step(input: PlayerInput, depth: float, jump_pressed: bool) -> bool:
 		wish = wish.normalized()
 
 	var speed := SWIM_BACK_SPEED if input.move_z < 0 else SWIM_SPEED
+	if carrying:
+		speed *= LOADED_SPEED
 	var accel := 45.0 if velocity.length_squared() > 49 else 14.0 # el agua frena una caida fuerte
 	var v := velocity.move_toward(wish * speed, accel * Protocol.DT)
 

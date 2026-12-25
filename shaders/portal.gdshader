@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform vec3 color : source_color = vec3(1.0, 0.83, 0.35);
+uniform vec3 second : source_color = vec3(1.0, 0.83, 0.35);
 uniform vec2 size = vec2(2.6, 3.4);
 uniform float stir : hint_range(0.0, 1.0) = 0.0;
 
@@ -22,6 +23,7 @@ void fragment() {
 	float edge = 1.0 - smoothstep(0.0, 0.42, min(to_edge.x, to_edge.y) + 0.05 * two);
 	float heart = exp(-r * r * 2.2);
 
-	ALBEDO = mix(color * 0.45, color, clamp(swirl, 0.0, 1.0)) + vec3(1.0) * (edge * 0.45 + heart * (0.25 + 0.45 * stir));
+	vec3 tint = mix(color, second, smoothstep(-0.35, 0.35, sin(a + log(r + 0.12) * 2.5 + t)));
+	ALBEDO = mix(tint * 0.45, tint, clamp(swirl, 0.0, 1.0)) + vec3(1.0) * (edge * 0.45 + heart * (0.25 + 0.45 * stir));
 	ALPHA = clamp(0.5 + 0.28 * swirl + edge * 0.5 + heart * 0.3 + stir * 0.12, 0.0, 0.96);
 }

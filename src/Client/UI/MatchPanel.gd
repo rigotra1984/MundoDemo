@@ -9,10 +9,12 @@ signal cancelled
 static var _bots := 5
 static var _level := RaceBrain.Level.MEDIUM
 static var _teams := false
+static var _side := 5 # en banderas: cuantos por equipo
 
 ## Lo que dicen los botones en cada modo: solo, con bots y con mas gente.
 const TEXTS := {
 	"carrera": ["Contrarreloj", "Carrera con bots", "Carrera con más gente"],
+	"banderas": ["", "Partida con bots", "Partida con más gente"],
 	"arena": ["Supervivencia: oleadas de bots", "Combate con bots", "Combate con más gente"],
 }
 
@@ -45,20 +47,28 @@ func _ready() -> void:
 	box.add_child(Ui.paragraph(door.goal, 15, Ui.TEXT))
 	box.add_child(HSeparator.new())
 	var texts: Array = TEXTS.get(door.mode, TEXTS.carrera)
-	_first = Ui.button(texts[0], _choose.bind(NetApi.Join.SOLO), true)
-	box.add_child(_first)
-	box.add_child(Ui.button(texts[1], _choose.bind(NetApi.Join.BOTS), true))
+	var with_bots := Ui.button(texts[1], _choose.bind(NetApi.Join.BOTS), true)
+	_first = with_bots
+	if texts[0] != "":
+		_first = Ui.button(texts[0], _choose.bind(NetApi.Join.SOLO), true)
+		box.add_child(_first)
+	box.add_child(with_bots)
 	if _online:
 		box.add_child(Ui.button(texts[2], _choose.bind(NetApi.Join.SEEK), true))
 	box.add_child(_bots_text)
-	box.add_child(Ui.slider(1, door.most() - 1, 1, mini(_bots, door.most() - 1), func(v: float) -> void:
-		_bots = int(v)
-		_refresh()))
+	if door.always_teams():
+		box.add_child(Ui.slider(door.sizes()[0] / 2, door.most() / 2, 1, _side, func(v: float) -> void:
+			_side = int(v)
+			_refresh()))
+	else:
+		box.add_child(Ui.slider(1, door.most() - 1, 1, mini(_bots, door.most() - 1), func(v: float) -> void:
+			_bots = int(v)
+			_refresh()))
 	_level_button = Ui.button("", func() -> void:
 		_level = (_level + 1) % RaceBrain.LEVELS.size() as RaceBrain.Level
 		_refresh())
 	box.add_child(_level_button)
-	if door.has_teams():
+	if door.has_teams() and not door.always_teams():
 		_teams_button = Ui.button("", func() -> void:
 			_teams = not _teams
 			_refresh())
@@ -70,11 +80,14 @@ func _ready() -> void:
 
 
 func _choose(kind: NetApi.Join) -> void:
+	if door.always_teams():
+		chosen.emit(kind, _side * 2 - 1, _level, true)
+		return
 	chosen.emit(kind, mini(_bots, door.most() - 1), _level, _teams and door.has_teams())
 
 
 func _refresh() -> void:
-	_bots_text.text = "Bots: %d" % mini(_bots, door.most() - 1)
+	_bots_text.text = "Equipos: %d contra %d" % [_side, _side] if door.always_teams() else "Bots: %d" % mini(_bots, door.most() - 1)
 	if _teams_button:
 		_teams_button.text = "Equipos: 2 contra 2 o 3 contra 3" if _teams else "Equipos: no, todos contra todos"
 	_level_button.text = "Nivel de los bots: %s" % RaceBrain.LEVELS[_level].name

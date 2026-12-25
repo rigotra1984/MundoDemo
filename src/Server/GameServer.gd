@@ -369,7 +369,7 @@ func _send_snapshots(humans: Array[ServerPlayer]) -> void:
 		snap.me = p.motor.capture()
 		for o: ServerPlayer in everyone:
 			var m := o.motor
-			if o == p or m.global_position.distance_squared_to(here) > R2:
+			if o == p or m.global_position.distance_squared_to(here) > R2 and not (o.game and o.game == p.game and o.game.always_seen(o)):
 				continue
 			var r := Snapshot.Remote.new()
 			r.id = o.id

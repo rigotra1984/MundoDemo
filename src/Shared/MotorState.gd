@@ -1,7 +1,7 @@
 class_name MotorState
 ## Todo lo necesario para reanudar la simulacion de un jugador desde un punto exacto.
 
-const SIZE := 47
+const SIZE := 48
 const FOREVER := 0xFFFFFFFF
 
 var position: Vector3
@@ -32,6 +32,11 @@ var parry := 0      # acaba de parar un golpe con el escudo; solo cambia como se
 var fallen := false # el aturdimiento es de estar tirado en el suelo
 var ability_held := false
 
+# Guerra de Banderas
+var carrying := false  # lleva una bandera: mas lento y sin habilidad
+var loads := 0         # veces que el servidor se la ha dado o quitado (vuelve a 0 tras 255): no es una correccion
+var drop_held := false
+
 
 static func at(p: Vector3, tick: int) -> MotorState:
 	var s := MotorState.new()
@@ -46,11 +51,11 @@ func write(b: StreamPeerBuffer) -> void:
 		b.put_float(v.y)
 		b.put_float(v.z)
 	b.put_u8((1 if grounded else 0) | (2 if swimming else 0) | (4 if jump_held else 0) | (8 if dodge_held else 0)
-			| (16 if ability_held else 0) | (32 if fallen else 0))
+			| (16 if ability_held else 0) | (32 if fallen else 0) | (64 if carrying else 0) | (128 if drop_held else 0))
 	b.put_u32(clock)
 	b.put_u32(hold)
 	b.put_u8(trips)
-	for v: int in [bout, charge, push_wait, dodge_wait, dodge, stun, shield, pushes, ability, slow, parry]:
+	for v: int in [bout, charge, push_wait, dodge_wait, dodge, stun, shield, pushes, ability, slow, parry, loads]:
 		b.put_u8(v)
 	b.put_u16(ability_wait)
 
@@ -66,6 +71,8 @@ static func read(b: StreamPeerBuffer) -> MotorState:
 	s.dodge_held = f & 8 != 0
 	s.ability_held = f & 16 != 0
 	s.fallen = f & 32 != 0
+	s.carrying = f & 64 != 0
+	s.drop_held = f & 128 != 0
 	s.clock = b.get_u32()
 	s.hold = b.get_u32()
 	s.trips = b.get_u8()
@@ -80,5 +87,6 @@ static func read(b: StreamPeerBuffer) -> MotorState:
 	s.ability = b.get_u8()
 	s.slow = b.get_u8()
 	s.parry = b.get_u8()
+	s.loads = b.get_u8()
 	s.ability_wait = b.get_u16()
 	return s

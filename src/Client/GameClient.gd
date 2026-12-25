@@ -23,6 +23,7 @@ var _preview_placed := false
 var _ambience: Ambience
 var _race: RaceView
 var _arena := ArenaView.new()
+var _flags := FlagView.new()
 var _journey: Journey
 var _ghost: Ghost # null si no hay donde guardarlo
 var _doors: Dictionary[String, Door] = {}
@@ -80,6 +81,7 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	_race = RaceView.new(_world)
 	_world.add_child(_race)
 	_world.add_child(_arena)
+	_world.add_child(_flags)
 	_add_ferrymen(_world)
 	_doors = Door.all_in(_world)
 	for d: Door in _doors.values():
@@ -91,9 +93,11 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	_journey.map_added.connect(func(map: Node3D) -> void:
 		_race.add_map(map)
 		_arena.add_map(map)
+		_flags.add_map(map)
 		_add_ferrymen(map))
 	_journey.map_removed.connect(_race.remove_map)
 	_journey.map_removed.connect(_arena.remove_map)
+	_journey.map_removed.connect(_flags.remove_map)
 	_journey.loaded.connect(_on_map_loaded)
 	_journey.failed.connect(_on_map_failed)
 	if not _bot or Platform.arg("data") != "":
@@ -118,6 +122,9 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 		_race.racers = of)
 	net.race_table_received.connect(_on_race_table)
 	net.arena_received.connect(_on_arena)
+	net.flags_received.connect(_on_flags)
+	net.flag_news_received.connect(_on_flag_news)
+	net.call_heard.connect(_on_call)
 	net.push_landed.connect(func(power: float) -> void:
 		_landed += 1
 		Gamepad.rumble(0.5, 0.2 + 0.5 * power, 0.12))
@@ -365,10 +372,11 @@ func _on_entered(id: int, at: Vector3, yaw: float, tick: int) -> void:
 	_local = LocalPlayer.new(_net, _camera)
 	if _bot:
 		var race := Platform.has_flag("race") or Platform.arg("race") != ""
-		_local.brain = RunnerBot.new(_race, _arena, Platform.arg("race")) if race else BotBrain.new()
+		_local.brain = RunnerBot.new(_race, _arena, _flags, Platform.arg("race")) if race else BotBrain.new()
 		if race:
 			_local.brain.runner.lost.connect(_net.send_race_return)
 			_local.brain.show_rivals = _rivals
+			_local.brain.show_players = _flag_players
 		print("[bot] entra en %.1v" % at)
 	_world.add_child(_local)
 	_local.spawn(_entering, at, yaw, tick)
@@ -399,7 +407,13 @@ func _on_entered(id: int, at: Vector3, yaw: float, tick: int) -> void:
 	_show_portals()
 
 
+## Un gesto o, en banderas, primero los avisos al equipo: el mismo orden que la rueda.
 func _emote(index: int) -> void:
+	if _flags.on():
+		if index < FlagField.CALL_NAMES.size():
+			_net.send_call_out(index)
+			return
+		index -= FlagField.CALL_NAMES.size()
 	if _local:
 		_local.emote(index)
 
@@ -690,6 +704,118 @@ func _open_arena_result(ticks_left: int, fresh: bool) -> void:
 		_pad.focus_screen()
 
 
+# ---------- Banderas ----------
+
+func _on_flags(state: int, score: Array, flags: Array, rows: Array, ticks_left: int) -> void:
+	if not _local:
+		return
+	var before := _flags.state
+	_flags.change(state, score, flags, rows, ticks_left)
+	_mark_sides()
+	match state:
+		FlagField.State.FREE:
+			_close_result()
+		FlagField.State.COUNTDOWN, FlagField.State.PLAY, FlagField.State.SUDDEN:
+			if before != state and (state == FlagField.State.COUNTDOWN or _journey.busy()): # o ha llegado a mitad
+				_begin_match()
+		FlagField.State.RESULT:
+			if _journey.busy():
+				_begin_match()
+			_open_flags_result(ticks_left, before != FlagField.State.RESULT)
+	if _bot and before != state:
+		print("[banderas] %s, %d a %d, empujones recibidos %d, habilidades %d, correcciones %d" % [FlagField.State.find_key(state), _flags.score[0], _flags.score[1],
+			_local.shoves, _local.abilities, _local.corrections])
+	if _bot and _local.brain is RunnerBot:
+		if state == FlagField.State.PLAY and before != state:
+			_local.brain.enlist(_my_id)
+			if _local.brain.leaves and not RunnerBot.came_back:
+				RunnerBot.came_back = true
+				get_tree().create_timer(4).timeout.connect(_net.send_leave)
+
+
+func _mark_sides() -> void:
+	var held := {} # quien lleva cada bandera
+	for team: int in [1, 2]:
+		if _flags.flags[team].state == FlagField.FlagState.CARRIED:
+			held[_flags.flags[team].carrier] = team
+	_local.visual.mark(_flags.team_of(_my_id))
+	_local.visual.carry(held.get(_my_id, 0))
+	for id: int in _remotes:
+		_remotes[id].mark(_flags.team_of(id))
+		_remotes[id].carry(held.get(id, 0))
+
+
+func _on_flag_news(what: int, team: int, who: String) -> void:
+	if not _local or _screen is not Hud:
+		return
+	var mine := _flags.team_of(_my_id) == team # le ha pasado a tu bandera
+	var flag := "vuestra bandera" if mine else "la bandera rival"
+	match what:
+		FlagField.News.TAKEN:
+			_screen.notify_player("%s tiene %s" % [who, flag])
+			Sfx.play_ui("bandera_cogida", -6, 0.8 if mine else 1.0)
+		FlagField.News.DROPPED:
+			_screen.notify_player("%s ha soltado %s" % [who, flag])
+			Sfx.play_ui("bandera_soltada", -6)
+		FlagField.News.RETURNED:
+			_screen.notify_player("%s ha vuelto a su base" % flag.capitalize() if who == "" else "%s ha devuelto %s" % [who, flag])
+			Sfx.play_ui("bandera_devuelta", -7)
+		FlagField.News.CAPTURED:
+			_screen.notify_player("¡%s captura %s!" % [who, flag])
+			Sfx.play_ui("bandera_perdida" if mine else "bandera_capturada", -4)
+			if who == _entering.name:
+				_local.celebrate()
+				Gamepad.rumble(0.4, 0.6, 0.4)
+		FlagField.News.SUDDEN:
+			_screen.notify_player("¡Muerte súbita! Gana la próxima captura")
+			Sfx.play_ui("carrera_ya", -6, 0.8)
+
+
+func _on_call(id: int, what: int) -> void:
+	if _screen is not Hud or what < 0 or what >= FlagField.CALL_NAMES.size():
+		return
+	_screen.notify_player("%s: %s" % ["Tú" if id == _my_id else _flags.name_of(id), FlagField.CALL_NAMES[what]])
+	Sfx.play_ui("bandera_aviso", -8, 1.25 if what == FlagField.Call.HELP else 1.0)
+
+
+func _open_flags_result(ticks_left: int, fresh: bool) -> void:
+	if _screen is not Hud:
+		return
+	if fresh:
+		if _screen.menu_open():
+			_toggle_menu()
+		var won := _flags.winner() == _flags.team_of(_my_id)
+		Sfx.play_ui("carrera_record" if won else "carrera_meta", -6)
+		if won:
+			_local.celebrate()
+	_screen.show_flags_result(_flags, _my_id, ticks_left, fresh)
+	if fresh:
+		_camera.disable()
+		_pad.focus_screen()
+
+
+## El personaje de alguien, o null si no se le ve.
+func _body_of(id: int) -> Node3D:
+	return _local if id == _my_id else _remotes.get(id)
+
+
+## Los demas jugadores, para el bot de las pruebas.
+func _flag_players() -> Array[FightBrain.Rival]:
+	var list: Array[FightBrain.Rival] = []
+	for id: int in _remotes:
+		var shown := _remotes[id].shown()
+		if not shown or _flags.team_of(id) == 0:
+			continue
+		var r := FightBrain.Rival.new()
+		r.id = id
+		r.side = Arena.TEAM_NAMES[_flags.team_of(id)]
+		r.position = shown.position
+		r.yaw = shown.yaw
+		r.anim = shown.anim
+		list.append(r)
+	return list
+
+
 ## Lo que ve un bot de las pruebas: lo mismo que una persona, 100 ms en el pasado.
 func _rivals() -> Array[FightBrain.Rival]:
 	var list: Array[FightBrain.Rival] = []
@@ -720,6 +846,8 @@ func _on_player_joined(id: int, c: CharacterData) -> void:
 	_world.add_child(r)
 	r.setup(c)
 	_remotes[id] = r
+	if _flags.on():
+		_mark_sides()
 
 
 func _on_player_left(id: int) -> void:
@@ -733,6 +861,7 @@ func _clear_world() -> void:
 	_journey.cancel()
 	_race.reset()
 	_arena.reset()
+	_flags.reset()
 	if _ghost:
 		_ghost.stop()
 	if _local:
@@ -784,6 +913,7 @@ func _on_snapshot(data: PackedByteArray) -> void:
 	_show_traps(s.traps)
 	if _local.brain is RunnerBot:
 		_local.brain.fighter.traps = s.traps
+		_local.brain.captain.traps = s.traps
 
 
 ## Los cepos que dice la foto, ni uno mas.
@@ -866,6 +996,7 @@ func _process(delta: float) -> void:
 	Obstacle.draw_all(clock, _arena.drawn_bout(), _arena.elapsed(clock))
 	_arena.update(_local.motor if _local else null)
 	_race.update(_local.motor if _local else null)
+	_flags.update(_local.motor if _local else null, _body_of)
 
 	if not _local:
 		_menu_camera()
@@ -877,7 +1008,7 @@ func _process(delta: float) -> void:
 	_local.seen = maxi(0, int(_clock * Protocol.TICK_RATE))
 	_watch()
 	for r: RemotePlayer in _remotes.values():
-		r.arm(_arena.state != Arena.State.FREE or PracticeZone.contains(r.global_position))
+		r.arm(_arena.state != Arena.State.FREE or _flags.on() or PracticeZone.contains(r.global_position))
 		r.render(_clock, _last_tick / float(Protocol.TICK_RATE), delta)
 	if _ghost:
 		_ghost.draw(_race.run_clock(_local.drawn_clock()), delta)
@@ -896,6 +1027,7 @@ func _process(delta: float) -> void:
 		_screen.refresh(_local.motor.anim, _remotes.keys().filter(func(id: int) -> bool: return id > 0).size() + 1, -1 if _offline else _ping, _local.corrections, WaterVolume.depth_at(_camera.global_position) > 0)
 		_screen.refresh_race(_race)
 		_screen.refresh_arena(_arena, _my_id)
+		_screen.refresh_flags(_flags, _my_id, _local.motor)
 		_screen.refresh_moves(_local.motor, _local.motor.can_fight() and not _arena.is_out(_my_id) and _arena.state != Arena.State.RESULT)
 
 

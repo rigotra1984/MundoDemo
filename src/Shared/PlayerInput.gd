@@ -47,6 +47,14 @@ static func pack(list: Array[PlayerInput], most: int, seen: int) -> PackedByteAr
 	return b
 
 
+## Deja el rumbo tal como lo leera el servidor, con menos decimales. Hay que simular con esto: una diferencia
+## minima hace que uno toque una pared, o empiece a nadar, un tick antes que el otro.
+func round_as_sent() -> void:
+	var short := PackedFloat32Array([yaw, pitch])
+	yaw = wrapf(short[0], -PI, PI)
+	pitch = clampf(short[1], -1.4, 1.4)
+
+
 ## Lee inputs de la red. Todo lo que llega de un cliente se valida: puede estar manipulado.
 static func unpack(b: PackedByteArray) -> Array[PlayerInput]:
 	var list: Array[PlayerInput] = []
