@@ -12,6 +12,8 @@ signal delete_received(peer: int, id: String)
 signal enter_received(peer: int, id: String)
 signal leave_received(peer: int)
 signal input_received(peer: int, data: PackedByteArray)
+signal race_return_received(peer: int)
+signal race_quit_received(peer: int)
 
 @rpc("any_peer") func ToServerLogin(version: int, token: String) -> void:
 	if _serves(): login_received.emit(_sender(), version, token)
@@ -23,6 +25,11 @@ signal input_received(peer: int, data: PackedByteArray)
 	if _serves(): enter_received.emit(_sender(), id)
 @rpc("any_peer") func ToServerLeave() -> void:
 	if _serves(): leave_received.emit(_sender())
+## Corriendo, volver al ultimo punto de control; al terminar, volver a la salida.
+@rpc("any_peer") func ToServerRaceReturn() -> void:
+	if _serves(): race_return_received.emit(_sender())
+@rpc("any_peer") func ToServerRaceQuit() -> void:
+	if _serves(): race_quit_received.emit(_sender())
 # Los datos que cambian 60 veces por segundo van sin garantia de entrega: si uno se pierde, ya viene otro.
 @rpc("any_peer", "call_remote", "unreliable", 1) func ToServerInput(data: PackedByteArray) -> void:
 	if _serves(): input_received.emit(_sender(), data)
@@ -34,26 +41,39 @@ func send_create(c: CharacterData) -> void: _send(1, ToServerCreate, [c.to_dict(
 func send_delete(id: String) -> void: _send(1, ToServerDelete, [id])
 func send_enter(id: String) -> void: _send(1, ToServerEnter, [id])
 func send_leave() -> void: _send(1, ToServerLeave, [])
+func send_race_return() -> void: _send(1, ToServerRaceReturn, [])
+func send_race_quit() -> void: _send(1, ToServerRaceQuit, [])
 func send_input(data: PackedByteArray) -> void: _delayed(_send.bind(1, ToServerInput, [data]))
 func send_ping() -> void: _delayed(_send.bind(1, ToServerPing, [Time.get_ticks_msec()]))
 
 # ---------- Servidor -> Cliente ----------
 signal characters_received(list: Array)
 signal error_received(message: String)
-signal entered_world(id: int, position: Vector3, yaw: float)
+signal entered_world(id: int, position: Vector3, yaw: float, tick: int)
 signal left_world
 signal player_joined(id: int, character: CharacterData)
 signal player_left(id: int)
 signal snapshot_received(data: PackedByteArray)
 signal fauna_received(data: PackedByteArray)
 signal pong_received(ms: int)
+signal race_state_received(track: String, state: int)
+signal race_point_received(next: int, ticks: int)
+signal race_result_received(track: String, ticks: int, previous_best: int)
+signal race_board_received(track: String, mine: int, top: Array)
+signal turned(yaw: float)
 
 @rpc func ToClientCharacters(list: Array) -> void: characters_received.emit(list)
 @rpc func ToClientError(message: String) -> void: error_received.emit(message)
-@rpc func ToClientEntered(id: int, pos: Vector3, yaw: float) -> void: entered_world.emit(id, pos, yaw)
+@rpc func ToClientEntered(id: int, pos: Vector3, yaw: float, tick: int) -> void: entered_world.emit(id, pos, yaw, tick)
 @rpc func ToClientLeft() -> void: left_world.emit()
 @rpc func ToClientPlayerJoined(id: int, c: Dictionary) -> void: player_joined.emit(id, CharacterData.from_dict(c))
 @rpc func ToClientPlayerLeft(id: int) -> void: player_left.emit(id)
+@rpc func ToClientRaceState(track: String, state: int) -> void: race_state_received.emit(track, state)
+@rpc func ToClientRacePoint(next: int, ticks: int) -> void: race_point_received.emit(next, ticks)
+@rpc func ToClientRaceResult(track: String, ticks: int, previous_best: int) -> void: race_result_received.emit(track, ticks, previous_best)
+@rpc func ToClientRaceBoard(track: String, mine: int, top: Array) -> void: race_board_received.emit(track, mine, top)
+## El servidor te ha movido de sitio: mira hacia aqui. La posicion llega en la foto, como siempre.
+@rpc func ToClientTurned(yaw: float) -> void: turned.emit(yaw)
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientSnapshot(data: PackedByteArray) -> void:
 	_delayed(snapshot_received.emit.bind(data))
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientFauna(data: PackedByteArray) -> void:
@@ -63,10 +83,18 @@ signal pong_received(ms: int)
 
 func send_characters(peer: int, list: Array[Dictionary]) -> void: _send(peer, ToClientCharacters, [list])
 func send_error(peer: int, message: String) -> void: _send(peer, ToClientError, [message])
-func send_entered(peer: int, pos: Vector3, yaw: float) -> void: _send(peer, ToClientEntered, [peer, pos, yaw])
+func send_entered(peer: int, pos: Vector3, yaw: float, tick: int) -> void: _send(peer, ToClientEntered, [peer, pos, yaw, tick])
 func send_left(peer: int) -> void: _send(peer, ToClientLeft, [])
 func send_player_joined(peer: int, id: int, c: CharacterData) -> void: _send(peer, ToClientPlayerJoined, [id, c.to_dict()])
 func send_player_left(peer: int, id: int) -> void: _send(peer, ToClientPlayerLeft, [id])
+func send_race_state(peer: int, track: String, state: int) -> void: _send(peer, ToClientRaceState, [track, state])
+## next es la posicion del punto que toca ahora; ticks, lo que marca el reloj oficial.
+func send_race_point(peer: int, next: int, ticks: int) -> void: _send(peer, ToClientRacePoint, [next, ticks])
+## previous_best es tu record antes de esta carrera, o 0 si no tenias.
+func send_race_result(peer: int, track: String, ticks: int, previous_best: int) -> void: _send(peer, ToClientRaceResult, [track, ticks, previous_best])
+## top: lista de [nombre, ticks], de mejor a peor.
+func send_race_board(peer: int, track: String, mine: int, top: Array) -> void: _send(peer, ToClientRaceBoard, [track, mine, top])
+func send_turned(peer: int, yaw: float) -> void: _send(peer, ToClientTurned, [yaw])
 func send_snapshot(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientSnapshot, [data])
 func send_fauna(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientFauna, [data])
 

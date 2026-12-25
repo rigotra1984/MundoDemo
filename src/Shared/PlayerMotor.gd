@@ -30,6 +30,8 @@ var yaw := 0.0
 var pitch := 0.0
 var grounded := false
 var swimming := false
+## Avanza uno por input. Los obstaculos moviles se colocan segun este reloj, no segun la hora de cada equipo.
+var clock := 0
 var anim := Anim.IDLE
 
 var _jump_held := false
@@ -59,6 +61,7 @@ func capture() -> MotorState:
 	s.grounded = grounded
 	s.swimming = swimming
 	s.jump_held = _jump_held
+	s.clock = clock
 	return s
 
 
@@ -68,6 +71,7 @@ func restore(s: MotorState) -> void:
 	grounded = s.grounded
 	swimming = s.swimming
 	_jump_held = s.jump_held
+	clock = s.clock
 
 
 ## Avanza un tick. Llamar solo desde _physics_process.
@@ -78,6 +82,15 @@ func simulate(input: PlayerInput) -> void:
 	var jump_pressed := jump_held and not _jump_held
 	_jump_held = jump_held
 
+	clock += 1
+	var obstacles := Obstacle.near(get_world_3d(), global_position)
+	var carried := Vector3.ZERO
+	for o in obstacles:
+		o.place(clock)
+		if grounded:
+			carried += o.carry(global_position, clock)
+	global_position += carried
+
 	var depth := WaterVolume.depth_at(global_position)
 	if swimming:
 		if depth < SWIM_EXIT_DEPTH:
@@ -86,6 +99,14 @@ func simulate(input: PlayerInput) -> void:
 		swimming = true
 
 	var jumped := _swim_step(input, depth, jump_pressed) if swimming else _ground_step(input, depth, jump_pressed)
+	if jumped:
+		velocity += carried / Protocol.DT # al saltar conservas el impulso de la plataforma
+	if not swimming:
+		for o in obstacles:
+			var push := o.push(global_position, clock)
+			if push != Vector3.ZERO:
+				velocity = push
+				jumped = true # despega: nada de pegarlo al suelo mas abajo
 
 	var was_grounded := grounded
 	move_and_slide()

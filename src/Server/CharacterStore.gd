@@ -57,6 +57,17 @@ func delete(account: String, id: String) -> void:
 			return
 
 
+## Los mejores tiempos de un circuito entre todas las cuentas: lista de [nombre, ticks], de mejor a peor.
+func best_times(track: String, most: int) -> Array:
+	var times := []
+	for characters: Array in _accounts.values():
+		for c: CharacterData in characters:
+			if c.best_times.has(track):
+				times.append([c.name, c.best_times[track]])
+	times.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+	return times.slice(0, most)
+
+
 func save() -> void:
 	var data := {}
 	for account: String in _accounts:

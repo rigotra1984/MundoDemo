@@ -5,7 +5,7 @@ description: Comprueba que MundoDemo sigue funcionando, con un servidor y bots r
 
 # Probar el juego
 
-1. Ejecuta `./scripts/probar.sh` (menos de un minuto). Prueba online con dos bots y offline con uno, en paralelo.
+1. Ejecuta `./scripts/probar.sh` (cerca de un minuto). Prueba online con dos bots y offline con uno, en paralelo. Además, un corredor en cada modo tiene que terminar la carrera.
 2. Si tocaste red o física, repite con latencia. Pueden ir a la vez en puertos distintos si el proyecto ya está importado: `LAG=150 PUERTO=7801 ./scripts/probar.sh`.
 3. Si falla, el script dice en qué carpeta dejó los registros. Léelos antes de suponer nada.
 
@@ -13,6 +13,7 @@ description: Comprueba que MundoDemo sigue funcionando, con un servidor y bots r
 |---|---|
 | `SCRIPT ERROR` o `Parse Error` | El archivo y la línea que indica el registro |
 | Correcciones por encima de 0 | `PlayerMotor.simulate`, `MotorState` o mapas distintos en cada lado |
+| "no llegó a la meta" | `RaceBrain`, `RaceMode` o un cambio en el nodo `Carrera` del mapa |
 | "no llegó a jugar" | `servidor.log`: puerto ocupado, versión distinta o nombre repetido |
 
 No cubre lo que se ve u oye: con `--headless` no se crean los animales del cliente. Para comprobar una pieza visual sin ventana, escribe un script temporal `extends SceneTree` que la instancie y ejecútalo con `godot --headless --path . -s`. Bórralo después.

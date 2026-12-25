@@ -14,7 +14,7 @@ flowchart TD
     F --> T["Terreno (Terrain.gd)"]
     F --> K["Cueva (Cave.gd)"]
     F --> W["Lago y Laguna (WaterVolume.gd)"]
-    H --> P["Aldea, Bosque, Orilla, Isla, Mirador,<br/>Muelle, Saltos, Horizonte"]
+    H --> P["Aldea, Bosque, Orilla, Isla, Mirador,<br/>Muelle, Saltos, Carrera, Horizonte"]
     R --> S["PuntoDeAparicion: donde naces"]
     R --> E["EscenarioDePersonaje: fondo del creador"]
     R --> L["Sol y Ambiente"]
@@ -33,6 +33,7 @@ El mapa mide 200 × 200 m con el centro en (0, 0). **X** crece hacia el este, **
 | Aldea | -36, 14 |
 | Lago (centro) | 36, 4 |
 | Isla | 46, 0 |
+| Salida de la carrera | -24, 9 |
 | Colina del mirador | -22, -52 |
 | Boca de la cueva | -17, -38 |
 | Sala grande de la cueva | -23, -55 |
@@ -63,6 +64,20 @@ Si cambias la fórmula, los objetos ya colocados **no** suben ni bajan solos.
 | `TRUNK` | Cilindro de radio `trunk_radius` | Árboles: chocas con el tronco, no con las hojas |
 | `BOX` | Caja | Barriles, cajas |
 | `MESH` | La forma exacta | Casas y rocas. Es la más cara |
+
+## El circuito
+
+El nodo `Carrera` es un `RaceTrack`. Todo se lee de sus hijos:
+
+| Nodo | Qué es |
+|---|---|
+| `Salida`, `Punto1`, `Punto2`..., `Meta` | `RaceZone`: cilindros por los que hay que pasar en orden. `hint` es lo que se lee en pantalla |
+| `Reaparecer`, dentro de un punto | Dónde se vuelve si no puede ser en el propio punto, como en la balsa |
+| `Cartel` | Dónde va el cartel de récords |
+| `Balsa`, `Tronco`, `Mazo` | `Obstacle`, con recorrido, periodo y desfase |
+| `Plataforma`, `Pasarela`, `Rampa...` | `Deck`: tarimas de tablas. Sus patas son solo un dibujo |
+
+Entre el recorrido de la balsa y cualquier borde debe quedar **1 m**: el personaje mide 76 cm de ancho y así nadie queda atrapado.
 
 ## Animales
 

@@ -16,6 +16,8 @@ croar                     EZduzziteh        CC0  OGA frog-croaks
 murcielago                polymorpheva (publicado por AntumDeluge)  CC0  OGA bat-screeches
 cuervo                    zeroisnotnull     CC0  OGA crow-caw
 rueda_mover, rueda_elegir Hechos por codigo para este juego
+carrera_cuenta, carrera_ya, carrera_punto, carrera_meta, carrera_record
+                          Hechos por codigo para este juego
 arana                     qubodup           CC0  OGA insect-or-alien-scream-short
 cacareo, cacareo_susto, gallo
                           alys              Dominio publico, Wikimedia Commons:

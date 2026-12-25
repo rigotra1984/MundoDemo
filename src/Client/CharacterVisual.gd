@@ -159,6 +159,13 @@ func play(anim: int) -> void:
 		_player.seek(phase * _player.current_animation_length)
 
 
+## Un clip suelto en bucle, para personajes que no son jugadores. Hasta el siguiente play() no hay gestos espontaneos.
+func play_clip(clip: String) -> void:
+	GestureAnimations.prepare(_player, _skeleton, clip)
+	_player.play(clip, SOFT_BLEND)
+	_current = NONE
+
+
 ## Por donde va la animacion actual, de 0 a 1.
 func _phase() -> float:
 	return _player.current_animation_position / _player.current_animation_length if _player.is_playing() else 0.0

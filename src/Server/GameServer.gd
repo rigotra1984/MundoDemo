@@ -25,6 +25,7 @@ var _net: NetApi
 var _store: CharacterStore
 var _world: Node3D
 var _fauna: FaunaSim
+var _race: RaceMode
 var _spawn: Vector3
 var _spawn_yaw := 0.0
 var _tick := 0
@@ -88,6 +89,7 @@ func _begin(net: NetApi, data_dir: String) -> void:
 	_spawn = spawn.global_position
 	_spawn_yaw = spawn.global_rotation.y
 	_fauna = FaunaSim.new(_world)
+	_race = RaceMode.new(net, _store, _world)
 
 	net.login_received.connect(_on_login)
 	net.create_received.connect(_on_create)
@@ -203,17 +205,18 @@ func _on_enter(peer: int, id: String) -> void:
 	motor.name = "Jugador%d" % peer
 	_world.add_child(motor)
 	var pos := c.position if c.has_position else _spawn + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
-	motor.restore(MotorState.at(pos + Vector3.UP * 0.05))
+	motor.restore(MotorState.at(pos + Vector3.UP * 0.05, _tick))
 	motor.yaw = c.yaw if c.has_position else _spawn_yaw
 	var p := Player.new()
 	p.character = c
 	p.motor = motor
 
-	_net.send_entered(peer, pos, motor.yaw)
+	_net.send_entered(peer, pos, motor.yaw, _tick)
 	for o in _playing():
 		_net.send_player_joined(o.peer, peer, c)
 		_net.send_player_joined(peer, o.peer, o.player.character)
 	_sessions[peer].player = p
+	_race.entered(peer, c, motor)
 	print("[servidor] %s entra al mundo. Jugadores: %d" % [c.name, _playing().size()])
 
 
@@ -230,6 +233,7 @@ func _leave_world(peer: int) -> bool:
 	_store_position(p)
 	_store.save()
 	print("[servidor] %s sale del mundo." % p.character.name)
+	_race.left(peer)
 	p.motor.queue_free()
 	_sessions[peer].player = null
 	for o in _playing():
@@ -273,8 +277,13 @@ func _physics_process(_delta: float) -> void:
 			p.credits -= 1
 			p.motor.simulate(input)
 			p.last_processed = input.seq
+			_race.moved(s.peer, _tick)
+			# Cada jugador lleva su reloj. Si se separa mucho (perdio inputs, se quedo colgado), en hora.
+			if p.pending.is_empty() and absi(p.motor.clock - _tick) > Protocol.MAX_CLOCK_DRIFT:
+				p.motor.clock = _tick
 		if p.motor.global_position.y < -40:
-			p.motor.restore(MotorState.at(_spawn)) # red de seguridad
+			p.motor.restore(MotorState.at(_spawn, p.motor.clock)) # red de seguridad
+	_race.step(_tick)
 	_step_fauna(playing)
 	if _tick % Protocol.TICKS_PER_SNAPSHOT == 0:
 		_send_snapshots(playing)

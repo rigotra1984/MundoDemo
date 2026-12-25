@@ -15,6 +15,7 @@ var height := 1.0
 var has_position := false
 var position: Vector3
 var yaw := 0.0
+var best_times := {} # id del circuito -> ticks
 
 
 func to_dict() -> Dictionary:
@@ -48,7 +49,7 @@ static func _typed(d: Dictionary, key: String, default: Variant) -> Variant:
 func to_save() -> Dictionary:
 	return {"Id": id, "Name": name, "Class": kind, "Skin": skin, "Hair": hair, "Cloth": cloth, "Cape": cape,
 		"HeadGear": head_gear, "Height": height, "HasPosition": has_position,
-		"X": position.x, "Y": position.y, "Z": position.z, "Yaw": yaw}
+		"X": position.x, "Y": position.y, "Z": position.z, "Yaw": yaw, "BestTimes": best_times}
 
 
 static func from_save(d: Dictionary) -> CharacterData:
@@ -58,6 +59,10 @@ static func from_save(d: Dictionary) -> CharacterData:
 	c.has_position = d.get("HasPosition", false)
 	c.position = Vector3(d.get("X", 0.0), d.get("Y", 0.0), d.get("Z", 0.0))
 	c.yaw = d.get("Yaw", 0.0)
+	var times: Dictionary = _typed(d, "BestTimes", {}) # los guardados antiguos no lo tienen
+	for track: String in times:
+		if int(times[track]) > 0:
+			c.best_times[track] = int(times[track]) # JSON devuelve decimales
 	return c
 
 

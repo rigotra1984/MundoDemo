@@ -30,7 +30,7 @@ flowchart LR
 | `ConnectScreen` | Primera pantalla: offline u online |
 | `SelectScreen` | Tus personajes |
 | `CreateScreen` | El creador |
-| `Hud` | Lo que ves jugando, y el menú de Esc |
+| `Hud` | Lo que ves jugando, el cronómetro y el resultado de la carrera, y el menú de Esc |
 | `ActionWheel` | La rueda de acciones |
 | `OnScreenKeyboard` | Teclado para el mando |
 | `PadScreen` | Base de las pantallas: dice qué se enfoca primero con el mando |
@@ -73,6 +73,16 @@ flowchart TD
 ## Física a 60, pantalla a lo que dé
 
 La física avanza 60 veces por segundo y tu monitor puede ir a 144. `LocalPlayer._process` dibuja en un punto intermedio entre los dos últimos ticks. Por eso hay dos posiciones: `motor.global_position` es la **real** y `LocalPlayer.global_position` la **dibujada**. Para reglas usa la primera; para efectos, la segunda.
+
+Los obstáculos hacen lo mismo: el modelo va aparte de la colisión y `Obstacle.draw_all` lo coloca entre dos ticks de **tu** reloj, justo donde lo pisas.
+
+## El barquero
+
+`Ferryman` va montado en el dibujo de la balsa. Es solo decorado: no choca ni pasa por el servidor, y todos lo ven casi igual porque se guía por el mismo reloj. Rema con dos clips hechos por código (`gestos/remar_der` y `remar_izq`) y el remo se coloca cada fotograma entre sus dos manos. Es un buen modelo para otros personajes de adorno: `CharacterVisual.play_clip` reproduce cualquier clip sin tocar las animaciones de los jugadores.
+
+## La carrera
+
+`RaceView` enseña lo que dice el servidor: el haz de luz del siguiente punto, el cartel y el cronómetro. Entre punto y punto cuenta por su cuenta y, al llegar cada aviso, se ajusta al tiempo oficial. Los textos están en `Hud.refresh_race` y `Hud.show_result`.
 
 ## Sonido y ambiente
 

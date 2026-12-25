@@ -58,6 +58,14 @@ Dentro de `simulate` no uses azar, la hora, la cámara, otros jugadores ni datos
 
 Si una mecánica nueva necesita **recordar algo entre ticks** y eso cambia el movimiento (un doble salto, una barra de energía), ese dato debe entrar en `MotorState`: en `capture` y `restore`, y en `write` y `read`. Si no, al repetir inputs se parte de un estado incompleto y aparecen correcciones.
 
+### El reloj de los obstáculos
+
+Una plataforma móvil tiene que estar en el mismo sitio para el input 512 en el cliente y en el servidor, aunque lo procesen en momentos distintos. Por eso el reloj **viaja con el jugador**: `MotorState.clock` suma uno por input, y `simulate` coloca los obstáculos cercanos según ese número antes de moverte.
+
+- El servidor manda el primer valor en `Entered`. Si el reloj de alguien se separa más de medio segundo del suyo, lo pone en hora. Eso no cuenta como corrección, y volver a un punto de control tampoco.
+- `Obstacle` es un `StaticBody3D` que se mueve por fórmula y llama a `force_update_transform()`. Con `AnimatableBody3D`, repetir inputs da otro resultado.
+- La balsa no arrastra sola: `carry` dice cuánto te lleva en ese tick. El tronco y el mazo no tienen colisión: `push` calcula el golpe, así que no pueden aplastarte.
+
 **Compruébalo tú:** arranca un servidor, cambia después `RUN_SPEED` y conecta el juego sin reiniciar el servidor. Cada uno calcula una velocidad y las correcciones se disparan. Al reiniciar el servidor, vuelven a cero.
 
 ## La física por dentro
@@ -97,7 +105,7 @@ Todos están en `src/Shared/NetApi.gd`. Hay dos clases:
 
 | Clase | Para qué | Mensajes |
 |---|---|---|
-| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores |
+| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores, carrera (estado, punto, resultado, cartel; volver y abandonar) |
 | **Sin garantía** (`unreliable`) | Lo que se repite: si uno se pierde, ya viene otro | Inputs (60/s), fotos (20/s), animales (10/s), ping (1/s) |
 
 La entrada al mundo:
@@ -115,7 +123,7 @@ sequenceDiagram
     C->>S: Create (personaje)
     S-->>C: Characters o Error
     C->>S: Enter (id)
-    S-->>C: Entered (posición)
+    S-->>C: Entered (posición y reloj)
     S-->>C: PlayerJoined, uno por cada jugador
     loop jugando
         C->>S: Input
@@ -133,6 +141,7 @@ Los datos frecuentes viajan como bytes para ocupar poco. Por eso `pack`/`unpack`
 
 - El cliente no manda posiciones: no puede teletransportarse.
 - Cada tick da permiso para **un** movimiento, acumulable hasta 20 (`credits`). Mandar inputs más rápido no te hace correr más, y un tirón de red se puede recuperar.
+- En la carrera, el cliente solo puede pedir "volver" y "abandonar". Los puntos y el tiempo los decide `RaceMode` con los ticks del servidor.
 - Todo lo que llega se valida: `PlayerInput.unpack`, `CharacterData.from_dict` y `validate_name`.
 
 Regla para lo que añadas: **trata cada dato del cliente como si lo hubiera escrito un tramposo.**
