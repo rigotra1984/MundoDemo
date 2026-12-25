@@ -6,7 +6,9 @@
 # otros dos tienen que recibir la misma clasificacion. Y otro cruza el portal y corre en el mapa aparte.
 # Antes, combates en la arena sin conexion y a toda velocidad: uno con cada clase (el segundo, por equipos), uno con
 # un cliente que intenta empujar y usar su habilidad en todos los ticks y otro que se va en plena pelea y vuelve a
-# entrar. Y otro cliente se entrena en la zona de practica del valle.
+# entrar. Otro cliente se entrena en la zona de practica del valle y otro juega una guerra de banderas a una captura.
+# Al lado, las reglas de las banderas se ponen a prueba una a una (FlagTrial): los casos raros y lo que tarda cada ruta.
+# Y en el servidor, dos clientes juegan a las banderas juntos: uno se va a mitad y tiene que recuperar su sitio.
 #
 #   ./scripts/probar.sh [segundos]             por defecto 45 (minimo 45: es lo que tarda la carrera)
 #   LAG=150 ./scripts/probar.sh                con latencia simulada en los bots
@@ -39,28 +41,34 @@ lanza() { # nombre argumentos...
 echo "== Importar"
 "$godot" --headless --path "$raiz" --import >"$tmp/importar.log" 2>&1 || { tail -20 "$tmp/importar.log"; falla "no se pudo importar"; }
 
-echo "== Arena: un combate con cada clase, un tramposo y uno que se va a mitad. Y la zona de práctica"
+echo "== Arena: un combate con cada clase, un tramposo y uno que se va a mitad. Y la zona de práctica y las banderas"
 combates="arena-caballero arena-equipos arena-mago arena-picara arena-explorador arena-tramposo"
-arenas="$combates arena-vuelve practica"
+arenas="$combates arena-vuelve practica banderas"
+bots_de() { [ $1 = banderas ] && echo 9 || echo 3; }
 clase_de() { case $1 in *caballero) echo 0;; *equipos | *tramposo) echo 1;; *mago | practica) echo 2;; *picara) echo 3;; *) echo 4;; esac; }
 for n in $arenas; do
-	"$godot" --headless --fixed-fps 60 --path "$raiz" -- --bot --race=$n --clase="$(clase_de $n)" --bots=3 --offline --lag="$lag" --data="$tmp/$n" >"$tmp/$n.log" 2>&1 &
+	"$godot" --headless --fixed-fps 60 --path "$raiz" -- --bot --race=$n --clase="$(clase_de $n)" --bots="$(bots_de $n)" --capturas=1 --minutos=2 --offline --lag="$lag" --data="$tmp/$n" >"$tmp/$n.log" 2>&1 &
 	procesos+=($!)
 	eval "pid_${n//-/_}=$!"
 done
+lanza reglas --pruebas-banderas --data="$tmp/reglas"
+pid_reglas=$!
 for ((i = 0; i < 180; i++)); do # hasta 90 s; lo normal son 15
 	quedan=0
-	for n in $arenas; do
+	for n in $combates arena-vuelve practica reglas; do # la partida de banderas dura mas: acaba durante la segunda parte
 		pid="pid_${n//-/_}"
 		fin='^\[arena\] RESULT'; [ $n = arena-vuelve ] && fin='^\[bot\] entra en .*46\.'
 		[ $n = practica ] && fin='^\[bot\] 60 s'
+		[ $n = reglas ] && fin='^\[prueba\] fin'
 		if ! kill -0 "${!pid}" 2>/dev/null; then continue; fi
 		if grep -q "$fin" "$tmp/$n.log" 2>/dev/null; then kill "${!pid}" 2>/dev/null || true; wait "${!pid}" 2>/dev/null || true; else quedan=1; fi
 	done
 	[ $quedan = 1 ] || break
 	sleep 0.5
 done
-limpiar; procesos=()
+for p in "${procesos[@]}"; do [ "$p" = "$pid_banderas" ] || kill "$p" 2>/dev/null || true; done
+procesos=("$pid_banderas")
+( while kill -0 "$pid_banderas" 2>/dev/null; do grep -q '^\[banderas\] RESULT' "$tmp/banderas.log" && kill "$pid_banderas"; sleep 0.5; done ) & # que no gaste procesador
 
 echo "== Jugar $segundos s: servidor con dos bots, un corredor y tres rivales y, sin conexion, un bot, un corredor y un viajero"
 lanza servidor --server --port="$puerto" --data="$tmp/servidor" --espera=6
@@ -78,15 +86,20 @@ for n in desertor rival1 rival2; do
 	lanza $n --bot --race=gente --connect=127.0.0.1 --port="$puerto" --lag="$lag"
 	[ $n = desertor ] && desertor=$!
 done
-sleep 22 # la carrera ya ha empezado: 6 s de espera, 3 de cuenta atras y lo que tardan en apuntarse
+sleep 1.2
+lanza abanderado --bot --race=banderas-gente --connect=127.0.0.1 --port="$puerto" --lag="$lag"
+sleep 1.2
+lanza banderas-vuelve --bot --race=banderas-vuelve --connect=127.0.0.1 --port="$puerto" --lag="$lag"
+sleep 19.6 # la carrera ya ha empezado: 6 s de espera, 3 de cuenta atras y lo que tardan en apuntarse
 kill "$desertor"
 sleep $((segundos - 22))
 limpiar; procesos=()
 
 mal=0
-todos="bot1 bot2 offline corredor corredor-offline rival1 rival2 viajero"
-for n in importar servidor $todos $arenas; do
-	if grep -nE 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR' "$tmp/$n.log"; then echo "  ^ en $n"; mal=1; fi
+todos="bot1 bot2 offline corredor corredor-offline rival1 rival2 viajero abanderado banderas-vuelve"
+for n in importar servidor $todos $arenas reglas; do
+	# FlagTrial se cierra solo con el mundo a medias y Godot se queja de lo que no ha soltado: eso no cuenta.
+	if grep -nE 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR' "$tmp/$n.log" | grep -vE 'at exit'; then echo "  ^ en $n"; mal=1; fi
 done
 for n in $todos; do
 	ultima="$(grep '^\[bot\]' "$tmp/$n.log" | tail -1 || true)"
@@ -122,6 +135,14 @@ echo "practica: ${practica:-no llegó}"
 vuelta="$(grep '^\[bot\] entra en' "$tmp/arena-vuelve.log" | sed -n 2p || true)"
 echo "arena-vuelve: ${vuelta:-no volvió a entrar}"
 [[ "$vuelta" == *"(46."* ]] || mal=1 # delante del portal, en la isla
+fin="$(grep '^\[banderas\] fin' "$tmp/banderas.log" | head -1 || true)"
+final="$(grep '^\[banderas\] RESULT' "$tmp/banderas.log" | head -1 || true)"
+echo "banderas: ${fin:-no terminó}"
+[[ "$final" == *"correcciones 0" && "$fin" == *"gana el equipo"* ]] || { echo "  ^ el cliente dice: ${final:-nada}"; mal=1; }
+echo "reglas de las banderas: $(grep -c '^\[prueba\] bien' "$tmp/reglas.log" || true) comprobaciones bien"
+if grep '^\[prueba\] MAL' "$tmp/reglas.log" || ! grep -q '^\[prueba\] fin' "$tmp/reglas.log"; then echo "  ^ fallan, o no llegaron al final"; mal=1; fi
+partidas="$(grep -c '^\[banderas\] PLAY' "$tmp/banderas-vuelve.log" || true)"
+[ "$partidas" = 2 ] && echo "banderas-vuelve: se fue y recuperó su sitio" || { echo "banderas-vuelve: no recuperó su sitio"; mal=1; }
 [ $mal = 0 ] || falla "revisa los registros en $tmp"
 rm -rf "$tmp"
 echo "Todo bien."
