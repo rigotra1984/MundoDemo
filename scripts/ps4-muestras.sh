@@ -10,7 +10,7 @@ set -euo pipefail
 VERSION=v0.5.4
 ARCHIVO=toolchain-llvm-18.tar.gz
 SHA256=3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526
-IMAGEN=mundodemo-openorbis:2
+IMAGEN=mundodemo-ps4-empaquetar
 
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
 cache="${PS4_CACHE:-$HOME/.cache/mundodemo-ps4}"
@@ -37,15 +37,8 @@ if [ ! -f "$oo/OpenOrbis/PS4Toolchain/link.x" ]; then
 	tar -xzf "$tar" -C "$oo"
 fi
 
-docker image inspect "$IMAGEN" >/dev/null 2>&1 || docker build --platform linux/amd64 -t "$IMAGEN" - <<'D'
-FROM debian:bullseye-slim AS ssl
-RUN apt-get update && apt-get install -y --no-install-recommends libssl1.1
-FROM debian:trixie-slim
-RUN apt-get update && apt-get install -y --no-install-recommends clang lld make && rm -rf /var/lib/apt/lists/*
-# PkgTool es de .NET Core 3, que solo conoce OpenSSL 1.1.
-COPY --from=ssl /usr/lib/x86_64-linux-gnu/libssl.so.1.1 /usr/lib/x86_64-linux-gnu/libcrypto.so.1.1 /usr/lib/x86_64-linux-gnu/
-ENV OO_PS4_TOOLCHAIN=/oo DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
-D
+docker build -q --platform linux/amd64 -t "$IMAGEN" -f "$raiz/ps4/empaquetar.Dockerfile" "$raiz/ps4" >/dev/null
+[ "$1" != --preparar ] || exit 0 # solo toolchain e imagen, para ps4-godot.sh
 
 # Los ejemplos se copian dentro del contenedor: el toolchain se monta de solo lectura y sin red.
 docker run --rm --platform linux/amd64 --network none \

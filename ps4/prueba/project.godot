@@ -1,0 +1,15 @@
+; Proyecto minimo para comprobar el port de Godot 4.7.2 en la PS4. No es parte del juego.
+config_version=5
+
+[application]
+
+config/name="PruebaPS4"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+run/max_fps=60
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
