@@ -1,0 +1,263 @@
+# 6. Recetas
+
+[5. Cliente](5-cliente.md) · [Índice](README.md)
+
+Las recetas de gesto, animal y mensaje de red se probaron aplicándolas a una copia del juego, con bots y 150 ms de latencia simulada.
+
+## Antes de cambiar nada
+
+```mermaid
+flowchart LR
+    A["Rama nueva en git"] --> B["Un cambio pequeño"] --> C["./scripts/probar.sh"] --> D["Míralo jugando"] --> E["Commit"]
+    C -- "falla" --> B
+```
+
+- Reinicia **servidor y cliente** si tocas `src/Shared` o el mapa.
+- Prueba offline y online; con mando, si añades controles.
+- Mira que *Correcciones* siga casi en cero.
+
+## ¿Dónde toco?
+
+| Quiero cambiar | Archivo | ¿Subir `Protocol.VERSION`? |
+|---|---|---|
+| Velocidad, salto, gravedad | `Shared/PlayerMotor.gd` | Sí, si hay jugadores con otra versión |
+| Teclas y botones | `Client/Controls.gd` | No |
+| Colores y clases | `Shared/CharacterOptions.gd` | Sí |
+| Gestos | `Shared/Emotes.gd` y otros tres | Sí |
+| Animales | `Server/FaunaSim.gd` | Solo si cambias `Fauna.Kind` |
+| Objetos del mapa | `escenas/Mundo.tscn` | Sí, si tienen colisión |
+| Forma del terreno | `Shared/Terrain.gd` | Sí |
+| Textos y botones | `Client/UI/` | No |
+| Colores de la interfaz | `Client/UI/Ui.gd` | No |
+| Cámara | `Client/FollowCamera.gd` | No |
+| Alcance y ritmo de la red | `Shared/Protocol.gd` | Sí |
+
+Si aún juegas solo con tu copia, `VERSION` da igual. Importa cuando otra persona, o tu PS4, tiene un juego anterior.
+
+## Cambiar la sensación del juego
+
+En `src/Shared/PlayerMotor.gd`, arriba:
+
+```gdscript
+const RUN_SPEED := 7.0    # prueba 12
+const JUMP_SPEED := 8.4   # prueba 14
+```
+
+La altura del salto es `JUMP_SPEED² / (2 × GRAVITY)`: con 8,4 son 1,6 m; con 14, unos 4,5 m. Si corres mucho más rápido, ajusta también la velocidad del clip `Anim.RUN` en `CharacterVisual.CLIPS` o los pies patinarán.
+
+## Cambiar una tecla
+
+En `src/Client/Controls.gd`, dentro de `register`:
+
+```gdscript
+_keys("dive", [KEY_X, KEY_C])   # cambia o añade teclas
+_pad("dive", JOY_BUTTON_B)      # botón del mando
+```
+
+Actualiza también la ayuda en pantalla (`HELP_KEYS` y `HELP_PAD`, en `UI/Hud.gd`) y las tablas del README.
+
+## Añadir un color
+
+En `src/Shared/CharacterOptions.gd`, añade `Color("rrggbb")` **al final** de `SKINS`, `HAIRS` o `CLOTHS`. El creador lo muestra solo.
+
+Los personajes guardan el número de la lista, no el color. Si insertas uno en medio o cambias el orden, cambiarán de aspecto los ya creados. Con las clases (`CLASSES`) pasa lo mismo.
+
+Una **clase** nueva necesita un modelo con el mismo esqueleto, los mismos clips y la misma paleta que los de KayKit Adventurers. Con otro modelo no basta una línea.
+
+## Poner un objeto en el mapa
+
+1. Abre `escenas/Mundo.tscn`.
+2. Arrastra una escena de `escenas/props` al nodo de su zona (Aldea, Bosque...).
+3. Muévela hasta el suelo, guarda y reinicia el servidor.
+
+**Objeto nuevo:** copia el modelo a `assets/escenario`, duplica en el editor una escena parecida (por ejemplo `Barril.tscn`), y cambia `model`, `model_scale` y `collision` en el inspector. Las opciones de colisión están en el [capítulo 4](4-mundo-y-animales.md#agua-cueva-y-objetos). Anota la licencia del modelo junto a las demás.
+
+## Añadir un sonido
+
+- **Más variedad:** añade `assets/sonidos/paso_hierba_7.wav`. Los números deben ser seguidos.
+- **Uno nuevo:** añade `campana_1.wav` y llama a `Sfx.play("campana", global_position)`. Tiene que ser `.wav`.
+
+Anota la licencia en `LICENCIAS_sonidos.txt`.
+
+## Añadir un gesto
+
+Ejemplo: asentir con la cabeza. Son cuatro archivos.
+
+**1.** `src/Shared/PlayerMotor.gd`: añádelo **al final** del enum.
+
+```gdscript
+WAVE, DANCE, SCRATCH, CHEER, SIT, STRETCH, BOW, CLAP, NOD }
+```
+
+**2.** `src/Shared/Emotes.gd`: nombre, animación y segundos (0 = hasta que te muevas).
+
+```gdscript
+["Asentir", PlayerMotor.Anim.NOD, 1.8],
+```
+
+**3.** `src/Client/CharacterVisual.gd`, en `CLIPS`:
+
+```gdscript
+Anim.NOD: ["gestos/asentir", 1.0],
+```
+
+**4.** `src/Client/GestureAnimations.gd`: el `match` de `prepare` y la función del movimiento.
+
+```gdscript
+"asentir": a = _build(sk, path, idle, 1.8, _yes)
+```
+
+```gdscript
+static func _yes(t: float, f: Frame) -> void:
+	f.turn["head"] = _nod(0.18 + 0.22 * sin(t * 10))
+```
+
+Sube `Protocol.VERSION`. La rueda y la tecla **9** funcionan solas. Un décimo gesto ya no tendría tecla: `Controls.gd` usa `KEY_1 + i`, y después del 9 no viene otro número. Desde la rueda sí se podría hacer.
+
+Si el modelo ya trae el clip, como `Cheer`, sáltate el paso 4 y pon su nombre en el 3.
+
+## Añadir un animal
+
+**Más de los que ya hay:** una línea en `FaunaSim._populate`. Los números son el lugar (X, Z) y cuántos metros se aleja.
+
+```gdscript
+_add(Kind.FOX, Vector2(20, -60), 14)
+```
+
+**Una especie nueva.** Ejemplo: un lobo que reutiliza el modelo del husky.
+
+**1.** `src/Shared/Fauna.gd`: añádelo **antes de `FROG`** ([por qué](4-mundo-y-animales.md#animales)).
+
+```gdscript
+enum Kind { ..., DOE, FOX, WOLF, FROG, ... }
+```
+
+**2.** `src/Server/FaunaSim.gd`: en `_table`, sus números (andar, correr, vista, cuerpo, giro); en `_populate`, su sitio.
+
+```gdscript
+Kind.WOLF: Species.new(1.4, 8, 12, 0.5, 5),
+```
+
+```gdscript
+_add(Kind.WOLF, Vector2(20, -60), 14)
+```
+
+**3.** `src/Client/AnimalVisual.gd`, en `LOOKS`. `model` es el nombre del `.glb` de `assets/animales`.
+
+```gdscript
+Kind.WOLF: {model = "Husky", scale = 0.3, walk = 1.2, run = 6.0},
+```
+
+**4.** Sube `Protocol.VERSION`.
+
+Sin nada más, pasea y huye. Para otro comportamiento, escribe un `_step_wolf` y añádelo al `match` de `FaunaSim.step`. Si traes un modelo nuevo y no se anima, añade los nombres de sus clips a `AnimalVisual.CLIPS`.
+
+## Añadir un mensaje de red
+
+Ejemplo: pulsar **T** y que todos lean "¡Hola!". Es la base de un chat.
+
+```mermaid
+sequenceDiagram
+    participant A as Cliente que pulsa T
+    participant S as Servidor
+    participant B as Todos
+    A->>S: ToServerChat("¡Hola!")
+    Note over S: ¿está en el mundo?<br/>recorta a 80 letras
+    S-->>B: ToClientChat("Ana", "¡Hola!")
+```
+
+**1.** `src/Shared/NetApi.gd`: por cada sentido, una señal, un `@rpc` y una función para enviar.
+
+```gdscript
+# Cliente -> Servidor
+signal chat_received(peer: int, text: String)
+@rpc("any_peer") func ToServerChat(text: String) -> void:
+	if _serves(): chat_received.emit(_sender(), text)
+func send_chat(text: String) -> void: _send(1, ToServerChat, [text])
+
+# Servidor -> Cliente
+signal chat_shown(who: String, text: String)
+@rpc func ToClientChat(who: String, text: String) -> void: chat_shown.emit(who, text)
+func send_chat_to(peer: int, who: String, text: String) -> void: _send(peer, ToClientChat, [who, text])
+```
+
+**2.** `src/Server/GameServer.gd`: conéctalo en `_begin` y **valida**. El nombre lo pone el servidor, para que nadie se haga pasar por otro.
+
+```gdscript
+net.chat_received.connect(_on_chat)
+```
+
+```gdscript
+func _on_chat(peer: int, text: String) -> void:
+	if not _sessions.has(peer) or not _sessions[peer].player:
+		return
+	text = text.strip_edges().left(80)
+	if text == "":
+		return
+	var who := _sessions[peer].player.character.name
+	for s in _playing():
+		_net.send_chat_to(s.peer, who, text)
+```
+
+**3.** `src/Client/Controls.gd`: la tecla.
+
+```gdscript
+_keys("greet", [KEY_T])
+```
+
+**4.** `src/Client/GameClient.gd`: conéctalo en `start`, envíalo en `_unhandled_input` (dentro de `if _camera.enabled:`) y muéstralo.
+
+```gdscript
+net.chat_shown.connect(_on_chat)
+```
+
+```gdscript
+if e.is_action_pressed("greet"):
+	_net.send_chat("¡Hola!")
+```
+
+```gdscript
+func _on_chat(who: String, text: String) -> void:
+	if _screen is Hud:
+		_screen.show_chat("%s: %s" % [who, text])
+```
+
+**5.** `src/Client/UI/Hud.gd`: una línea de texto. El `add_child` va en `_ready`, después de `me.add_child(_state)`.
+
+```gdscript
+var _chat := Ui.label("", 15, Ui.TEXT)
+```
+
+```gdscript
+me.add_child(_chat)
+```
+
+```gdscript
+func show_chat(line: String) -> void:
+	_chat.text = line
+```
+
+**6.** Sube `Protocol.VERSION`.
+
+Para un chat completo faltan un campo donde escribir (el juego no debe moverse mientras escribes), varias líneas, un límite de mensajes por segundo y un botón del mando.
+
+## Empaquetar para PS4
+
+Con Docker en marcha, `./scripts/ps4-godot.sh`. Detalles en [ps4-viabilidad.md](../ps4-viabilidad.md).
+
+## Cuando algo falla
+
+| Síntoma | Causa probable |
+|---|---|
+| *Correcciones* sube sin parar | Servidor sin reiniciar, mapas distintos o algo prohibido en `simulate` ([regla de oro](3-red-y-movimiento.md#la-regla-de-oro)) |
+| "Tu versión del juego no coincide" | `Protocol.VERSION` distinto: actualiza los dos lados |
+| "El servidor no responde" | Servidor apagado, otra IP o el puerto UDP 7777 cerrado |
+| "No se pudo abrir el puerto" | Ya hay otro servidor en marcha |
+| Choco con algo invisible | Cliente y servidor tienen mapas distintos |
+| Funciona offline y online no | Datos pasados sin `NetApi`, o el servidor corre código viejo |
+| Un objeto flota o está enterrado | Cambió la fórmula del terreno después de colocarlo |
+| Un animal nuevo no aparece o está en la cueva | Su posición en `Fauna.Kind`, o el sitio elegido es agua o ladera |
+| Un sonido no se oye | Falta el `_1`, no es `.wav` o estás a más de 28 m |
+| Un script nuevo "no existe" | Abre el proyecto en el editor, o ejecuta `godot --headless --path . --import` |
+
+**Herramientas:** `print` sale en el panel *Salida* o en la terminal. `--lag=150` simula internet. *Depurar > Personalizar instancias de ejecución* abre varias ventanas. Y en el editor, F9 pone un punto de interrupción.

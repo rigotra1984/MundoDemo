@@ -2,6 +2,8 @@
 
 Creas un personaje, entras a un mundo compartido y puedes caminar, saltar y nadar. Hay un cliente y un servidor de verdad: el servidor decide dónde está cada quien.
 
+**¿Quieres entender el código o cambiar algo?** Empieza por la [guía del proyecto](docs/guia/README.md): va de lo general al detalle, con diagramas y recetas.
+
 ## Instalar
 
 **Godot 4.7.2**, la edición normal (sin .NET): https://godotengine.org/download/archive/4.7.2-stable
@@ -105,6 +107,8 @@ Ejemplo de bot sin ventana: `godot --headless --path . -- --bot`
 Para probar el renderer Compatibility (OpenGL): `godot --path . --rendering-method gl_compatibility -- --console`
 
 El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en el acto, así que puede perder hasta 10 segundos de recorrido, nunca personajes. Los personajes están en `personajes.json`; el servidor imprime la ruta al arrancar.
+
+**Comprobar que todo sigue bien** después de un cambio, con un servidor y bots, en menos de un minuto: `./scripts/probar.sh`
 
 ## Cómo funciona
 
