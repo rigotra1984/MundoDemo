@@ -39,7 +39,7 @@ flowchart TD
 | `src/Server` | Lo que solo decide el servidor: sesiones, animales, guardado | Sí |
 | `src/Client` | Lo que se ve, se oye y se pulsa | Sí, es lo más libre |
 | `escenas` | El valle (`Mundo.tscn`), los mapas aparte (`mapas`), los objetos para colocar (`props`) y las escenas de las pantallas de carga (`cargas`) | Sí, desde el editor |
-| `shaders` | Agua, colores del personaje, telarañas, portales y desenfoque de la rueda | A veces |
+| `shaders` | Agua, colores del personaje, telarañas, portales, tejados rojos y desenfoque de la rueda | A veces |
 | `assets` | Modelos, sonidos y tipografía, con sus licencias | Para añadir contenido |
 | `scripts`, `ps4` | Pruebas y empaquetado para PS4 | Rara vez |
 

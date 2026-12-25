@@ -22,4 +22,4 @@ Las etapas 6 a 11 ya tienen su archivo con pasos, en el orden en que conviene ha
 - Un cerebro para los bots, y su marcador.
 - Su caso en `probar.sh`.
 
-**Por arreglar en la etapa 5:** `Door.most()` y `Door.has_teams()` solo distinguen la arena de lo demás, y fuera de ella caben 8. Banderas necesita 10 y equipos. Cuántos caben y si hay equipos debería decirlo cada modo.
+Cuántos caben y si hay equipos lo dice `Door`, para cada modo: `most`, `has_teams`, `always_teams` y `sizes`.

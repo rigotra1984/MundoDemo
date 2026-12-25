@@ -108,6 +108,14 @@ En contrarreloj, `Ghost` graba tu vuelta 10 veces por segundo y la guarda si es 
 - **Equipos:** `CharacterVisual.mark` pone color, una letra en el nombre y un aro de forma distinta, para que no dependa solo del color.
 - **Vibración:** `Gamepad.rumble`, al dar y al recibir.
 
+## Las banderas
+
+`FlagView` guarda lo que dice el servidor y dibuja las banderas que están en casa o en el suelo, con un haz de luz. La que lleva alguien la dibuja su `CharacterVisual.carry`, a la espalda.
+
+- **`FlagCompass`** marca las dos banderas en pantalla, con la distancia. Si no caben a la vista, se pegan al borde. Círculo con A la azul, rombo con R la roja: no depende solo del color.
+- **Marcador y resumen:** `Hud.refresh_flags` y `Hud.show_flags_result`. Los avisos (`notify_player`) salen siempre debajo del marcador, tenga las líneas que tenga.
+- **Rueda de acciones:** durante la partida, las tres primeras son `FlagField.CALL_NAMES`. `GameClient._emote` las manda como aviso al equipo, y los bots también hacen caso.
+
 ## Sonido y ambiente
 
 - **`Sfx.play("paso_hierba", posición)`** elige al azar entre `paso_hierba_1.wav`, `_2`, `_3`... Para más variedad basta con añadir archivos.
