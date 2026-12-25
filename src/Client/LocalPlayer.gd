@@ -23,7 +23,7 @@ var _seq := 0
 var _emote := 0            # gesto pedido que aun no ha salido en un input
 var _yaw := 0.0
 var _pad_walk := false     # stick a medio recorrido: caminar despacio
-var _wait_release := false # el boton que cerro un menu no debe hacer saltar ni bucear
+var _wait_release := false # el boton que cerro un menu o la rueda no debe hacer saltar ni bucear
 var _previous: Vector3
 var _smooth_error: Vector3
 
@@ -48,6 +48,11 @@ func spawn(c: CharacterData, at: Vector3, yaw: float) -> void:
 ## Pide un gesto: posicion en Emotes.ALL.
 func emote(index: int) -> void:
 	_emote = index + 1
+
+
+## Lo que este pulsado ahora no cuenta hasta soltarlo.
+func ignore_held_buttons() -> void:
+	_wait_release = true
 
 
 func receive(s: Snapshot) -> void:

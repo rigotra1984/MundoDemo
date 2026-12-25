@@ -86,6 +86,22 @@ static func play(name: String, at: Vector3, db := 0.0, pitch := 1.0, reach := 28
 	player.play()
 
 
+## Sonido de la interfaz: suena igual en cualquier sitio, tambien bajo el agua.
+static func play_ui(name: String, db := 0.0, pitch := 1.0) -> void:
+	if not Platform.draws or not _root:
+		return
+	var options := _load(name)
+	if options.is_empty():
+		return
+	var player := AudioStreamPlayer.new()
+	player.stream = options.pick_random()
+	player.volume_db = db
+	player.pitch_scale = pitch
+	player.finished.connect(player.queue_free)
+	_root.add_child(player)
+	player.play()
+
+
 ## Gotas al entrar o salir del agua.
 static func splash(at: Vector3, size: float) -> void:
 	if not Platform.draws or not _root:

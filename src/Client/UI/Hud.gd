@@ -6,12 +6,14 @@ signal leave
 signal resume
 signal quit
 signal emote(index: int)
+signal wheel_toggled(open: bool)
 signal volume_changed(volume: float)
 
 const Anim := PlayerMotor.Anim
 
-const HELP_PAD := "Stick izquierdo moverse   Stick derecho cámara   Cruz saltar o subir   Círculo bucear   L1 paso lento   L2 R2 zoom   R3 centrar cámara   Cruceta gestos   Options menú"
-const HELP_KEYS := "W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   1-8 gestos   Esc menú"
+const HELP_MSEC := 10000 # la ayuda se ve al entrar y, despues, solo con el menu abierto
+const HELP_PAD := "Stick izquierdo moverse   Stick derecho cámara   Cruz saltar o subir   Círculo bucear   L1 acciones   L2 R2 zoom   R3 centrar cámara   Options menú"
+const HELP_KEYS := "W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   Tab acciones   Esc menú"
 
 var _me: CharacterData
 var _state := Ui.label("", 15, Ui.MUTED)
@@ -20,7 +22,8 @@ var _help := Ui.paragraph("", 14, Ui.TEXT)
 var _underwater := ColorRect.new()
 var _menu: Control
 var _resume: Button
-var _emotes: Array[Button] = []
+var _wheel: ActionWheel
+var _help_until := Time.get_ticks_msec() + HELP_MSEC
 
 
 func _init(me: CharacterData) -> void:
@@ -54,20 +57,13 @@ func _ready() -> void:
 	_help.offset_top = -52
 	_help.offset_bottom = -10
 
-	var emotes := HBoxContainer.new()
-	emotes.mouse_filter = MOUSE_FILTER_IGNORE
-	emotes.add_theme_constant_override("separation", 4)
-	for i in Emotes.ALL.size():
-		var b := Ui.button("", emote.emit.bind(i))
-		b.add_theme_font_size_override("font_size", 13)
-		b.focus_mode = FOCUS_NONE # si no, el espacio volveria a pulsar el boton al saltar
-		emotes.add_child(b)
-		_emotes.append(b)
-	_show_help()
-	add_child(emotes)
-	Ui.place_bottom(emotes, 0)
-	emotes.offset_top = -92
-	emotes.offset_bottom = -58
+	var names: Array[String] = []
+	for e in Emotes.ALL:
+		names.append(e[0])
+	_wheel = ActionWheel.new(names)
+	_wheel.toggled.connect(wheel_toggled.emit)
+	_wheel.chosen.connect(emote.emit)
+	add_child(_wheel)
 
 	var menu := Ui.panel(self, PRESET_CENTER, 280)
 	_menu = menu.get_parent()
@@ -78,6 +74,7 @@ func _ready() -> void:
 	menu.add_child(Ui.button("Cambiar de personaje", leave.emit))
 	menu.add_child(Ui.button("Salir del juego", quit.emit))
 	_menu.visible = false
+	_show_help()
 
 
 func menu_open() -> bool:
@@ -86,16 +83,17 @@ func menu_open() -> bool:
 
 func set_menu_open(open: bool) -> void:
 	_menu.visible = open
+	_show_help()
+
+
+func open_wheel(with_pad: bool) -> void:
+	if not menu_open():
+		_wheel.open(with_pad)
 
 
 func _show_help() -> void:
-	var help := HELP_PAD if Gamepad.active else HELP_KEYS
-	if _help.text == help:
-		return
-	_help.text = help
-	for i in _emotes.size():
-		var key := ("" if i < 4 else "R1 ") + "↑→↓←"[i % 4] if Gamepad.active else str(i + 1)
-		_emotes[i].text = "%s %s" % [key, Emotes.ALL[i][0]]
+	_help.visible = menu_open() or Time.get_ticks_msec() < _help_until
+	_help.text = HELP_PAD if Gamepad.active else HELP_KEYS
 
 
 ## Un ping negativo significa que se juega sin conexion.
