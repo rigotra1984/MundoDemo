@@ -32,7 +32,8 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | Espacio | Saltar; en el agua, subir; en la superficie, salir de un salto |
 | X o C | Bucear |
 | Shift | Caminar despacio (y no asustar a los animales) |
-| 1 a 8 | Gestos: saludar, bailar, rascarse, celebrar, sentarse, estirarse, reverencia, aplaudir |
+| Tab (mantener) + ratón | Rueda de acciones: señala una y suelta Tab para hacerla; Esc cancela |
+| 1 a 8 | Atajos de las acciones: saludar, bailar, rascarse, celebrar, sentarse, estirarse, reverencia, aplaudir |
 | Botón derecho + ratón | Girar al personaje (y apuntar hacia dónde nadas) |
 | Botón izquierdo + ratón | Mirar alrededor |
 | Los dos botones | Avanzar |
@@ -47,10 +48,10 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | Stick derecho | Cámara (y apuntar hacia dónde nadas); en los menús, girar al personaje |
 | Cruz | Saltar; en el agua, subir; en la superficie, salir de un salto. En los menús, aceptar |
 | Círculo | Bucear. En los menús, volver |
-| L1 | Caminar despacio |
+| L1 (mantener) + stick derecho | Rueda de acciones: señala una y suelta L1 para hacerla; Círculo cancela |
 | L2 / R2 | Alejar / acercar la cámara |
 | R3 | Poner la cámara a la espalda |
-| Cruceta | Gestos 1 a 4; con R1 pulsado, 5 a 8 |
+| Cruceta | Atajos de las acciones 1 a 4; con R1 pulsado, 5 a 8 |
 | Options | Menú y volumen |
 
 Con varias ventanas abiertas, el mando solo controla la que tiene el foco.
@@ -137,6 +138,7 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Client/Controls.gd`, `Gamepad.gd` | Teclas y botones. **Aquí se cambian los controles** |
 | `src/Shared/Platform.gd` | Argumentos de arranque y qué cambia en el modo consola |
 | `src/Client/UI/` | Las pantallas y el teclado para el mando |
+| `src/Client/UI/ActionWheel.gd` | La rueda de acciones |
 | `src/Client/LocalPlayer.gd` | Predicción y corrección |
 | `src/Client/RemotePlayer.gd` | Cómo se dibuja a los demás |
 | `src/Client/CharacterVisual.gd` | Animaciones del personaje, gestos espontáneos y pasos |

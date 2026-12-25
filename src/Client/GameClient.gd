@@ -316,6 +316,7 @@ func _on_entered(_id: int, at: Vector3, yaw: float) -> void:
 	hud.resume.connect(_toggle_menu)
 	hud.quit.connect(_quit)
 	hud.emote.connect(_emote)
+	hud.wheel_toggled.connect(_on_wheel_toggled)
 	hud.volume_changed.connect(_save_volume)
 	_set_screen(hud)
 
@@ -323,6 +324,12 @@ func _on_entered(_id: int, at: Vector3, yaw: float) -> void:
 func _emote(index: int) -> void:
 	if _local:
 		_local.emote(index)
+
+
+func _on_wheel_toggled(open: bool) -> void:
+	_camera.look_blocked = open
+	if _local and not open:
+		_local.ignore_held_buttons() # Circulo cancela la rueda, y tambien bucea
 
 
 func _on_player_joined(id: int, c: CharacterData) -> void:
@@ -401,6 +408,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		for i in Emotes.ALL.size():
 			if e.is_action_pressed("emote_%d" % (i + 1)):
 				_emote(i + extra)
+		if _screen is Hud and e.is_action_pressed("wheel"):
+			_screen.open_wheel(e is InputEventJoypadButton)
 		if _local and e.is_action_pressed("pad_recenter"):
 			_camera.recenter(_local.motor.yaw)
 	if e.is_action_pressed("menu"):

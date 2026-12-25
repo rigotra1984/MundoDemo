@@ -15,15 +15,25 @@ var pitch := -0.3
 var steering := false # boton derecho: el personaje gira contigo
 var orbiting := false # boton izquierdo: solo giras la camara
 var enabled := false
+## Con la rueda de acciones abierta, el stick derecho y el raton apuntan en ella y no mueven la camara.
+var look_blocked := false:
+	set(value):
+		look_blocked = value
+		_wait_center = true
+		if value:
+			steering = false
+			orbiting = false
+			_release()
 
 var _distance := 7.5
 var _shown := 7.5
 var _restore: Vector2
+var _wait_center := false # el stick que apuntaba en la rueda no debe girar la camara al cerrarla
 var _recenter := NAN  # rumbo al que esta volviendo la camara
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if not enabled:
+	if not enabled or look_blocked:
 		return
 	if e is InputEventMouseButton and e.pressed:
 		match e.button_index:
@@ -52,7 +62,9 @@ func _process(delta: float) -> void:
 		_recenter = NAN
 		return
 	var look := Controls.look_stick()
-	if look != Vector2.ZERO:
+	if look == Vector2.ZERO:
+		_wait_center = false
+	elif not look_blocked and not _wait_center:
 		_turn(-look.x * STICK_YAW_SPEED * delta, look.y * STICK_PITCH_SPEED * delta)
 	var zoom := Input.get_axis("zoom_in", "zoom_out")
 	if zoom != 0:
@@ -97,6 +109,7 @@ func _release() -> void:
 
 func disable() -> void:
 	enabled = false
+	look_blocked = false
 	steering = false
 	orbiting = false
 	_release()
