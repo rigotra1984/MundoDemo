@@ -53,6 +53,7 @@ func spawn(c: CharacterData, at: Vector3, yaw: float, tick: int) -> void:
 	add_child(visual)
 	visual.apply(c, true)
 	motor.restore(MotorState.at(at + Vector3.UP * 0.05, tick))
+	_seq = tick
 	motor.yaw = yaw
 	motor.kind = c.kind
 	_yaw = yaw

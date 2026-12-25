@@ -361,7 +361,7 @@ func _on_entered(id: int, at: Vector3, yaw: float, tick: int) -> void:
 	_preview.visible = false
 	_my_id = id
 	_queued_at = ""
-	_last_tick = 0
+	_last_tick = tick # las fotos de una visita anterior ya no valen
 	_local = LocalPlayer.new(_net, _camera)
 	if _bot:
 		var race := Platform.has_flag("race") or Platform.arg("race") != ""
