@@ -9,12 +9,13 @@ signal cancelled
 static var _bots := 5
 static var _level := RaceBrain.Level.MEDIUM
 static var _teams := false
-static var _side := 5 # en banderas: cuantos por equipo
+static var _side := 5 # con equipos fijos: cuantos en cada uno, si caben
 
 ## Lo que dicen los botones en cada modo: solo, con bots y con mas gente.
 const TEXTS := {
 	"carrera": ["Contrarreloj", "Carrera con bots", "Carrera con más gente"],
 	"banderas": ["", "Partida con bots", "Partida con más gente"],
+	"gallinero": ["", "Partida con bots", "Partida con más gente"],
 	"arena": ["Supervivencia: oleadas de bots", "Combate con bots", "Combate con más gente"],
 }
 
@@ -29,6 +30,8 @@ var _teams_button: Button
 
 func _init(at: Door, online: bool) -> void:
 	door = at
+	if door.always_teams():
+		_side = clampi(_side, door.sizes()[0] / 2, door.most() / 2)
 	_online = online
 
 

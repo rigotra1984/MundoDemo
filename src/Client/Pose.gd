@@ -20,6 +20,8 @@ extends Node3D
 @export var skin := 0
 @export var hair := 0
 @export var cloth := 0
+## Lo que lleva en brazos (Fauna.Kind), o -1. En el editor no se ve.
+@export var pet := -1
 
 
 func _ready() -> void:
@@ -48,6 +50,8 @@ func _refresh() -> void:
 		visual.audible = false
 		add_child(visual)
 		visual.apply(look)
+		if pet >= 0:
+			visual.hold(pet)
 		animation = visual.find_children("*", "AnimationPlayer", true, false)[0]
 	if animation.has_animation(clip):
 		animation.play(clip, 0)

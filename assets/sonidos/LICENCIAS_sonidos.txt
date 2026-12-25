@@ -26,6 +26,8 @@ escudo, rebote, impulso, torbellino, parpadeo, trampa, trampa_salta
                           Hechos por codigo para este juego
 bandera_cogida, bandera_soltada, bandera_devuelta, bandera_capturada, bandera_perdida, bandera_aviso
                           Hechos por codigo para este juego
+gallinero_latido, gallinero_dentro, gallinero_robo, gallinero_cuenta
+                          Hechos por codigo para este juego
 arana                     qubodup           CC0  OGA insect-or-alien-scream-short
 cacareo, cacareo_susto, gallo
                           alys              Dominio publico, Wikimedia Commons:

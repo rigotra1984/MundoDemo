@@ -83,7 +83,7 @@ func _begin(net: NetApi, data_dir: String) -> void:
 	var spawn: Marker3D = _world.get_node("PuntoDeAparicion")
 	_spawn = spawn.global_position
 	_spawn_yaw = spawn.global_rotation.y
-	_fauna = FaunaSim.new(_world)
+	_fauna = FaunaSim.new(_world, ValleyHabitat.new())
 	_matches = MatchMaker.new(self, net, _store, _world)
 	_practice = Practice.new(self, net, _world)
 
@@ -328,8 +328,10 @@ func _physics_process(_delta: float) -> void:
 		_send_snapshots(humans)
 	if _tick % Protocol.TICKS_PER_FAUNA == 0:
 		for p in humans:
-			if not p.away:
-				_net.send_fauna(p.id, Fauna.pack(_tick, _fauna.near(p.motor.global_position, Protocol.FAUNA_RADIUS)))
+			# Solo los de su sitio: el valle o, si los hay, los de su partida.
+			var sim := p.game.fauna() if p.away and p.game else null if p.away else _fauna
+			if sim:
+				_net.send_fauna(p.id, Fauna.pack(_tick, p.game.place if p.away else 0, sim.near(p.motor.global_position, Protocol.FAUNA_RADIUS)))
 
 
 ## Red de seguridad para quien se cae fuera del mapa.

@@ -101,6 +101,8 @@ signal arena_received(state: int, bout: int, winner: String, rows: Array, ticks_
 signal push_landed(power: float)
 signal flags_received(state: int, score: Array, flags: Array, rows: Array, ticks_left: int)
 signal flag_news_received(what: int, team: int, who: String)
+signal hens_received(state: int, score: Array, held: Array, rows: Array, ticks_left: int)
+signal hen_news_received(what: int, team: int, who: String, rooster: bool)
 signal call_heard(id: int, what: int)
 
 @rpc func ToClientCharacters(list: Array) -> void: characters_received.emit(list)
@@ -129,6 +131,9 @@ signal call_heard(id: int, what: int)
 @rpc func ToClientFlags(state: int, score: Array, flags: Array, rows: Array, ticks_left: int) -> void:
 	flags_received.emit(state, score, flags, rows, ticks_left)
 @rpc func ToClientFlagNews(what: int, team: int, who: String) -> void: flag_news_received.emit(what, team, who)
+@rpc func ToClientHens(state: int, score: Array, held: Array, rows: Array, ticks_left: int) -> void:
+	hens_received.emit(state, score, held, rows, ticks_left)
+@rpc func ToClientHenNews(what: int, team: int, who: String, rooster: bool) -> void: hen_news_received.emit(what, team, who, rooster)
 @rpc func ToClientCall(id: int, what: int) -> void: call_heard.emit(id, what)
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientSnapshot(data: PackedByteArray) -> void:
 	_delayed(snapshot_received.emit.bind(data))
@@ -180,6 +185,13 @@ func send_flags(peer: int, state: int, score: Array, flags: Array, rows: Array, 
 	_send(peer, ToClientFlags, [state, score, flags, rows, ticks_left])
 ## Para el rotulo y el sonido. what es un FlagField.News; team, de quien es la bandera; who, quien lo ha hecho, o "".
 func send_flag_news(peer: int, what: int, team: int, who: String) -> void: _send(peer, ToClientFlagNews, [what, team, who])
+## Todo el estado del Gran Gallinero, cada vez que algo cambia. state es un HenYard.State; score, [gallinas del corral
+## azul, del rojo, en cual esta el gallo o 0]; held, las que van en brazos: [id del animal, especie, quien la lleva];
+## rows: [id, nombre, equipo, metidas, robadas], de mejor a peor. Donde esta cada una suelta va con los animales.
+func send_hens(peer: int, state: int, score: Array, held: Array, rows: Array, ticks_left: int) -> void:
+	_send(peer, ToClientHens, [state, score, held, rows, ticks_left])
+## Para el rotulo y el sonido. what es un HenYard.News; team, de quien es el corral; who, quien lo ha hecho, o "".
+func send_hen_news(peer: int, what: int, team: int, who: String, rooster: bool) -> void: _send(peer, ToClientHenNews, [what, team, who, rooster])
 ## Alguien de tu equipo avisa.
 func send_call(peer: int, id: int, what: int) -> void: _send(peer, ToClientCall, [id, what])
 func send_snapshot(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientSnapshot, [data])

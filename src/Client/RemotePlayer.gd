@@ -28,6 +28,11 @@ func carry(team: int) -> void:
 	_visual.carry(team)
 
 
+## El animal que lleva en brazos (Fauna.Kind), o -1.
+func hold(kind: int) -> void:
+	_visual.hold(kind)
+
+
 ## Con sus armas en la mano, o sin ellas.
 func arm(armed: bool) -> void:
 	_visual.arm(armed)

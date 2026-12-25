@@ -4,7 +4,7 @@ class_name MatchMaker
 ## mueve y sale.
 
 ## Modo escrito en el portal -> la clase que lo juega. Un modo nuevo se añade aqui.
-static var MODES := {"carrera": RaceMode, "arena": ArenaMode, "banderas": FlagMode}
+static var MODES := {"carrera": RaceMode, "arena": ArenaMode, "banderas": FlagMode, "gallinero": HenMode}
 
 const QUEUE_SECONDS := 20  # desde que se apunta el primero
 const INVITE_SECONDS := 20 # para aceptar cuando esta lista
@@ -305,6 +305,7 @@ func _start(d: Door, who: Array[ServerPlayer], bots: int, level: int, teams: boo
 				_net.send_error(p.id, "Ahora mismo no se puede abrir esa partida.")
 			return
 	var m: Match = MODES[d.mode].new()
+	m.place = Protocol.place_at(map.position) if map else 0
 	m.setup(self, _net, d, map, _tick)
 	m.level = level
 	m.alone = who.size() + bots == 1
@@ -333,20 +334,16 @@ func _open_map(d: Door) -> Node3D:
 	if not MODES.has(d.mode):
 		push_error("El portal «%s» pide el modo «%s», que no existe." % [d.id, d.mode])
 		return null
-	var used := {}
-	for m in _matches:
-		if m.map:
-			used[m.map.position] = true
-	for i in Protocol.MAP_SLOTS:
-		var at := Protocol.MAPS_AT + Vector3(i % 4, 0, i / 4) * Protocol.MAP_SPACING
-		if used.has(at):
+	var used := _matches.map(func(m: Match) -> int: return m.place)
+	for place in range(1, Protocol.MAP_SLOTS + 1):
+		if used.has(place):
 			continue
 		var scene := load(d.map) as PackedScene
 		if not scene:
 			return null
 		var map: Node3D = scene.instantiate()
-		map.name = "Partida%d" % i
-		map.position = at # antes de entrar en el arbol: los obstaculos apuntan de donde salen
+		map.name = "Partida%d" % place
+		map.position = Protocol.origin_of(place) # antes de entrar en el arbol: los obstaculos apuntan de donde salen
 		var drew := Platform.draws
 		Platform.draws = false # jugando sin conexion, este mapa tampoco se ve
 		_world.add_child(map)

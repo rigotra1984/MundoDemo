@@ -18,8 +18,8 @@ signal match_cancelled
 const Anim := PlayerMotor.Anim
 
 const HELP_MSEC := 10000 # la ayuda se ve al entrar y, despues, solo con el menu abierto
-const HELP_PAD := "Stick izquierdo moverse   Stick derecho cámara   Cruz saltar o subir   Círculo bucear   Triángulo entrar a tu partida   En la arena: Cuadrado empujar (mantener carga), Triángulo esquivar, R1 + Cuadrado habilidad   Con la bandera: Círculo soltarla   L1 acciones   L2 R2 zoom   R3 centrar cámara   Options menú"
-const HELP_KEYS := "W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   G entrar a tu partida   En la arena: F empujar (mantener carga), R esquivar, G habilidad   Con la bandera: X soltarla   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   Tab acciones   Esc menú"
+const HELP_PAD := "Stick izquierdo moverse   Stick derecho cámara   Cruz saltar o subir   Círculo bucear   Triángulo entrar a tu partida   En la arena: Cuadrado empujar (mantener carga), Triángulo esquivar, R1 + Cuadrado habilidad   Con la bandera o una gallina: Círculo soltarla   En el gallinero: un toque de Cuadrado, cogerla   L1 acciones   L2 R2 zoom   R3 centrar cámara   Options menú"
+const HELP_KEYS := "W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   G entrar a tu partida   En la arena: F empujar (mantener carga), R esquivar, G habilidad   Con la bandera o una gallina: X soltarla   En el gallinero: un toque de F, cogerla   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   Tab acciones   Esc menú"
 
 var _me: CharacterData
 var _state := Ui.label("", 15, Ui.MUTED)
@@ -49,6 +49,8 @@ var _result_lines: Array[Label] = []
 var _wait := ""            # texto bajo el resultado; %d son los segundos que quedan
 var _wait_until := 0
 var _table := GridContainer.new()
+var _hens: HenView         # mientras se ve su resultado: el recuento sale poco a poco
+var _grabs := false        # empujar tambien coge
 var _panel: MatchPanel
 var _queue := Ui.label("", 16, Ui.TEXT)
 var _queue_text := ""
@@ -300,14 +302,83 @@ func show_flags_result(view: FlagView, me: int, ticks_left: int, fresh: bool) ->
 	_result.visible = true
 
 
+## El Gran Gallinero, tambien con los rotulos de la carrera. Llamar despues de refresh_race.
+func refresh_hens(view: HenView, me: int, motor: PlayerMotor) -> void:
+	_grabs = view.playing()
+	if result_open() and _hens:
+		_refresh_count(me)
+	var counting := view.state == HenYard.State.COUNTDOWN
+	if not counting and not view.playing():
+		return
+	var team := view.team_of(me)
+	var left := view.seconds_left()
+	_race.visible = true
+	_race_buttons[1].visible = true
+	_countdown.visible = counting and motor.held() and motor.hold != MotorState.FOREVER
+	_countdown.text = str(ceili((motor.hold - motor.clock) / float(Protocol.TICK_RATE)))
+	_timer.text = "%d:%02d" % [left / 60, left % 60]
+	_place.visible = true
+	_place.text = "Azul %d · %d Rojo" % [HenYard.worth(view.score, 1), HenYard.worth(view.score, 2)]
+	_point.text = "El gallo (vale %d): %s" % [HenYard.ROOSTER_WORTH, view.rooster(me)]
+	var pad := Gamepad.active
+	if counting:
+		_hint.text = "Eres del equipo %s" % Arena.TEAM_NAMES[team]
+	elif motor.carrying:
+		_hint.text = "%s · %s: soltarla" % ["¡Aquí! Suéltala" if view.yard and view.yard.pen_at(motor.global_position, -0.5) == team else "¡A tu corral!", "Círculo" if pad else "X"]
+	elif view.state == HenYard.State.EXTRA:
+		_hint.text = "Un minuto más"
+	else:
+		_hint.text = ""
+
+
+func show_hens_result(view: HenView, me: int, ticks_left: int, fresh: bool) -> void:
+	_wheel.close(false)
+	_hens = view
+	_result_lines[1].visible = true
+	_clear_table()
+	_table.columns = 3
+	for title: String in ["", "Metidas", "Robadas"]:
+		_table.add_child(Ui.label(title, 14, Ui.MUTED))
+	for r: Array in view.rows:
+		for text: String in [Arena.TEAM_MARKS[r[2]] + r[1], str(r[3]), str(r[4])]:
+			_table.add_child(Ui.label(text, 16, Ui.GOLD if r[0] == me else Ui.TEXT))
+	_wait = "La revancha se puede pedir durante %d s"
+	_wait_until = Time.get_ticks_msec() + ticks_left * 1000 / Protocol.TICK_RATE
+	if fresh:
+		_again.text = "Revancha"
+		_again.disabled = false
+	_result.visible = true
+	_refresh_count(me)
+
+
+## Corral por corral, gallina a gallina. Quien ha ganado no se dice hasta el final.
+func _refresh_count(me: int) -> void:
+	var so_far := _hens.counted()
+	var won := _hens.winner()
+	_result_lines[1].text = "%d - %d" % [HenYard.worth(so_far, 1), HenYard.worth(so_far, 2)]
+	if not _hens.count_done():
+		_result_lines[0].text = "Contando…"
+		_result_lines[2].text = "Corral azul · Corral rojo"
+		return
+	_result_lines[0].text = "Empate" if won == 0 else "¡Habéis ganado!" if won == _hens.team_of(me) else "Gana el equipo %s" % Arena.TEAM_NAMES[won]
+	var text := "El gallo, %s" % _hens.rooster(me)
+	if won != 0 and HenYard.worth(_hens.score, 1) == HenYard.worth(_hens.score, 2):
+		text += ", y desempata"
+	if not _hens.rows.is_empty():
+		text += "\nMejor jugador: %s" % _hens.rows[0][1]
+	_result_lines[2].text = text
+
+
 ## Empujar, esquivar y la habilidad, con lo que les falta. En la arena y en la zona de practica.
 func refresh_moves(motor: PlayerMotor, active: bool) -> void:
+	_messages.position.y = maxf(150, _race.position.y + _race.get_combined_minimum_size().y + 6 if _race.visible else 0.0) # debajo del marcador, tenga las lineas que tenga
 	_moves.visible = active
 	if not active:
 		return
 	var pad := Gamepad.active
-	_push_bar.get_parent().get_node("Texto").text = ("Empujar · %s" if motor.charge == 0 else "¡Suelta! · %s") % ("Cuadrado" if pad else "F")
+	_push_bar.get_parent().get_node("Texto").text = (("Empujar o coger · %s" if _grabs else "Empujar · %s") if motor.charge == 0 else "¡Suelta! · %s") % ("Cuadrado" if pad else "F")
 	_push_bar.value = motor.charge / float(PlayerMotor.CHARGE_TICKS) if motor.charge > 0 else 1 - motor.push_wait / float(PlayerMotor.PUSH_EVERY)
+	_push_bar.get_parent().modulate = Color(1, 1, 1, 0.35 if motor.full_hands else 1.0)
 	_push_bar.modulate = Ui.GOLD if motor.charge > 0 else Color.WHITE if motor.push_wait == 0 else Color(1, 1, 1, 0.5)
 	_dodge_bar.get_parent().get_node("Texto").text = "Esquivar · %s" % ("Triángulo" if pad else "R")
 	_dodge_bar.value = 1 - motor.dodge_wait / float(PlayerMotor.DODGE_EVERY)
@@ -395,7 +466,6 @@ func _refresh_messages() -> void:
 	_invite.visible = now < _invite_until
 	_invite.text = "¡%s está lista!  %s para entrar · %d s" % [_invite_title, "Triángulo" if Gamepad.active else "G", (_invite_until - now) / 1000 + 1]
 	_notice.visible = now < _notice_until
-	_messages.position.y = maxf(150, _race.position.y + _race.size.y + 6 if _race.visible else 0.0) # debajo del marcador, tenga las lineas que tenga
 	_leave_queue.visible = _queue.visible or _invite.visible
 	if _wait != "":
 		_result_lines[3].text = _wait % maxi(0, (_wait_until - now) / 1000)
@@ -450,6 +520,7 @@ func _clear_table() -> void:
 
 
 func hide_result() -> void:
+	_hens = null
 	_result.visible = false
 
 
@@ -549,6 +620,7 @@ func refresh(anim: int, players: int, ping: int, corrections: int, underwater: b
 		Anim.GUARD, Anim.PARRY, Anim.SPIN_UP, Anim.SPIN, Anim.BLINK, Anim.TRIP, Anim.SET_TRAP: doing = Abilities.of(_me.kind).name
 		Anim.DOWN: doing = "En el suelo"
 		Anim.TRAPPED: doing = "En una trampa"
+		Anim.PICK_UP: doing = "Cogiendo"
 		_: if anim >= Anim.WAVE: doing = Emotes.name_of(anim)
 	_state.text = "%s · %s" % [CharacterOptions.CLASSES[_me.kind].name, doing]
 	var net := "Sin conexión" if ping < 0 else "Jugadores: %d\nPing: %d ms\nCorrecciones: %d" % [players, ping, corrections]

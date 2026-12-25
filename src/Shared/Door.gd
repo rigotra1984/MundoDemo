@@ -40,7 +40,10 @@ static func all_in(world: Node) -> Dictionary[String, Door]:
 
 ## Cuantos caben en una partida.
 func most() -> int:
-	return Arena.MAX_FIGHTERS if mode == "arena" else FlagField.SIZES[-1] if mode == "banderas" else RaceTrack.MAX_RACERS
+	match mode:
+		"arena": return Arena.MAX_FIGHTERS
+		"banderas", "gallinero": return sizes()[-1]
+	return RaceTrack.MAX_RACERS
 
 
 func has_teams() -> bool:
@@ -49,12 +52,12 @@ func has_teams() -> bool:
 
 ## No se puede jugar cada uno por su cuenta.
 func always_teams() -> bool:
-	return mode == "banderas"
+	return mode == "banderas" or mode == "gallinero"
 
 
 ## Cuantos pueden ser en total, por equipos.
 func sizes() -> Array:
-	return FlagField.SIZES if mode == "banderas" else [4, 6]
+	return FlagField.SIZES if mode == "banderas" else HenYard.SIZES if mode == "gallinero" else [4, 6]
 
 
 func center() -> Vector3:

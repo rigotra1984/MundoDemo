@@ -9,6 +9,7 @@ const WAYS := {
 	"arena": [Vector2(-20, 18), Vector2(-6, 13), Vector2(1.5, 8), Vector2(19, 8), Vector2(24, 6), Vector2(38, 2), Vector2(45.5, 0.5), Vector2(46, -5)],
 	"practica": [Vector2(-35, 18), Vector2(-41.7, 17.5)],
 	"banderas": [Vector2(-20, 18), Vector2(-8, 30), Vector2(1, 44), Vector2(5, 53), Vector2(5, 61)],
+	"gallinero": [Vector2(-35, 18), Vector2(-42, 22.5), Vector2(-50, 23.5), Vector2(-55, 20), Vector2(-60, 20)],
 	"circuito": [Vector2(-33, 8), Vector2(-37, -8), Vector2(-31, -27), Vector2(-22.5, -45), Vector2(-21, -53), Vector2(-21, -57.5)],
 }
 
@@ -18,9 +19,10 @@ static var came_back := false
 var runner := RaceBrain.new()
 var fighter := FightBrain.new()
 var captain := FlagBrain.new()
+var herder := HenBrain.new()
 ## Devuelve los rivales que se ven. Lo pone GameClient.
 var show_rivals: Callable
-## Todos los que se ven en banderas, tambien los del mismo equipo.
+## Todos los que se ven en una partida por equipos, tambien los del mismo equipo.
 var show_players: Callable
 var door := "valle"
 var kind := NetApi.Join.SOLO
@@ -33,6 +35,7 @@ var leaves := false
 var _view: RaceView
 var _arena: ArenaView
 var _flags: FlagView
+var _hens: HenView
 var _cheats := false
 var _was := RaceTrack.State.FREE
 var _leg := 0
@@ -43,13 +46,14 @@ var _away := 0
 ## mode es lo que va tras --race=: nada (contrarreloj), viajera, tronco, bots, gente, grande, grande-gente,
 ## viajes (entra y sale del mapa aparte sin parar), arena, arena-gente, arena-equipos, arena-oleadas,
 ## arena-tramposo (pide empujar y la habilidad en todos los ticks), arena-vuelve (se va en plena pelea y entra otra
-## vez), banderas, banderas-gente, banderas-vuelve (se va a mitad y recupera su sitio) o practica (se pega con el bot quieto de la aldea).
-func _init(view: RaceView, arena: ArenaView, flags: FlagView, mode: String) -> void:
+## vez), banderas, banderas-gente, banderas-vuelve (se va a mitad y recupera su sitio), lo mismo con gallinero, o practica (se pega con el bot quieto de la aldea).
+func _init(view: RaceView, arena: ArenaView, flags: FlagView, hens: HenView, mode: String) -> void:
 	_view = view
 	_arena = arena
 	_flags = flags
-	if mode.begins_with("banderas"):
-		door = "banderas"
+	_hens = hens
+	if mode.begins_with("banderas") or mode.begins_with("gallinero"):
+		door = mode.get_slice("-", 0)
 		kind = NetApi.Join.BOTS
 		teams = true
 		leaves = mode.ends_with("vuelve")
@@ -67,7 +71,7 @@ func _init(view: RaceView, arena: ArenaView, flags: FlagView, mode: String) -> v
 	if mode.begins_with("grande"):
 		door = "circuito"
 		kind = NetApi.Join.BOTS
-	if mode.ends_with("gente") or mode == "banderas-vuelve":
+	if mode.ends_with("gente") or door in ["banderas", "gallinero"] and leaves:
 		kind = NetApi.Join.SEEK
 	match mode:
 		"bots": kind = NetApi.Join.BOTS
@@ -86,6 +90,35 @@ func enlist(me: int) -> void:
 	captain.enlist(_flags.field, RaceBrain.Level.MEDIUM, me, _flags.team_of(me))
 
 
+## Empieza una partida del gallinero, o vuelve a ella.
+func herd(me: int) -> void:
+	herder.enlist(_hens.yard, RaceBrain.Level.MEDIUM, me, _hens.team_of(me))
+
+
+func _farm(m: PlayerMotor) -> PlayerInput:
+	herder.rivals.clear()
+	for r: FightBrain.Rival in show_players.call():
+		if r.side != herder.side:
+			herder.rivals.append(r)
+	herder.hens.clear()
+	for s in _hens.seen:
+		if not _hens.held.has(s.id):
+			herder.hens.append(_known(s.id, s.kind, s.position, 0))
+	for id: int in _hens.held:
+		herder.hens.append(_known(id, _hens.held[id][0], Vector3.INF, _hens.held[id][1]))
+	return herder.think(m)
+
+
+func _known(id: int, animal: int, at: Vector3, holder: int) -> HenBrain.Hen:
+	var h := HenBrain.Hen.new()
+	h.id = id
+	h.kind = animal
+	h.at = at
+	h.holder = holder
+	h.pen = _hens.yard.pen_at(at) if holder == 0 else 0
+	return h
+
+
 func _raid(m: PlayerMotor) -> PlayerInput:
 	captain.rivals.clear()
 	captain.mates.clear()
@@ -101,6 +134,8 @@ func _raid(m: PlayerMotor) -> PlayerInput:
 func think(m: PlayerMotor) -> PlayerInput:
 	if _flags.playing() and _flags.field:
 		return _raid(m)
+	if _hens.playing() and _hens.yard:
+		return _farm(m)
 	if came_back:
 		return super(m)
 	if _arena.state != Arena.State.FREE:

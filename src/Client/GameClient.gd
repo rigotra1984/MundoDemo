@@ -24,6 +24,7 @@ var _ambience: Ambience
 var _race: RaceView
 var _arena := ArenaView.new()
 var _flags := FlagView.new()
+var _hens := HenView.new()
 var _journey: Journey
 var _ghost: Ghost # null si no hay donde guardarlo
 var _doors: Dictionary[String, Door] = {}
@@ -31,6 +32,7 @@ var _portals: Dictionary[String, PortalView] = {}
 var _known_portals: Array = []
 var _birds := Birds.new()
 var _animals: Dictionary[int, AnimalVisual] = {}
+var _place := 0 # donde estan esos animales: ver Protocol.origin_of
 var _traps: Dictionary[int, Node3D] = {}
 var _ui := CanvasLayer.new()
 var _pad := Gamepad.new()
@@ -82,6 +84,7 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	_world.add_child(_race)
 	_world.add_child(_arena)
 	_world.add_child(_flags)
+	_world.add_child(_hens)
 	_add_ferrymen(_world)
 	_doors = Door.all_in(_world)
 	for d: Door in _doors.values():
@@ -94,10 +97,12 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 		_race.add_map(map)
 		_arena.add_map(map)
 		_flags.add_map(map)
+		_hens.add_map(map)
 		_add_ferrymen(map))
 	_journey.map_removed.connect(_race.remove_map)
 	_journey.map_removed.connect(_arena.remove_map)
 	_journey.map_removed.connect(_flags.remove_map)
+	_journey.map_removed.connect(_hens.remove_map)
 	_journey.loaded.connect(_on_map_loaded)
 	_journey.failed.connect(_on_map_failed)
 	if not _bot or Platform.arg("data") != "":
@@ -125,6 +130,8 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	net.flags_received.connect(_on_flags)
 	net.flag_news_received.connect(_on_flag_news)
 	net.call_heard.connect(_on_call)
+	net.hens_received.connect(_on_hens)
+	net.hen_news_received.connect(_on_hen_news)
 	net.push_landed.connect(func(power: float) -> void:
 		_landed += 1
 		Gamepad.rumble(0.5, 0.2 + 0.5 * power, 0.12))
@@ -372,11 +379,11 @@ func _on_entered(id: int, at: Vector3, yaw: float, tick: int) -> void:
 	_local = LocalPlayer.new(_net, _camera)
 	if _bot:
 		var race := Platform.has_flag("race") or Platform.arg("race") != ""
-		_local.brain = RunnerBot.new(_race, _arena, _flags, Platform.arg("race")) if race else BotBrain.new()
+		_local.brain = RunnerBot.new(_race, _arena, _flags, _hens, Platform.arg("race")) if race else BotBrain.new()
 		if race:
 			_local.brain.runner.lost.connect(_net.send_race_return)
 			_local.brain.show_rivals = _rivals
-			_local.brain.show_players = _flag_players
+			_local.brain.show_players = _team_players
 		print("[bot] entra en %.1v" % at)
 	_world.add_child(_local)
 	_local.spawn(_entering, at, yaw, tick)
@@ -496,6 +503,8 @@ func _on_travel(door: String, at: Vector3) -> void:
 		_toggle_menu()
 	_camera.disable()
 	Sfx.play_ui("portal_cruzar", -6)
+	_place = Protocol.place_at(at)
+	_forget_animals()
 	if door == "":
 		await _journey.go_home()
 		if _local and not _journey.busy():
@@ -704,6 +713,89 @@ func _open_arena_result(ticks_left: int, fresh: bool) -> void:
 		_pad.focus_screen()
 
 
+# ---------- Gallinero ----------
+
+func _on_hens(state: int, score: Array, held: Array, rows: Array, ticks_left: int) -> void:
+	if not _local:
+		return
+	var before := _hens.state
+	_hens.change(state, score, held, rows, ticks_left)
+	_mark_herders()
+	match state:
+		HenYard.State.FREE:
+			_close_result()
+		HenYard.State.COUNTDOWN, HenYard.State.PLAY, HenYard.State.EXTRA:
+			if before != state and (state == HenYard.State.COUNTDOWN or _journey.busy()): # o ha llegado a mitad
+				_begin_match()
+		HenYard.State.RESULT:
+			if _journey.busy():
+				_begin_match()
+			if before != state:
+				_open_hens_result()
+			_screen.show_hens_result(_hens, _my_id, ticks_left, before != state)
+	if _bot and before != state:
+		print("[gallinero] %s, azul %d, rojo %d, gallo %d, empujones recibidos %d, habilidades %d, correcciones %d" % [HenYard.State.find_key(state), score[0] if score else 0, score[1] if score else 0,
+			score[2] if score else 0, _local.shoves, _local.abilities, _local.corrections])
+	if _bot and _local.brain is RunnerBot and state == HenYard.State.PLAY and before != state:
+		_local.brain.herd(_my_id)
+		if _local.brain.leaves and not RunnerBot.came_back:
+			RunnerBot.came_back = true
+			get_tree().create_timer(4).timeout.connect(_net.send_leave)
+
+
+func _open_hens_result() -> void:
+	if _screen.menu_open():
+		_toggle_menu()
+	_camera.disable()
+	_pad.focus_screen.call_deferred()
+
+
+## El equipo de cada uno y la gallina que lleva. Las que van en brazos dejan de verse en el suelo.
+func _mark_herders() -> void:
+	_local.visual.mark(_hens.team_of(_my_id))
+	_local.visual.hold(_hens.carried_by(_my_id))
+	for id: int in _remotes:
+		_remotes[id].mark(_hens.team_of(id))
+		_remotes[id].hold(_hens.carried_by(id))
+	for id: int in _hens.held:
+		if _animals.has(id):
+			_animals[id].forget()
+
+
+func _on_hen_news(what: int, team: int, who: String, rooster: bool) -> void:
+	if not _local or _screen is not Hud:
+		return
+	var mine := _hens.team_of(_my_id) == team
+	var bird := "el gallo" if rooster else "una gallina"
+	var me := who == _entering.name
+	match what:
+		HenYard.News.IN:
+			if mine:
+				_screen.notify_player("¡%s en tu corral!" % bird.capitalize() if who == "" else "¡Has metido %s!" % bird if me else "%s ha metido %s" % [who, bird])
+			elif rooster:
+				_screen.notify_player("El gallo está en el corral %s" % Arena.TEAM_NAMES[team])
+			if mine or rooster:
+				Sfx.play_ui("gallo" if rooster else "gallinero_dentro", -8, 1.0 if mine else 0.85)
+			if me:
+				Gamepad.rumble(0.3, 0.3, 0.15)
+		HenYard.News.OUT:
+			if mine:
+				_screen.notify_player("¡Se escapa %s de tu corral!" % bird if who == "" else "¡%s os roba %s!" % [who, bird])
+				Sfx.play_ui("gallinero_robo", -5)
+				Gamepad.rumble(0.5, 0.4, 0.25)
+			elif who != "":
+				_screen.notify_player("¡Has robado %s!" % bird if me else "¡%s ha robado %s!" % [who, bird])
+				Sfx.play_ui("gallinero_dentro", -9, 1.2)
+		HenYard.News.SLIPPED:
+			_screen.notify_player("¡Se te ha escapado el gallo!" if me else "A %s se le ha escapado el gallo" % who)
+		HenYard.News.LAST:
+			_screen.notify_player("¡Último minuto!")
+			Sfx.play_ui("gallo", -5)
+		HenYard.News.EXTRA:
+			_screen.notify_player("Empate, y el gallo suelto: ¡un minuto más!")
+			Sfx.play_ui("carrera_ya", -6, 0.8)
+
+
 # ---------- Banderas ----------
 
 func _on_flags(state: int, score: Array, flags: Array, rows: Array, ticks_left: int) -> void:
@@ -799,16 +891,17 @@ func _body_of(id: int) -> Node3D:
 	return _local if id == _my_id else _remotes.get(id)
 
 
-## Los demas jugadores, para el bot de las pruebas.
-func _flag_players() -> Array[FightBrain.Rival]:
+## Los demas jugadores de una partida por equipos, para el bot de las pruebas.
+func _team_players() -> Array[FightBrain.Rival]:
 	var list: Array[FightBrain.Rival] = []
 	for id: int in _remotes:
 		var shown := _remotes[id].shown()
-		if not shown or _flags.team_of(id) == 0:
+		var team := maxi(_flags.team_of(id), _hens.team_of(id))
+		if not shown or team == 0:
 			continue
 		var r := FightBrain.Rival.new()
 		r.id = id
-		r.side = Arena.TEAM_NAMES[_flags.team_of(id)]
+		r.side = Arena.TEAM_NAMES[team]
 		r.position = shown.position
 		r.yaw = shown.yaw
 		r.anim = shown.anim
@@ -848,6 +941,8 @@ func _on_player_joined(id: int, c: CharacterData) -> void:
 	_remotes[id] = r
 	if _flags.on():
 		_mark_sides()
+	if _hens.on():
+		_mark_herders()
 
 
 func _on_player_left(id: int) -> void:
@@ -862,6 +957,7 @@ func _clear_world() -> void:
 	_race.reset()
 	_arena.reset()
 	_flags.reset()
+	_hens.reset()
 	if _ghost:
 		_ghost.stop()
 	if _local:
@@ -871,10 +967,16 @@ func _clear_world() -> void:
 	for r: RemotePlayer in _remotes.values():
 		r.queue_free()
 	_remotes.clear()
+	_place = 0
+	_forget_animals()
+	_show_traps([])
+
+
+## Al cambiar de sitio: los de alli son otros, aunque repitan numero.
+func _forget_animals() -> void:
 	for a: AnimalVisual in _animals.values():
 		a.queue_free()
 	_animals.clear()
-	_show_traps([])
 
 
 func _toggle_menu() -> void:
@@ -914,6 +1016,7 @@ func _on_snapshot(data: PackedByteArray) -> void:
 	if _local.brain is RunnerBot:
 		_local.brain.fighter.traps = s.traps
 		_local.brain.captain.traps = s.traps
+		_local.brain.herder.traps = s.traps
 
 
 ## Los cepos que dice la foto, ni uno mas.
@@ -934,10 +1037,16 @@ func _show_traps(list: Array[Snapshot.Trap]) -> void:
 
 
 func _on_fauna(data: PackedByteArray) -> void:
-	if not _local or not Platform.draws:
+	if not _local or Fauna.place_of(data) != _place: # una de antes del viaje, que llega tarde
+		return
+	if _hens.on():
+		_hens.seen = Fauna.unpack(data)
+	if not Platform.draws:
 		return
 	var time := Fauna.tick_of(data) / float(Protocol.TICK_RATE)
 	for s in Fauna.unpack(data):
+		if _hens.held.has(s.id):
+			continue
 		if not _animals.has(s.id):
 			_animals[s.id] = AnimalVisual.new()
 			_world.add_child(_animals[s.id])
@@ -997,6 +1106,7 @@ func _process(delta: float) -> void:
 	_arena.update(_local.motor if _local else null)
 	_race.update(_local.motor if _local else null)
 	_flags.update(_local.motor if _local else null, _body_of)
+	_hens.update(_local.motor if _local else null)
 
 	if not _local:
 		_menu_camera()
@@ -1008,7 +1118,7 @@ func _process(delta: float) -> void:
 	_local.seen = maxi(0, int(_clock * Protocol.TICK_RATE))
 	_watch()
 	for r: RemotePlayer in _remotes.values():
-		r.arm(_arena.state != Arena.State.FREE or _flags.on() or PracticeZone.contains(r.global_position))
+		r.arm(_arena.state != Arena.State.FREE or _flags.on() or _hens.on() or PracticeZone.contains(r.global_position))
 		r.render(_clock, _last_tick / float(Protocol.TICK_RATE), delta)
 	if _ghost:
 		_ghost.draw(_race.run_clock(_local.drawn_clock()), delta)
@@ -1028,6 +1138,7 @@ func _process(delta: float) -> void:
 		_screen.refresh_race(_race)
 		_screen.refresh_arena(_arena, _my_id)
 		_screen.refresh_flags(_flags, _my_id, _local.motor)
+		_screen.refresh_hens(_hens, _my_id, _local.motor)
 		_screen.refresh_moves(_local.motor, _local.motor.can_fight() and not _arena.is_out(_my_id) and _arena.state != Arena.State.RESULT)
 
 
