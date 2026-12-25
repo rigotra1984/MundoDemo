@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Prueba de humo: arranca un servidor y dos bots sin ventana, los deja jugar y comprueba que no hay
 # errores de script y que la prediccion acierta ("correcciones" en cero). A la vez prueba una partida sin conexion.
+# Otros dos bots corren la carrera, uno en el servidor y otro sin conexion: tienen que llegar a la meta.
 #
-#   ./scripts/probar.sh [segundos]             por defecto 40 (minimo 20)
+#   ./scripts/probar.sh [segundos]             por defecto 45 (minimo 45: es lo que tarda la carrera)
 #   LAG=150 ./scripts/probar.sh                con latencia simulada en los bots
 #
 # Usa Godot 4.7.2: el de GODOT_BIN, el que descarga scripts/ps4-godot.sh o el "godot" del PATH.
@@ -11,9 +12,9 @@
 set -euo pipefail
 
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
-segundos="${1:-40}"; puerto="${PUERTO:-7799}"; lag="${LAG:-0}"
+segundos="${1:-45}"; puerto="${PUERTO:-7799}"; lag="${LAG:-0}"
 falla() { echo "ERROR: $*" >&2; exit 1; }
-[[ "$segundos" =~ ^[0-9]+$ ]] && [ "$segundos" -ge 20 ] || falla "los segundos deben ser un número, 20 o más"
+[[ "$segundos" =~ ^[0-9]+$ ]] && [ "$segundos" -ge 45 ] || falla "los segundos deben ser un número, 45 o más"
 
 godot="${GODOT_BIN:-}"
 if [ -z "$godot" ]; then
@@ -33,24 +34,32 @@ lanza() { # nombre argumentos...
 echo "== Importar"
 "$godot" --headless --path "$raiz" --import >"$tmp/importar.log" 2>&1 || { tail -20 "$tmp/importar.log"; falla "no se pudo importar"; }
 
-echo "== Jugar $segundos s: servidor con dos bots y, aparte, un bot sin conexion"
+echo "== Jugar $segundos s: servidor con dos bots y un corredor y, aparte, un bot y un corredor sin conexion"
 lanza servidor --server --port="$puerto" --data="$tmp/servidor"
 lanza offline --bot --offline --data="$tmp/offline"
+lanza corredor-offline --bot --race --offline --data="$tmp/corredor-offline"
 sleep 4
 lanza bot1 --bot --connect=127.0.0.1 --port="$puerto" --lag="$lag"
 sleep 1.5 # Godot siembra el azar con la hora: dos bots a la vez pueden elegir el mismo nombre y uno se queda fuera
 lanza bot2 --bot --connect=127.0.0.1 --port="$puerto" --lag="$lag"
+sleep 1.5
+lanza corredor --bot --race --connect=127.0.0.1 --port="$puerto" --lag="$lag"
 sleep "$segundos"
 limpiar; procesos=()
 
 mal=0
-for n in importar servidor bot1 bot2 offline; do
+for n in importar servidor bot1 bot2 offline corredor corredor-offline; do
 	if grep -nE 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR' "$tmp/$n.log"; then echo "  ^ en $n"; mal=1; fi
 done
-for n in bot1 bot2 offline; do
+for n in bot1 bot2 offline corredor corredor-offline; do
 	ultima="$(grep '^\[bot\]' "$tmp/$n.log" | tail -1 || true)"
 	echo "$n: ${ultima:-no llegó a jugar}"
 	[[ "$ultima" == *"correcciones 0,"* ]] || mal=1
+done
+for n in corredor corredor-offline; do
+	meta="$(grep '^\[carrera\] meta' "$tmp/$n.log" | head -1 || true)"
+	echo "$n: ${meta:-no llegó a la meta}"
+	[ -n "$meta" ] || mal=1
 done
 [ $mal = 0 ] || falla "revisa los registros en $tmp"
 rm -rf "$tmp"

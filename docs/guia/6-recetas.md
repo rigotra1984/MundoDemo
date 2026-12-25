@@ -72,6 +72,16 @@ Una **clase** nueva necesita un modelo con el mismo esqueleto, los mismos clips 
 
 **Objeto nuevo:** copia el modelo a `assets/escenario`, duplica en el editor una escena parecida (por ejemplo `Barril.tscn`), y cambia `model`, `model_scale` y `collision` en el inspector. Las opciones de colisión están en el [capítulo 4](4-mundo-y-animales.md#agua-cueva-y-objetos). Anota la licencia del modelo junto a las demás.
 
+## Cambiar el circuito
+
+En `escenas/Mundo.tscn`, dentro de `Carrera`:
+
+- **Dificultad:** `period` de `Balsa`, `Tronco` y `Mazo` son los segundos de cada vuelta. La fuerza de los golpes está arriba en `Obstacle.gd` (`BAR_PUSH`, `HEAD_PUSH`).
+- **Otro punto:** duplica un `Punto`, ponle el número siguiente y escribe su `hint`. Los números deben ser seguidos.
+- **Otro obstáculo:** duplica uno. Con `shift` lo desfasas del original.
+
+Sube `Protocol.VERSION`. Si cambia el recorrido, ajusta los pasos de `RaceBrain.gd`: es el bot que lo prueba. Los récords antiguos se conservan; si ya no son justos, cambia el `id` del circuito.
+
 ## Añadir un sonido
 
 - **Más variedad:** añade `assets/sonidos/paso_hierba_7.wav`. Los números deben ser seguidos.

@@ -21,6 +21,8 @@ var _predicted: Array[MotorState] = [] # estado tras cada input pendiente
 var _snapshot: Snapshot
 var _seq := 0
 var _emote := 0            # gesto pedido que aun no ha salido en un input
+var _celebrating := false
+var _moved_until := 0      # hasta que tick se espera un cambio de sitio ordenado por el servidor
 var _yaw := 0.0
 var _pad_walk := false     # stick a medio recorrido: caminar despacio
 var _wait_release := false # el boton que cerro un menu o la rueda no debe hacer saltar ni bucear
@@ -34,11 +36,11 @@ func _init(net: NetApi, camera: FollowCamera) -> void:
 	motor.top_level = true
 
 
-func spawn(c: CharacterData, at: Vector3, yaw: float) -> void:
+func spawn(c: CharacterData, at: Vector3, yaw: float, tick: int) -> void:
 	add_child(motor)
 	add_child(visual)
 	visual.apply(c, true)
-	motor.restore(MotorState.at(at + Vector3.UP * 0.05))
+	motor.restore(MotorState.at(at + Vector3.UP * 0.05, tick))
 	motor.yaw = yaw
 	_yaw = yaw
 	_camera.yaw = yaw
@@ -48,6 +50,23 @@ func spawn(c: CharacterData, at: Vector3, yaw: float) -> void:
 ## Pide un gesto: posicion en Emotes.ALL.
 func emote(index: int) -> void:
 	_emote = index + 1
+
+
+## El personaje celebra en cuanto pise el suelo: en el aire, el gesto se cortaria.
+func celebrate() -> void:
+	_celebrating = true
+
+
+## El servidor te ha recolocado y dice hacia donde mirar.
+func face(yaw: float) -> void:
+	_yaw = yaw
+	_camera.yaw = yaw
+	_moved_until = motor.clock + Protocol.TICK_RATE
+
+
+## Reloj de lo que se esta dibujando, entre dos ticks: sirve para poner los obstaculos donde los pisas.
+func drawn_clock() -> float:
+	return motor.clock - 1 + Engine.get_physics_interpolation_fraction()
 
 
 ## Lo que este pulsado ahora no cuenta hasta soltarlo.
@@ -65,6 +84,9 @@ func _physics_process(_delta: float) -> void:
 	var input := brain.think(motor) if brain else _read_controls()
 	_seq += 1
 	input.seq = _seq
+	if _celebrating and motor.grounded and motor.velocity.length() < 0.5:
+		_celebrating = false
+		_emote = 1 + Emotes.index_of(PlayerMotor.Anim.CHEER)
 	if _emote > 0:
 		input.emote = _emote
 		_emote = 0
@@ -93,12 +115,17 @@ func _reconcile() -> void:
 		mine = _predicted.pop_front()
 	if not mine:
 		return # nada nuevo confirmado
-	if mine.position.distance_to(s.me.position) < ERROR_TOLERANCE and mine.swimming == s.me.swimming \
-			and mine.velocity.distance_to(s.me.velocity) < 0.2:
+	var hit := mine.position.distance_to(s.me.position) < ERROR_TOLERANCE and mine.swimming == s.me.swimming \
+			and mine.velocity.distance_to(s.me.velocity) < 0.2
+	if hit and mine.clock == s.me.clock:
 		return
 
 	# El servidor manda: volver a su estado y rehacer lo que aun no ha visto.
-	corrections += 1
+	# Si solo cambia el reloj, o el servidor te llevo a un punto de control, la prediccion no habia fallado.
+	if motor.clock < _moved_until:
+		_moved_until = 0
+	elif not hit:
+		corrections += 1
 	var before := motor.global_position
 	motor.restore(s.me)
 	for i in _pending.size():

@@ -21,6 +21,7 @@ var _camera := FollowCamera.new()
 var _preview := CharacterVisual.new()
 var _preview_placed := false
 var _ambience: Ambience
+var _race: RaceView
 var _birds := Birds.new()
 var _animals: Dictionary[int, AnimalVisual] = {}
 var _ui := CanvasLayer.new()
@@ -65,6 +66,10 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	_world.add_child(_birds)
 	_ambience = Ambience.new(_world)
 	add_child(_ambience)
+	_race = RaceView.new(_world)
+	_world.add_child(_race)
+	for boat in Obstacle.boats():
+		boat.ride(Ferryman.new(boat))
 	_camera.make_current()
 
 	net.characters_received.connect(_on_characters)
@@ -75,6 +80,13 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	net.player_left.connect(_on_player_left)
 	net.snapshot_received.connect(_on_snapshot)
 	net.fauna_received.connect(_on_fauna)
+	net.race_state_received.connect(_on_race_state)
+	net.race_point_received.connect(_on_race_point)
+	net.race_result_received.connect(_on_race_result)
+	net.race_board_received.connect(_race.set_board)
+	net.turned.connect(func(yaw: float) -> void:
+		if _local:
+			_local.face(yaw))
 	net.pong_received.connect(func(ms: int) -> void: _ping = ms if _ping == 0 else (_ping * 3 + ms) / 4)
 
 	multiplayer.connected_to_server.connect(_on_connected)
@@ -299,16 +311,19 @@ func _enter(c: CharacterData) -> void:
 	_net.send_enter(c.id)
 
 
-func _on_entered(_id: int, at: Vector3, yaw: float) -> void:
+func _on_entered(_id: int, at: Vector3, yaw: float, tick: int) -> void:
 	if not _entering:
 		return
 	_preview.visible = false
 	_last_tick = 0
 	_local = LocalPlayer.new(_net, _camera)
 	if _bot:
-		_local.brain = BotBrain.new()
+		var race := Platform.has_flag("race") or Platform.arg("race") != ""
+		_local.brain = RaceBrain.new(_race, Platform.arg("race")) if race else BotBrain.new()
+		if race:
+			_local.brain.lost.connect(_net.send_race_return)
 	_world.add_child(_local)
-	_local.spawn(_entering, at, yaw)
+	_local.spawn(_entering, at, yaw, tick)
 	_camera.enabled = true
 
 	var hud := Hud.new(_entering)
@@ -318,6 +333,8 @@ func _on_entered(_id: int, at: Vector3, yaw: float) -> void:
 	hud.emote.connect(_emote)
 	hud.wheel_toggled.connect(_on_wheel_toggled)
 	hud.volume_changed.connect(_save_volume)
+	hud.race_return.connect(_race_return)
+	hud.race_quit.connect(_race_quit)
 	_set_screen(hud)
 
 
@@ -330,6 +347,60 @@ func _on_wheel_toggled(open: bool) -> void:
 	_camera.look_blocked = open
 	if _local and not open:
 		_local.ignore_held_buttons() # Circulo cancela la rueda, y tambien bucea
+
+
+# ---------- Carrera ----------
+
+func _on_race_state(track: String, state: int) -> void:
+	if not _local:
+		return
+	_race.change(track, state)
+	if state != RaceTrack.State.FINISHED:
+		_close_result()
+
+
+func _on_race_point(next: int, ticks: int) -> void:
+	_race.reach(next, ticks)
+	if _bot:
+		print("[carrera] punto %d en %s" % [next, RaceTrack.format(ticks)])
+
+
+func _on_race_result(_track: String, ticks: int, previous_best: int) -> void:
+	if not _local or _screen is not Hud:
+		return
+	if _screen.menu_open():
+		_toggle_menu()
+	Sfx.play_ui("carrera_record" if previous_best == 0 or ticks < previous_best else "carrera_meta", -6)
+	_local.celebrate()
+	_screen.show_result(ticks, previous_best)
+	_camera.disable() # quieto mientras elige
+	_pad.focus_screen()
+	if _bot:
+		print("[carrera] meta en %s, récord anterior %s, correcciones %d" % [RaceTrack.format(ticks), RaceTrack.format(previous_best), _local.corrections])
+		get_tree().create_timer(2.5).timeout.connect(_race_return)
+
+
+func _close_result() -> void:
+	if _screen is Hud and _screen.result_open():
+		_screen.hide_result()
+		_camera.enabled = true
+
+
+## Volver al punto de control o, desde el resultado, a la salida. Decide el servidor.
+func _race_return() -> void:
+	_net.send_race_return()
+	_leave_race_menu()
+
+
+func _race_quit() -> void:
+	_net.send_race_quit()
+	_leave_race_menu()
+
+
+func _leave_race_menu() -> void:
+	_close_result()
+	if _screen is Hud and _screen.menu_open():
+		_toggle_menu()
 
 
 func _on_player_joined(id: int, c: CharacterData) -> void:
@@ -348,6 +419,7 @@ func _on_player_left(id: int) -> void:
 
 func _clear_world() -> void:
 	_camera.disable()
+	_race.reset()
 	if _local:
 		_local.queue_free()
 		_local = null
@@ -362,6 +434,9 @@ func _clear_world() -> void:
 
 func _toggle_menu() -> void:
 	if _screen is not Hud:
+		return
+	if _screen.result_open():
+		_race_quit()
 		return
 	var open: bool = not _screen.menu_open()
 	_screen.set_menu_open(open)
@@ -415,7 +490,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("menu"):
 		_toggle_menu()
 	elif e.is_action_pressed("pad_back"):
-		if _screen is Hud and _screen.menu_open():
+		if _screen is Hud and (_screen.menu_open() or _screen.result_open()):
 			_toggle_menu()
 		elif _screen is CreateScreen and not _characters.is_empty():
 			_show_select()
@@ -443,6 +518,10 @@ func _process(delta: float) -> void:
 	_birds.update(people, delta)
 	_ambience.update(_camera.global_position, delta)
 
+	# En los menus no hay partida, pero el lago se ve de fondo: que se mueva igual.
+	Obstacle.draw_all(_local.drawn_clock() if _local else Time.get_ticks_msec() * 0.001 * Protocol.TICK_RATE)
+	_race.update()
+
 	if not _local:
 		_menu_camera()
 		_preview.rotate_y(Controls.look_stick().x * 3 * delta)
@@ -465,6 +544,7 @@ func _process(delta: float) -> void:
 				visible_remotes, PlayerMotor.Anim.find_key(_local.motor.anim), _local.motor.global_position])
 	if _screen is Hud:
 		_screen.refresh(_local.motor.anim, _remotes.size() + 1, -1 if _offline else _ping, _local.corrections, WaterVolume.depth_at(_camera.global_position) > 0)
+		_screen.refresh_race(_race)
 
 
 ## Camara de los menus: panoramica del lago, o primer plano del personaje.

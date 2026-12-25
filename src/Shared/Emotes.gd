@@ -10,6 +10,11 @@ const ALL := [
 ]
 
 
+## Posicion de un gesto en ALL.
+static func index_of(anim: PlayerMotor.Anim) -> int:
+	return ALL.find_custom(func(e: Array) -> bool: return e[1] == anim)
+
+
 static func name_of(anim: int) -> String:
 	for e in ALL:
 		if e[1] == anim:

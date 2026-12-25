@@ -1,13 +1,16 @@
 class_name Protocol
 ## Constantes que cliente y servidor deben compartir. Si cambias el formato de un mensaje, sube VERSION.
 
-const VERSION := 2
+const VERSION := 3
 const DEFAULT_PORT := 7777
 const MAX_PEERS := 64
 
 ## Pasos de simulacion por segundo (igual que physics_ticks_per_second en project.godot).
 const TICK_RATE := 60
 const DT := 1.0 / TICK_RATE
+
+## Lo que puede separarse el reloj de un jugador del reloj del servidor antes de ponerlo en hora: medio segundo.
+const MAX_CLOCK_DRIFT := 30
 
 ## El servidor manda una "foto" del mundo cada N ticks: 60 / 3 = 20 por segundo.
 const TICKS_PER_SNAPSHOT := 3

@@ -44,6 +44,10 @@
 [ext_resource type="PackedScene" path="res://escenas/props/Escombros.tscn" id="Escombros"]
 [ext_resource type="PackedScene" path="res://escenas/props/Monedas.tscn" id="Monedas"]
 [ext_resource type="PackedScene" path="res://escenas/props/Telarana.tscn" id="Telarana"]
+[ext_resource type="Script" path="res://src/Shared/RaceTrack.gd" id="circuito"]
+[ext_resource type="Script" path="res://src/Shared/RaceZone.gd" id="zona"]
+[ext_resource type="Script" path="res://src/Shared/Obstacle.gd" id="obstaculo"]
+[ext_resource type="Script" path="res://src/Shared/Deck.gd" id="tarima"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kg17h"]
 albedo_color = Color(0.5411765, 0.38431373, 0.21960784, 1)
@@ -256,45 +260,45 @@ size = Vector3(0.28, 6, 0.28)
 
 [sub_resource type="BoxMesh" id="BoxMesh_rn2di"]
 material = SubResource("StandardMaterial3D_h1wyx")
-size = Vector3(0.28, 6, 0.28)
+size = Vector3(0.28, 7.6, 0.28)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_e7fn3"]
-size = Vector3(0.28, 6, 0.28)
+size = Vector3(0.28, 7.6, 0.28)
 
 [sub_resource type="BoxMesh" id="BoxMesh_yquv3"]
 material = SubResource("StandardMaterial3D_h1wyx")
-size = Vector3(0.28, 6, 0.28)
+size = Vector3(0.28, 7.6, 0.28)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_t8lbm"]
-size = Vector3(0.28, 6, 0.28)
+size = Vector3(0.28, 7.6, 0.28)
 
 [sub_resource type="BoxMesh" id="BoxMesh_n0a71"]
 material = SubResource("StandardMaterial3D_h1wyx")
-size = Vector3(0.28, 6, 0.28)
+size = Vector3(0.28, 9.1, 0.28)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_cgd02"]
-size = Vector3(0.28, 6, 0.28)
+size = Vector3(0.28, 9.1, 0.28)
 
 [sub_resource type="BoxMesh" id="BoxMesh_h4737"]
 material = SubResource("StandardMaterial3D_h1wyx")
-size = Vector3(0.28, 6, 0.28)
+size = Vector3(0.28, 9.1, 0.28)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_b5k28"]
-size = Vector3(0.28, 6, 0.28)
+size = Vector3(0.28, 9.1, 0.28)
 
 [sub_resource type="BoxMesh" id="BoxMesh_o3pe8"]
 material = SubResource("StandardMaterial3D_h1wyx")
-size = Vector3(0.28, 6, 0.28)
+size = Vector3(0.28, 9.7, 0.28)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_j20w1"]
-size = Vector3(0.28, 6, 0.28)
+size = Vector3(0.28, 9.7, 0.28)
 
 [sub_resource type="BoxMesh" id="BoxMesh_m5tf2"]
 material = SubResource("StandardMaterial3D_h1wyx")
-size = Vector3(0.28, 6, 0.28)
+size = Vector3(0.28, 9.7, 0.28)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ojd3e"]
-size = Vector3(0.28, 6, 0.28)
+size = Vector3(0.28, 9.7, 0.28)
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_x7vq6"]
 sky_top_color = Color(0.24705882, 0.50980395, 0.7882353, 1)
@@ -449,6 +453,21 @@ transform = Transform3D(-0.14014968, 0, 1.141428, 0, 1.15, 0, -1.141428, 0, -0.1
 
 [node name="CajaB9" parent="Saltos" unique_id=901538675 instance=ExtResource("17_pavpj")]
 transform = Transform3D(-0.39332312, 0, 1.0806465, 0, 1.15, 0, -1.0806465, 0, -0.39332312, -4.5, 7.882257, 1.8711355)
+
+[node name="CajaBase1" parent="Saltos" instance=ExtResource("17_pavpj")]
+transform = Transform3D(1.1358416, 0, 0.17989965, 0, 1.15, 0, -0.17989965, 0, 1.1358416, -16.1, 0.6822569, 4.425932)
+
+[node name="CajaBase2" parent="Saltos" instance=ExtResource("17_pavpj")]
+transform = Transform3D(1.093715, 0, 0.35536954, 0, 1.15, 0, -0.35536954, 0, 1.093715, -13.2, 0.6822569, 4.2935944)
+
+[node name="CajaBase3" parent="Saltos" instance=ExtResource("17_pavpj")]
+transform = Transform3D(1.0246575, 0, 0.52208906, 0, 1.15, 0, -0.52208906, 0, 1.0246575, -10.299999, 0.6822569, 2.7476065)
+
+[node name="CajaBase4" parent="Saltos" instance=ExtResource("17_pavpj")]
+transform = Transform3D(0.93036956, 0, 0.67595303, 0, 1.15, 0, -0.67595303, 0, 0.93036956, -7.3999996, 0.6822569, 1.4774367)
+
+[node name="CajaBase5" parent="Saltos" instance=ExtResource("17_pavpj")]
+transform = Transform3D(0.81317276, 0, 0.81317276, 0, 1.15, 0, -0.81317276, 0, 0.81317276, -4.5, 0.6822569, 1.8711355)
 
 [node name="BanderaRoja1" parent="Saltos" unique_id=2058894201 instance=ExtResource("18_3spn6")]
 transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, -4.5, 9.082256, 1.8711355)
@@ -717,7 +736,7 @@ mesh = SubResource("BoxMesh_rbt5l")
 shape = SubResource("BoxShape3D_paot8")
 
 [node name="Poste2I" type="StaticBody3D" parent="Muelle" unique_id=579170581]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -1.3, 6.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -2.1, 6.4)
 
 [node name="Malla" type="MeshInstance3D" parent="Muelle/Poste2I" unique_id=2088009464]
 mesh = SubResource("BoxMesh_rn2di")
@@ -726,7 +745,7 @@ mesh = SubResource("BoxMesh_rn2di")
 shape = SubResource("BoxShape3D_e7fn3")
 
 [node name="Poste2D" type="StaticBody3D" parent="Muelle" unique_id=1927466293]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -1.3, 9.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -2.1, 9.6)
 
 [node name="Malla" type="MeshInstance3D" parent="Muelle/Poste2D" unique_id=1608724754]
 mesh = SubResource("BoxMesh_yquv3")
@@ -735,7 +754,7 @@ mesh = SubResource("BoxMesh_yquv3")
 shape = SubResource("BoxShape3D_t8lbm")
 
 [node name="Poste3I" type="StaticBody3D" parent="Muelle" unique_id=515323624]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, -1.3, 6.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, -2.85, 6.4)
 
 [node name="Malla" type="MeshInstance3D" parent="Muelle/Poste3I" unique_id=488635701]
 mesh = SubResource("BoxMesh_n0a71")
@@ -744,7 +763,7 @@ mesh = SubResource("BoxMesh_n0a71")
 shape = SubResource("BoxShape3D_cgd02")
 
 [node name="Poste3D" type="StaticBody3D" parent="Muelle" unique_id=1093544675]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, -1.3, 9.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, -2.85, 9.6)
 
 [node name="Malla" type="MeshInstance3D" parent="Muelle/Poste3D" unique_id=517138358]
 mesh = SubResource("BoxMesh_h4737")
@@ -753,7 +772,7 @@ mesh = SubResource("BoxMesh_h4737")
 shape = SubResource("BoxShape3D_b5k28")
 
 [node name="Poste4I" type="StaticBody3D" parent="Muelle" unique_id=1768393646]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, -1.3, 6.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, -3.15, 6.4)
 
 [node name="Malla" type="MeshInstance3D" parent="Muelle/Poste4I" unique_id=1266086783]
 mesh = SubResource("BoxMesh_o3pe8")
@@ -762,7 +781,7 @@ mesh = SubResource("BoxMesh_o3pe8")
 shape = SubResource("BoxShape3D_j20w1")
 
 [node name="Poste4D" type="StaticBody3D" parent="Muelle" unique_id=1029948934]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, -1.3, 9.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, -3.15, 9.6)
 
 [node name="Malla" type="MeshInstance3D" parent="Muelle/Poste4D" unique_id=884619841]
 mesh = SubResource("BoxMesh_m5tf2")
@@ -1633,6 +1652,109 @@ transform = Transform3D(-0.73459, 0, -0.67851, 0, 1, 0, 0.67851, 0, -0.73459, -2
 
 [node name="Telarana4" parent="Cueva" instance=ExtResource("Telarana")]
 transform = Transform3D(-0.45622, 0, -0.88987, 0, 1, 0, 0.88987, 0, -0.45622, -31.603, 1.0018, -64.435)
+
+[node name="Carrera" type="Node3D" parent="."]
+script = ExtResource("circuito")
+id = "valle"
+
+[node name="Salida" type="Marker3D" parent="Carrera"]
+transform = Transform3D(0.7682213, 0, -0.6401844, 0, 1, 0, 0.6401844, 0, 0.7682213, -24, 2.4, 9)
+script = ExtResource("zona")
+hint = "Espera dentro del círculo"
+radius = 1.6
+
+[node name="Cartel" type="Marker3D" parent="Carrera"]
+transform = Transform3D(0.9429903, 0, 0.3328201, 0, 1, 0, -0.3328201, 0, 0.9429903, -25.8, 2.4, 5.6)
+
+[node name="Punto1" type="Marker3D" parent="Carrera"]
+transform = Transform3D(-0.6328442, 0, -0.7742792, 0, 1, 0, 0.7742792, 0, -0.6328442, -4.5, 9.08, 1.87)
+script = ExtResource("zona")
+hint = "Sube por las cajas hasta lo más alto"
+radius = 1.1
+
+[node name="Punto2" type="Marker3D" parent="Carrera"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 15.5, 1.03, 8)
+script = ExtResource("zona")
+hint = "Baja y corre por el muelle"
+radius = 1.6
+
+[node name="Punto3" type="Marker3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.65, 0.45, 8)
+script = ExtResource("zona")
+hint = "Salta a la balsa cuando se acerque"
+radius = 2.0
+
+[node name="Reaparecer" type="Marker3D" parent="Carrera/Punto3"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -6, 0.58, 0)
+
+[node name="Punto4" type="Marker3D" parent="Carrera"]
+transform = Transform3D(0.2766436, 0, -0.9609726, 0, 1, 0, 0.9609726, 0, 0.2766436, 35, 1.03, 5.8)
+script = ExtResource("zona")
+hint = "Salta el tronco y llega a la esquina"
+radius = 1.0
+
+[node name="Punto5" type="Marker3D" parent="Carrera"]
+transform = Transform3D(0.3259907, 0, -0.945373, 0, 1, 0, 0.945373, 0, 0.3259907, 40.81594, 1.03, 4.104848)
+script = ExtResource("zona")
+hint = "Pasa corriendo cuando el mazo se aleje"
+radius = 1.0
+
+[node name="Meta" type="Marker3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.5, 1.9, 0)
+script = ExtResource("zona")
+hint = "¡A la bandera de la isla!"
+radius = 2.0
+
+[node name="Balsa" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0.4, 8)
+script = ExtResource("obstaculo")
+travel = Vector3(4.3, 0, 0)
+
+[node name="Plataforma" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.6, 1.03, 8)
+script = ExtResource("tarima")
+size = Vector3(7, 0.24, 6.6)
+legs = 9.0
+
+[node name="Tronco" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.6, 1.03, 8)
+script = ExtResource("obstaculo")
+type = 1
+period = 4.0
+
+[node name="Pasarela" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(0.945373, 0, 0.3259907, 0, 1, 0, -0.3259907, 0, 0.945373, 38.8, 1.03, 4.8)
+script = ExtResource("tarima")
+size = Vector3(6.135, 0.24, 2.2)
+
+[node name="Mazo" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(-0.3259907, 0, 0.945373, 0, 1, 0, -0.945373, 0, -0.3259907, 38.73612, 1.03, 4.822028)
+script = ExtResource("obstaculo")
+type = 2
+period = 3.0
+reach = 3.5
+
+[node name="RampaMuelle" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 0.8181628, -0.5749866, 0, 0.5749866, 0.8181628, 18, -0.235, 11.3)
+script = ExtResource("tarima")
+size = Vector3(1.8, 0.16, 4.4)
+
+[node name="RampaPlataforma" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 0.8181628, -0.5749866, 0, 0.5749866, 0.8181628, 34.5, -0.235, 13.1)
+script = ExtResource("tarima")
+size = Vector3(1.8, 0.16, 4.4)
+
+[node name="BanderaSalida" parent="Carrera" instance=ExtResource("14_tvc13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.6, 2.4, 10.6)
+
+[node name="BanderaMuelle1" parent="Carrera" instance=ExtResource("14_tvc13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 1.03, 6.7)
+
+[node name="BanderaMuelle2" parent="Carrera" instance=ExtResource("14_tvc13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 1.03, 9.3)
+
+[node name="BanderaPlataforma" parent="Carrera" instance=ExtResource("14_tvc13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.8, 1.03, 4.95)
 
 [node name="Horizonte" type="Node3D" parent="." unique_id=827096961]
 

@@ -11,6 +11,7 @@ flowchart TB
         GC["GameClient<br/>coordina"] --> LP["LocalPlayer"]
         GC --> RP["RemotePlayer"]
         GC --> AV["AnimalVisual"]
+        GC --> RV["RaceView"]
         GC --> UI["UI: pantallas"]
         LP --> CV["CharacterVisual"]
         RP --> CV
@@ -18,11 +19,12 @@ flowchart TB
     subgraph Server["src/Server: lo que se decide"]
         GS["GameServer<br/>coordina"] --> FS["FaunaSim"]
         GS --> CS["CharacterStore"]
+        GS --> RM["RaceMode<br/>carrera"]
     end
     subgraph Shared["src/Shared: las reglas comunes"]
         NA["NetApi<br/>mensajes"]
         PM["PlayerMotor<br/>física"]
-        TE["Terrain, Cave, WaterVolume, Prop<br/>mapa"]
+        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack: mapa"]
         DA["PlayerInput, Snapshot, Fauna, CharacterData<br/>datos que viajan"]
     end
     Main --> GC
@@ -111,11 +113,12 @@ flowchart TD
 | Teclas y rumbo | El cliente | El servidor los valida (`PlayerInput.unpack`) |
 | Posición de un jugador | El servidor | Su cliente la predice; los otros la interpolan |
 | Qué hace un animal | El servidor (`FaunaSim`) | El cliente elige clip y sonido |
+| Puntos, tiempo y récord de una carrera | El servidor (`RaceMode`) | El cliente enseña el cronómetro y lo ajusta en cada punto |
 | Personajes guardados | El servidor (`CharacterStore`) | El cliente recibe la lista |
 | Cámara, aves, sonido, gestos espontáneos | Cada cliente | Nadie más se entera |
 
 ## Guardado
 
-`CharacterStore` guarda un JSON: cuenta → lista de personajes. Se escribe al crear o borrar un personaje, cuando alguien sale y cada 10 segundos si hay gente jugando. Escribe en un archivo temporal y lo renombra, para no dejarlo a medias.
+`CharacterStore` guarda un JSON: cuenta → lista de personajes. Se escribe al crear o borrar un personaje, cuando alguien sale, al batir un récord y cada 10 segundos si hay gente jugando. Escribe en un archivo temporal y lo renombra, para no dejarlo a medias.
 
 La cuenta es una clave aleatoria de `cliente.cfg`; el servidor solo guarda su huella. No hay contraseña ni cifrado: vale para casa, **no para internet**.

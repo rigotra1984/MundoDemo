@@ -41,6 +41,8 @@ static func prepare(player: AnimationPlayer, sk: Skeleton3D, clip: String) -> vo
 		"aplaudir": a = _build(sk, path, idle, 2.4, _clap)
 		"bailar": a = _build(sk, path, idle, 4 * DANCE_BEAT, _dance, true)
 		"pasito": a = _build(sk, path, idle, 4 * DANCE_BEAT, _dance)
+		"remar_der": a = _build(sk, path, idle, Ferryman.STROKE, _row.bind(-1.0), true)
+		"remar_izq": a = _build(sk, path, idle, Ferryman.STROKE, _row.bind(1.0), true)
 	player.get_animation_library(LIBRARY).add_animation(name, a)
 
 
@@ -129,6 +131,22 @@ static func _clap(t: float, f: Frame) -> void:
 		f.point["lowerarm." + s[0]] = Vector3(-s[1] * (0.5 - 0.6 * open), 0.45, 0.8)
 	f.turn["head"] = _nod(-0.08 + 0.05 * open)
 	f.hips = Vector3(0, -0.015 * open, 0)
+
+
+# De pie, con el remo por un costado: side es 1 a la izquierda y -1 a la derecha. La mano de fuera va abajo.
+static func _row(t: float, f: Frame, side: float) -> void:
+	var a := t / Ferryman.STROKE * TAU
+	var reach := cos(a)              # 1 delante, -1 atras
+	var lift := maxf(0, -sin(a)) * 0.35 # al volver, el remo sale un poco del agua
+	var outer := "l" if side > 0 else "r"
+	var inner := "r" if side > 0 else "l"
+	f.point["upperarm." + outer] = Vector3(side * 0.8, -0.55 + lift, 0.25 + 0.5 * reach)
+	f.point["lowerarm." + outer] = Vector3(side * 0.55, -0.5 + lift, 0.45 + 0.55 * reach)
+	f.point["upperarm." + inner] = Vector3(side * 0.35, 0.15, 0.9)
+	f.point["lowerarm." + inner] = Vector3(side * 0.75, 0.45, 0.55 - 0.25 * reach)
+	f.turn["chest"] = _nod(0.1 + 0.12 * reach) * _spin(side * 0.25)
+	f.turn["head"] = _nod(-0.08 * reach) * _spin(-side * 0.2)
+	f.hips = Vector3(0, -0.02, 0.05 * reach)
 
 
 # Ocho tiempos: cuatro meneando los brazos arriba y cuatro moviendo los codos con pasitos.

@@ -4,7 +4,7 @@ Demo de MMO en Godot 4.7.2 con GDScript, para PC y PS4 homebrew. Cliente y servi
 
 ## Comandos
 
-- Probar (errores de script y predicción, online y offline, menos de un minuto): `./scripts/probar.sh`; con latencia, `LAG=150 ./scripts/probar.sh`
+- Probar (errores de script y predicción, la carrera, online y offline, cerca de un minuto): `./scripts/probar.sh`; con latencia, `LAG=150 ./scripts/probar.sh`
 - Servidor: `godot --headless --path . -- --server` · Bot: `godot --headless --path . -- --bot`
 - Paquete de PS4 (Docker; la primera vez, unos 20 min): `./scripts/ps4-godot.sh`
 - `godot` puede no estar en el PATH. En este Mac está en `~/.cache/mundodemo-ps4/godot472/Godot.app/Contents/MacOS/Godot`.
@@ -18,7 +18,7 @@ Demo de MMO en Godot 4.7.2 con GDScript, para PC y PS4 homebrew. Cliente y servi
 ## Reglas que no se rompen
 
 1. El cliente nunca envía posiciones ni resultados, solo inputs y peticiones. El servidor valida todo lo que recibe.
-2. `PlayerMotor.simulate()` depende solo del estado, del input y del mapa. La prueba es que "correcciones" siga en 0.
+2. `PlayerMotor.simulate()` depende solo del estado, del input y del mapa. Lo que se mueve en el mapa se calcula con `MotorState.clock` y es `StaticBody3D`, nunca `AnimatableBody3D`. La prueba es que "correcciones" siga en 0.
 3. Cliente y servidor hablan solo por `NetApi`. Así funciona también offline, que usa el mismo `GameServer`.
 4. `src/Shared` no usa clases de `src/Client` ni de `src/Server`.
 5. Si cambia un mensaje, un formato binario o un enum que viaja, sube `Protocol.VERSION`.

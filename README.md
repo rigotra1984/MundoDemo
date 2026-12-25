@@ -40,7 +40,7 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | Botón izquierdo + ratón | Mirar alrededor |
 | Los dos botones | Avanzar |
 | Rueda | Zoom |
-| Esc | Menú y volumen |
+| Esc | Menú y volumen; corriendo, volver al punto de control o abandonar |
 
 **Con mando** (pensado para DualShock 4; conéctalo por USB o Bluetooth y toca cualquier botón). Sirve también para los menús, con teclado en pantalla para el nombre y la IP:
 
@@ -54,7 +54,7 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | L2 / R2 | Alejar / acercar la cámara |
 | R3 | Poner la cámara a la espalda |
 | Cruceta | Atajos de las acciones 1 a 4; con R1 pulsado, 5 a 8 |
-| Options | Menú y volumen |
+| Options | Menú y volumen; corriendo, volver al punto de control o abandonar |
 
 Con varias ventanas abiertas, el mando solo controla la que tiene el foco.
 
@@ -81,6 +81,8 @@ Detalles y resultados: `docs/ps4-viabilidad.md`.
 - **Cielo:** gaviotas, cuervos y pajaritos que echan a volar si te acercas.
 - **Cueva:** la entrada está en la ladera de la colina del mirador, entre dos antorchas. Dentro hay arañas, murciélagos, ratas, una laguna y un cofre.
 
+**La carrera:** pisa el círculo azul que hay junto a la torre de la aldea y espera la cuenta atrás. Sigue el haz de luz por las cajas, el muelle, la balsa del barquero y las plataformas del lago hasta la bandera de la isla. Si caes al agua, sube por una rampa. El cartel de la salida enseña tu récord y los cinco mejores tiempos.
+
 Los animales notan cómo te mueves: corriendo los asustas de lejos; con Shift, o quieto, te dejan acercarte más.
 
 ## Servidor aparte
@@ -98,6 +100,7 @@ Opciones, siempre después de `--`:
 | `--port=7777` | Cambiar el puerto (también en el cliente) |
 | `--data=RUTA` | Carpeta donde se guardan los personajes |
 | `--bot` | Cliente que juega solo. Abre varios para llenar el mundo |
+| `--race` | Con `--bot`: corre la carrera una y otra vez. `--race=viajera` se queda en la balsa y `--race=tronco` se deja golpear |
 | `--connect=IP` | Servidor para el bot |
 | `--console` | Prueba en PC el modo consola: 60 FPS, sin MSAA, sombras más ligeras y servidor dentro del propio juego |
 | `--lag=150` | Latencia artificial en el cliente, para probar como en internet |
@@ -108,7 +111,7 @@ Para probar el renderer Compatibility (OpenGL): `godot --path . --rendering-meth
 
 El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en el acto, así que puede perder hasta 10 segundos de recorrido, nunca personajes. Los personajes están en `personajes.json`; el servidor imprime la ruta al arrancar.
 
-**Comprobar que todo sigue bien** después de un cambio, con un servidor y bots, en menos de un minuto: `./scripts/probar.sh`
+**Comprobar que todo sigue bien** después de un cambio, con un servidor y bots, en cerca de un minuto: `./scripts/probar.sh`
 
 ## Cómo funciona
 
@@ -135,15 +138,20 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Shared/CharacterData.gd` | Clases, colores y validación del personaje |
 | `src/Shared/Terrain.gd` | Forma del terreno |
 | `src/Shared/Cave.gd` | Forma de la cueva |
+| `src/Shared/Obstacle.gd` | Obstáculos móviles: balsa, tronco y mazo |
+| `src/Shared/RaceTrack.gd`, `RaceZone.gd`, `Deck.gd` | El circuito, sus puntos y sus tarimas |
 | `src/Shared/Emotes.gd` | Lista de gestos |
 | `src/Server/FaunaSim.gd` | Rutinas y reacciones de los animales. **Aquí se decide cuántos hay y dónde** |
 | `src/Server/GameServer.gd` | Sesiones, simulación y envío del mundo |
+| `src/Server/RaceMode.gd` | La carrera: salida, puntos, tiempo y récords |
 | `src/Server/CharacterStore.gd` | Guardado de personajes |
 | `src/Client/Controls.gd`, `Gamepad.gd` | Teclas y botones. **Aquí se cambian los controles** |
 | `src/Shared/Platform.gd` | Argumentos de arranque y qué cambia en el modo consola |
 | `src/Client/UI/` | Las pantallas y el teclado para el mando |
 | `src/Client/UI/ActionWheel.gd` | La rueda de acciones |
 | `src/Client/LocalPlayer.gd` | Predicción y corrección |
+| `src/Client/Ferryman.gd` | El barquero que rema en la balsa |
+| `src/Client/RaceView.gd` | Haz de luz, cartel y cronómetro de la carrera |
 | `src/Client/RemotePlayer.gd` | Cómo se dibuja a los demás |
 | `src/Client/CharacterVisual.gd` | Animaciones del personaje, gestos espontáneos y pasos |
 | `src/Client/GestureAnimations.gd` | Los gestos hechos por código |
@@ -154,7 +162,9 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 
 **Editar el mapa:** abre `escenas/Mundo.tscn` y arrastra objetos desde `escenas/props`. Si cambias la fórmula de `Terrain.gd`, los objetos ya colocados no se mueven solos. Lo mismo pasa con `Cave.gd` y lo que hay dentro de la cueva. Cliente y servidor deben tener siempre el mismo mapa.
 
-## Para crecer, en este orden
+## Para crecer
+
+**El plan de juego, por etapas y con listas de comprobación, está en [docs/plan](docs/plan/README.md).** Lo de abajo son mejoras técnicas sueltas.
 
 1. **Chat**: un mensaje nuevo en `NetApi`. Es el mejor primer ejercicio.
 2. **Cuentas reales y base de datos**: hoy la "cuenta" es una clave aleatoria guardada en cada equipo. Escribe otra clase con las funciones de `CharacterStore.gd` que use una base de datos y añade un login cifrado.
