@@ -14,7 +14,14 @@ Se hace **una etapa cada vez**, y cada una deja algo que se puede jugar.
 | [3. Empujón y Arena del Lago](etapa-3-arena.md) | Combates de tirar al agua | Grande | 2 | **Hecha; falta que la juegues** |
 | [4. Clases y habilidades](etapa-4-clases.md) | Cinco formas de jugar | Mediano | 3 | **Hecha; falta que la juegues** |
 | [5. Guerra de Banderas](etapa-5-banderas.md) | El modo estrella, por equipos | Grande | 4 | Pendiente |
-| [6 y siguientes](etapas-siguientes.md) | Gallinero, Dominio, Copa, Cueva, internet | — | 5 | Ideas |
+| [6. Gran Gallinero](etapa-6-gallinero.md) | Robar gallinas por equipos | Mediano | 5 | Pendiente |
+| [7. Dominio](etapa-7-dominio.md) | Tres zonas que controlar por equipos | Mediano | 5 | Pendiente |
+| [8. Copa del Valle](etapa-8-copa.md) | Un torneo de tres rondas | Mediano | 2, 3 y 6 | Pendiente |
+| [9. Asalto a la Cueva](etapa-9-cueva.md) | Una cueva cooperativa con jefe | Muy grande | 4 y 6 | Pendiente |
+| [10. Premios](etapa-10-premios.md) | Capas, colores, gestos y títulos que ganar | Mediano | 8 y 9 | Pendiente |
+| [11. Internet](etapa-11-internet.md) | Lo mismo, fuera de casa | Grande | — | Pendiente |
+
+El porqué de este orden, y qué se puede mover, en [Después de la etapa 5](etapas-siguientes.md).
 
 La etapa 0 la haces tú en la consola y no frena a la 1, pero conviene tenerla antes de la 3, que junta más gente en pantalla.
 

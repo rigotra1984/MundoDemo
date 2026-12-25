@@ -1,6 +1,6 @@
 # Etapa 5. Guerra de Banderas
 
-[4. Clases](etapa-4-clases.md) · [Plan](README.md) · Siguiente: [ideas](etapas-siguientes.md)
+[4. Clases](etapa-4-clases.md) · [Plan](README.md) · Siguiente: [6. Gallinero](etapa-6-gallinero.md)
 
 **Objetivo:** el modo estrella. Dos equipos, dos bases, y tres formas de cruzar.
 
@@ -44,6 +44,7 @@ La ruta submarina es lo que ningún modo parecido tiene: aprovecha el buceo que 
 ### 5.3 El modo
 
 - [ ] `src/Server/FlagMode.gd` sobre `Match`
+- [ ] Cuántos caben y si hay equipos lo dice cada modo: hoy `Door` solo distingue la arena, y fuera de ella caben 8
 - [ ] Reparto de equipos: igual número de personas en cada uno, y bots en los huecos
 - [ ] Quien se va es sustituido por un bot; quien vuelve recupera su sitio
 - [ ] Reaparición protegida 2 segundos

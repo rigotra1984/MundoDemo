@@ -2,26 +2,24 @@
 
 [5. Banderas](etapa-5-banderas.md) · [Plan](README.md)
 
-Sin detallar a propósito: lo aprendido en las primeras etapas cambiará estas. El sitio de sus portales y la imagen de su pantalla de carga ya están pensados en [Portales](portales.md). Cuando toque una, se escribe su archivo con pasos, como las demás.
+Las etapas 6 a 11 ya tienen su archivo con pasos, en el orden en que conviene hacerlas: cada una reutiliza algo de las anteriores. Están escritas **antes** de jugar las primeras, así que lo primero al empezar una es repasarla y corregir lo que haya cambiado. Los jugadores, puntos y segundos son valores para empezar a probar.
 
-| Etapa | Qué es | Qué reutiliza | Lo difícil |
-|---|---|---|---|
-| **6. Gran Gallinero** | En su mapa: lleva gallinas a tu corral y roba las del rival; el gallo vale triple | `FaunaSim`, equipos | Arrear: hoy los animales solo huyen |
-| **7. Dominio** | En su mapa: tres zonas dan puntos mientras los controlas | Casi todo lo de Banderas | Que los bots se repartan |
-| **8. Copa del Valle** | Tres rondas: carrera, gallinero y final en la arena, con eliminados | Todos los modos | Mantener entretenido al eliminado |
-| **9. Asalto a la Cueva** | En una cueva nueva y más grande: 1 a 4 jugadores contra trampas, arañas y la araña grande | Fauna, habilidades | Enemigos que atacan y un jefe con fases |
-| **10. Premios** | Capas, colores, gestos y títulos | Récords, creador | Que haya variedad suficiente |
-| **11. Internet** | Jugar fuera de casa | — | Seguridad |
+| Etapa | Por qué en este orden |
+|---|---|
+| [6. Gran Gallinero](etapa-6-gallinero.md) | Aprovecha los equipos y el llevar cosas de Banderas, y saca los animales del valle |
+| [7. Dominio](etapa-7-dominio.md) | Casi todo está hecho. Con tres modos por equipos ya se ve qué código es común |
+| [8. Copa del Valle](etapa-8-copa.md) | Necesita la carrera, el gallinero y la arena terminados |
+| [9. Asalto a la Cueva](etapa-9-cueva.md) | Es la más grande, en dos entregas. Usa los animales fuera del valle de la 6 |
+| [10. Premios](etapa-10-premios.md) | Hacen falta modos de los que ganar cosas |
+| [11. Internet](etapa-11-internet.md) | Al final, para asegurar una sola vez todos los mensajes |
 
-El Gallinero puede adelantarse si apetece algo más ligero: solo necesita la etapa 3.
+**Qué se puede mover:** el Gallinero puede ir antes que Banderas si apetece algo más ligero. Los Premios pueden adelantarse a la Cueva. El paso [11.1](etapa-11-internet.md#111-primero-comprobar-lo-que-puede-fallar) es corto y conviene hacerlo pronto, porque dice si la PS4 podrá jugar por internet.
 
-## Antes de abrirlo a internet
+## Lo que necesita cada modo nuevo
 
-Mientras se juegue en casa no hace falta. Para abrirlo, todo esto es obligatorio:
+- Una clase que extienda `Match`, y su línea en `MatchMaker.MODES`.
+- Su mapa en `escenas/mapas`, su portal y su pantalla de carga.
+- Un cerebro para los bots, y su marcador.
+- Su caso en `probar.sh`.
 
-- [ ] Cuentas con contraseña o código, en lugar de la clave guardada en cada equipo
-- [ ] Conexión cifrada (ENet admite DTLS), comprobada también en el port de PS4
-- [ ] Límite de mensajes por jugador y por segundo, y de conexiones por IP
-- [ ] Base de datos con copias de seguridad
-- [ ] Servidor alojado, con registros y reinicio automático
-- [ ] Prueba de carga con 64 bots
+**Por arreglar en la etapa 5:** `Door.most()` y `Door.has_teams()` solo distinguen la arena de lo demás, y fuera de ella caben 8. Banderas necesita 10 y equipos. Cuántos caben y si hay equipos debería decirlo cada modo.
