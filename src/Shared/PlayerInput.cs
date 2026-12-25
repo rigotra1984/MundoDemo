@@ -20,6 +20,7 @@ public struct PlayerInput
 	public InputButtons Buttons;
 	public float Yaw;         // giro horizontal, en radianes
 	public float Pitch;       // inclinacion (solo importa al nadar)
+	public byte Emote;        // gesto que se acaba de pedir: posicion en Emotes.All + 1, o 0
 
 	public readonly bool Has(InputButtons b) => (Buttons & b) != 0;
 
@@ -34,7 +35,7 @@ public struct PlayerInput
 		{
 			var p = list[i];
 			w.Write(p.Seq); w.Write(p.MoveX); w.Write(p.MoveZ); w.Write((byte)p.Buttons);
-			w.Write(p.Yaw); w.Write(p.Pitch);
+			w.Write(p.Yaw); w.Write(p.Pitch); w.Write(p.Emote);
 		}
 		return ms.ToArray();
 	}
@@ -42,7 +43,7 @@ public struct PlayerInput
 	/// <summary>Lee inputs de la red. Todo lo que llega de un cliente se valida: puede estar manipulado.</summary>
 	public static List<PlayerInput> Unpack(byte[] data)
 	{
-		const int size = 15;
+		const int size = 16;
 		var list = new List<PlayerInput>();
 		if (data.Length < 1 || data[0] > 16 || data.Length != 1 + data[0] * size) return list;
 		using var r = new BinaryReader(new MemoryStream(data));
@@ -57,8 +58,10 @@ public struct PlayerInput
 				Buttons = (InputButtons)r.ReadByte(),
 				Yaw = r.ReadSingle(),
 				Pitch = r.ReadSingle(),
+				Emote = r.ReadByte(),
 			};
 			if (!float.IsFinite(p.Yaw) || !float.IsFinite(p.Pitch)) continue;
+			if (p.Emote > Emotes.All.Length) p.Emote = 0;
 			p.Yaw = Mathf.Wrap(p.Yaw, -Mathf.Pi, Mathf.Pi);
 			p.Pitch = Mathf.Clamp(p.Pitch, -1.4f, 1.4f);
 			list.Add(p);

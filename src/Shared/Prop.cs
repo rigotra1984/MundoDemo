@@ -17,6 +17,9 @@ public partial class Prop : StaticBody3D
     [Export] public Shape Collision { get; set; } = Shape.Mesh;
     [Export] public float TrunkRadius { get; set; } = 0.4f;
 
+    /// <summary>Radio en metros que ocupa en el suelo. Los animales lo usan para rodearlo.</summary>
+    public float Footprint { get; private set; }
+
     public override void _Ready()
     {
         CollisionLayer = 1;
@@ -29,6 +32,7 @@ public partial class Prop : StaticBody3D
             var t = Transform3D.Identity;
             for (Node? n = mesh; n is Node3D n3; n = n.GetParent()) t = n3.Transform * t;
             var box = t * mesh.Mesh.GetAabb();
+            Footprint = Mathf.Max(Footprint, Collision == Shape.Trunk ? TrunkRadius : Mathf.Max(box.Size.X, box.Size.Z) / 2);
             Shape3D shape; Vector3 center = box.GetCenter();
             if (Collision == Shape.Box) shape = new BoxShape3D { Size = box.Size };
             else if (Collision == Shape.Trunk) shape = new CylinderShape3D { Radius = TrunkRadius, Height = box.Size.Y };

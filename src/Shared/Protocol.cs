@@ -3,7 +3,7 @@ namespace Mundo.Shared;
 /// <summary>Constantes que cliente y servidor deben compartir. Si cambias el formato de un mensaje, sube Version.</summary>
 public static class Protocol
 {
-    public const int Version = 1;
+    public const int Version = 2;
     public const int DefaultPort = 7777;
     public const int MaxPeers = 64;
 
@@ -16,6 +16,10 @@ public static class Protocol
 
     /// <summary>Solo recibes datos de jugadores a esta distancia (interest management).</summary>
     public const float InterestRadius = 90f;
+
+    /// <summary>Los animales van aparte y mas despacio: 60 / 6 = 10 veces por segundo, y solo los cercanos.</summary>
+    public const int TicksPerFauna = 6;
+    public const float FaunaRadius = 80f;
 
     public const int MaxCharactersPerAccount = 6;
 }

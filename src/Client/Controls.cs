@@ -1,4 +1,5 @@
 using Godot;
+using Mundo.Shared;
 
 namespace Mundo.Client;
 
@@ -17,6 +18,7 @@ public static class Controls
         Add("dive", Key.X, Key.C);
         Add("walk", Key.Shift);
         Add("menu", Key.Escape);
+        for (int i = 0; i < Emotes.All.Length; i++) Add($"emote_{i + 1}", Key.Key1 + i);
     }
 
     private static void Add(string action, params Key[] keys)

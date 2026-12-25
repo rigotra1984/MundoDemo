@@ -43,6 +43,7 @@ public partial class RemotePlayer : Node3D
         GlobalPosition = pos;
         _visual.Rotation = new Vector3(0, Mathf.LerpAngle(a.Yaw, b.Yaw, f), 0);
         _visual.Play(f < 0.5f ? a.Anim : b.Anim);
+        _visual.Animate(delta);
         _visual.UpdateTilt(0, _verticalSpeed, delta);
     }
 }

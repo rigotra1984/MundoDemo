@@ -13,7 +13,7 @@ public class BotBrain
 		{ new(-20, 18), new(-6, 13), new(1.5f, 8), new(19, 8), new(24, 6), new(38, 2), new(45, 1), new(36, 20), new(22, 26), new(2, 27), new(-8, 22), new(-20, 18), new(-31, 17) };
 
 	private int _target;
-	private int _ticks, _stuck;
+	private int _ticks, _stuck, _pause;
 	private float _yaw = -Mathf.Pi / 2;
 	private readonly int _delay = (int)(GD.Randi() % 240);
 
@@ -23,7 +23,17 @@ public class BotBrain
 		if (_ticks++ < _delay) return input;
 
 		var to = Route[_target] - new Vector2(m.GlobalPosition.X, m.GlobalPosition.Z);
-		if (to.Length() < 1.3f) { _target = (_target + 1) % Route.Length; return input; }
+		if (_pause > 0) { _pause--; return input; }
+		if (to.Length() < 1.3f)
+		{
+			_target = (_target + 1) % Route.Length;
+			if (m.Grounded && GD.Randf() < 0.4f) // se para un momento y hace algun gesto
+			{
+				_pause = 240 + (int)(GD.Randi() % 360);
+				input.Emote = (byte)(1 + GD.Randi() % (uint)Emotes.All.Length);
+			}
+			return input;
+		}
 
 		_yaw = Mathf.RotateToward(_yaw, Mathf.Atan2(-to.X, -to.Y), 4f * Protocol.Dt);
 		input.Yaw = _yaw;

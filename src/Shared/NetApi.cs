@@ -51,6 +51,7 @@ public partial class NetApi : Node
 	public event Action<int, CharacterData>? PlayerJoined;
 	public event Action<int>? PlayerLeft;
 	public event Action<byte[]>? SnapshotReceived;
+	public event Action<byte[]>? FaunaReceived;
 	public event Action<int>? PongReceived;
 
 	[Rpc] private void ToClientCharacters(Array<Dictionary> list) => CharactersReceived?.Invoke(list);
@@ -62,6 +63,8 @@ public partial class NetApi : Node
 	[Rpc(TransferMode = MultiplayerPeer.TransferModeEnum.Unreliable, TransferChannel = 1)]
 	private void ToClientSnapshot(byte[] data) => Delayed(() => SnapshotReceived?.Invoke(data));
 	[Rpc(TransferMode = MultiplayerPeer.TransferModeEnum.Unreliable, TransferChannel = 1)]
+	private void ToClientFauna(byte[] data) => Delayed(() => FaunaReceived?.Invoke(data));
+	[Rpc(TransferMode = MultiplayerPeer.TransferModeEnum.Unreliable, TransferChannel = 1)]
 	private void ToClientPong(long sentAt) => Delayed(() => PongReceived?.Invoke((int)((long)Time.GetTicksMsec() - sentAt)));
 
 	public void SendCharacters(int peer, Array<Dictionary> list) => RpcId(peer, MethodName.ToClientCharacters, list);
@@ -71,6 +74,7 @@ public partial class NetApi : Node
 	public void SendPlayerJoined(int peer, int id, CharacterData c) => RpcId(peer, MethodName.ToClientPlayerJoined, id, c.ToDict());
 	public void SendPlayerLeft(int peer, int id) => RpcId(peer, MethodName.ToClientPlayerLeft, id);
 	public void SendSnapshot(int peer, byte[] data) => RpcId(peer, MethodName.ToClientSnapshot, data);
+	public void SendFauna(int peer, byte[] data) => RpcId(peer, MethodName.ToClientFauna, data);
 
 	// ---------- Utilidades ----------
 	private bool Server => Multiplayer.IsServer();

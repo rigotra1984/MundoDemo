@@ -27,6 +27,7 @@ public partial class LocalPlayer : Node3D
     private readonly List<MotorState> _predicted = new(); // estado tras cada input pendiente
     private Snapshot? _snapshot;
     private uint _seq;
+    private byte _emote; // gesto pedido que aun no ha salido en un input
     private float _yaw;
     private Vector3 _previous, _smoothError;
 
@@ -43,6 +44,9 @@ public partial class LocalPlayer : Node3D
         _previous = Motor.GlobalPosition;
     }
 
+    /// <summary>Pide un gesto: posicion en Emotes.All.</summary>
+    public void Emote(int index) => _emote = (byte)(index + 1);
+
     public void Receive(Snapshot s) => _snapshot = s;
 
     public override void _PhysicsProcess(double delta)
@@ -51,6 +55,7 @@ public partial class LocalPlayer : Node3D
 
         var input = Brain?.Invoke(Motor) ?? ReadKeyboard();
         input.Seq = ++_seq;
+        if (_emote > 0) (input.Emote, _emote) = (_emote, 0);
         _yaw = input.Yaw;
 
         _previous = Motor.GlobalPosition;
@@ -134,6 +139,7 @@ public partial class LocalPlayer : Node3D
         GlobalPosition = _previous.Lerp(Motor.GlobalPosition, f) + _smoothError;
         Visual.Rotation = new Vector3(0, Mathf.LerpAngle(Visual.Rotation.Y, Motor.Yaw, 1 - Mathf.Exp(-25 * d)), 0);
         Visual.Play(Motor.Anim);
+        Visual.Animate(d);
         Visual.UpdateTilt(0, Motor.Velocity.Y, d);
         if (Brain != null) _camera.Yaw = Mathf.LerpAngle(_camera.Yaw, Motor.Yaw, 1 - Mathf.Exp(-3 * d));
         _camera.Follow(GlobalPosition, d);

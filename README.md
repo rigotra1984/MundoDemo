@@ -24,12 +24,23 @@ Creas un personaje, entras a un mundo compartido y puedes caminar, saltar y nada
 | Q / E | Paso lateral |
 | Espacio | Saltar; en el agua, subir; en la superficie, salir de un salto |
 | X o C | Bucear |
-| Shift | Caminar despacio |
+| Shift | Caminar despacio (y no asustar a los animales) |
+| 1 a 8 | Gestos: saludar, bailar, rascarse, celebrar, sentarse, estirarse, reverencia, aplaudir |
 | Botón derecho + ratón | Girar al personaje (y apuntar hacia dónde nadas) |
 | Botón izquierdo + ratón | Mirar alrededor |
 | Los dos botones | Avanzar |
 | Rueda | Zoom |
-| Esc | Menú |
+| Esc | Menú y volumen |
+
+## Qué hay en el valle
+
+- **Aldea:** gallinas con pollitos, gatos y dos perros que ladran, te siguen un rato y se vuelven a casa.
+- **Bosque:** manadas de ciervos y zorros. Si uno sale corriendo, corre toda la manada.
+- **Lago:** ranas que saltan al agua cuando llegas y bancos de peces que se dispersan.
+- **Cielo:** gaviotas, cuervos y pajaritos que echan a volar si te acercas.
+- **Cueva:** la entrada está en la ladera de la colina del mirador, entre dos antorchas. Dentro hay arañas, murciélagos, ratas, una laguna y un cofre.
+
+Los animales notan cómo te mueves: corriendo los asustas de lejos; con Shift, o quieto, te dejan acercarte más.
 
 ## Servidor aparte
 
@@ -77,13 +88,21 @@ Ctrl+C guarda y cierra el servidor. Los personajes están en `personajes.json`; 
 | `src/Shared/PlayerMotor.cs` | Caminar, saltar y nadar. **Aquí se ajustan velocidades y salto** |
 | `src/Shared/CharacterData.cs` | Clases, colores y validación del personaje |
 | `src/Shared/Terrain.cs` | Forma del terreno |
+| `src/Shared/Cave.cs` | Forma de la cueva |
+| `src/Shared/Emotes.cs` | Lista de gestos |
+| `src/Server/FaunaSim.cs` | Rutinas y reacciones de los animales. **Aquí se decide cuántos hay y dónde** |
 | `src/Server/GameServer.cs` | Sesiones, simulación y envío del mundo |
 | `src/Server/CharacterStore.cs` | Guardado de personajes |
 | `src/Client/LocalPlayer.cs` | Predicción y corrección |
 | `src/Client/RemotePlayer.cs` | Cómo se dibuja a los demás |
+| `src/Client/CharacterVisual.cs` | Animaciones del personaje, gestos espontáneos y pasos |
+| `src/Client/GestureAnimations.cs` | Los gestos hechos por código |
+| `src/Client/AnimalVisual.cs` | Modelo, tamaño y voz de cada animal |
+| `src/Client/Birds.cs` | Aves (solo decorado, no pasan por el servidor) |
+| `src/Client/Ambience.cs`, `Sfx.cs` | Sonido de fondo, luz de la cueva y efectos |
 | `escenas/Mundo.tscn` | El mapa. Se edita con el editor |
 
-**Editar el mapa:** abre `escenas/Mundo.tscn` y arrastra objetos desde `escenas/props`. Si no ves el terreno, compila (icono de martillo) y vuelve a abrir la escena. Si cambias la fórmula de `Terrain.cs`, los objetos ya colocados no se mueven solos. Cliente y servidor deben tener siempre el mismo mapa.
+**Editar el mapa:** abre `escenas/Mundo.tscn` y arrastra objetos desde `escenas/props`. Si no ves el terreno, compila (icono de martillo) y vuelve a abrir la escena. Si cambias la fórmula de `Terrain.cs`, los objetos ya colocados no se mueven solos. Lo mismo pasa con `Cave.cs` y lo que hay dentro de la cueva. Cliente y servidor deben tener siempre el mismo mapa.
 
 ## Para crecer, en este orden
 
@@ -95,10 +114,17 @@ Ctrl+C guarda y cierra el servidor. Los personajes están en `personajes.json`; 
 
 **Antes de abrirlo a internet** faltan el login real, el cifrado de la conexión (ENet admite DTLS) y límites de mensajes por jugador. Para jugar en casa o en red local está bien así.
 
-## Créditos
+## Créditos y agradecimientos
+
+Gracias a quienes comparten su trabajo gratis:
 
 - Personajes: *KayKit Adventurers*, de Kay Lousberg (CC0).
 - Escenario: *KayKit Medieval Hexagon Pack*, de Kay Lousberg (CC0).
+- Antorchas, cofre, monedas y escombros de la cueva: *KayKit Dungeon Remastered*, de Kay Lousberg (CC0).
+- Animales: *Quaternius*, a través de Poly Pizza (CC0).
+- Sonidos: *TinyWorlds, JaggedStone, Fantozzi, rubberduck, pauliuw, IgnasD, Kerzoven, EZduzziteh, polymorpheva, AntumDeluge, zeroisnotnull* y *qubodup*, en OpenGameArt (CC0), y *alys*, en Wikimedia Commons (dominio público).
 - Tipografía: *Cinzel* (SIL Open Font License).
 
-CC0 permite usar los modelos en proyectos comerciales sin pagar ni dar crédito. La animación de nado está hecha por código en `src/Client/SwimAnimations.cs`, porque el paquete no trae una.
+El detalle, archivo por archivo, está en `assets/animales/LICENCIA_Quaternius.txt` y `assets/sonidos/LICENCIAS_sonidos.txt`.
+
+CC0 permite usar los modelos en proyectos comerciales sin pagar ni dar crédito. La animación de nado y los gestos (salvo celebrar y sentarse) están hechos por código, porque el paquete no los trae. Las aves, los cristales, las telarañas y la cueva también son código.
