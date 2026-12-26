@@ -46,6 +46,8 @@ var _ability_text: Label
 var _race_buttons: Array[Button] = [] # en el menu, solo corriendo
 var _result: Control
 var _again: Button
+var _leave_result: Button
+var _cup: CupView          # si estas en una
 var _result_lines: Array[Label] = []
 var _wait := ""            # texto bajo el resultado; %d son los segundos que quedan
 var _wait_until := 0
@@ -75,7 +77,7 @@ func first_focus() -> Control:
 	if _panel:
 		return _panel.first_focus()
 	if result_open():
-		return _again
+		return _again if not _mid_cup() else null
 	return _resume if menu_open() else null
 
 
@@ -172,7 +174,8 @@ func _build_race() -> void:
 	box.add_child(_table)
 	_again = Ui.button("Repetir", rematch.emit, true)
 	box.add_child(_again)
-	box.add_child(Ui.button("Salir", race_quit.emit))
+	_leave_result = Ui.button("Salir", race_quit.emit)
+	box.add_child(_leave_result)
 	_result.visible = false
 
 
@@ -433,6 +436,66 @@ func show_dominion_result(view: DominionView, me: int, ticks_left: int, fresh: b
 	_result.visible = true
 
 
+# ---------- La Copa ----------
+
+func set_cup(view: CupView) -> void:
+	_cup = view if view.on() else null
+
+
+## En una ronda, y no en la tabla final: ni revancha ni prisas por salir.
+func _mid_cup() -> bool:
+	return _cup != null and _cup.state != CupPlan.State.RESULT
+
+
+## Lo que la Copa cambia en los rotulos de cada modo. Llamar despues de todos los demas.
+func refresh_cup(view: CupView, me: int) -> void:
+	_again.visible = not _mid_cup()
+	_leave_result.visible = not _mid_cup()
+	_race_buttons[1].text = "Abandonar la partida" if not view.on() else "Salir al valle" if view.watching() else "Abandonar la Copa"
+	if not view.on():
+		return
+	_race_buttons[1].visible = true
+	if _mid_cup() and result_open() and _wait.begins_with("La revancha"):
+		_result_lines[3].text = "Ahora, la entrega de premios" if view.number + 1 == CupPlan.ROUNDS.size() else "Ahora, quién pasa y quién no"
+	if view.state == CupPlan.State.PODIUM and view.rows.size() >= 3:
+		_race.visible = true
+		_countdown.visible = false
+		_timer.text = "¡%s la Copa!" % ("Has ganado" if view.rows[0][1] == me else "%s gana" % view.rows[0][2])
+		_place.visible = false
+		_point.text = "2.º %s  ·  3.º %s" % [view.rows[1][2], view.rows[2][2]]
+		_hint.text = "%s: haz un gesto" % ("L1" if Gamepad.active else "Tab") if not view.is_out(me) or view.row_of(me)[3] + 1 == CupPlan.ROUNDS.size() else ""
+	elif view.watching():
+		_race_buttons[0].visible = false
+		_countdown.visible = false
+		_hint.text = "Miras a %s · %s: cambiar" % [view.watched_name, "Cruz" if Gamepad.active else "Espacio"]
+		if view.bet >= 0:
+			_hint.text += "\nApuestas por %s" % view.bet_name()
+
+
+func show_cup_result(view: CupView, me: int, ticks_left: int, fresh: bool) -> void:
+	_wheel.close(false)
+	_hens = null
+	var mine: bool = view.rows[0][1] == me
+	_result_lines[0].text = "¡Has ganado la Copa!" if mine else "Copa del Valle"
+	_result_lines[1].text = "Copas ganadas: %d" % view.won if mine else "Gana %s" % view.rows[0][2]
+	_result_lines[1].visible = true
+	_result_lines[2].text = "Más apuestas acertadas: %s, %d de %d" % view.tips[0] if not view.tips.is_empty() and view.tips[0][1] > 0 else ""
+	_clear_table()
+	_table.columns = 3
+	for i in view.rows.size():
+		var r: Array = view.rows[i]
+		var reached: String = "Campeón" if r[3] < 0 else "Final" if r[3] + 1 == CupPlan.ROUNDS.size() else "Ronda %d" % (r[3] + 1)
+		for text: String in ["%d.º" % (i + 1), r[2], reached]:
+			_table.add_child(Ui.label(text, 17, Ui.GOLD if r[1] == me else Ui.TEXT))
+	_wait = "Se puede pedir otra Copa durante %d s"
+	_wait_until = Time.get_ticks_msec() + ticks_left * 1000 / Protocol.TICK_RATE
+	if fresh:
+		_again.text = "Otra Copa"
+		_again.disabled = false
+		_again.visible = true
+	_result.visible = true
+
+
 ## Empujar, esquivar y la habilidad, con lo que les falta. En la arena y en la zona de practica.
 func refresh_moves(motor: PlayerMotor, active: bool) -> void:
 	_messages.position.y = maxf(150, _race.position.y + _race.get_combined_minimum_size().y + 6 if _race.visible else 0.0) # debajo del marcador, tenga las lineas que tenga
@@ -539,7 +602,7 @@ func _refresh_messages() -> void:
 func show_result(ticks: int, previous_best: int, alone: bool) -> void:
 	_wheel.close(false)
 	var record := ticks > 0 and (previous_best == 0 or ticks < previous_best)
-	_result_lines[0].text = "¡Nuevo récord!" if record else "¡Meta!" if ticks > 0 else "Se acabó el tiempo"
+	_result_lines[0].text = "¡Nuevo récord!" if record else "¡Meta!" if ticks > 0 else "Fin de la carrera" if _cup and _cup.watching() else "Se acabó el tiempo"
 	_result_lines[1].text = RaceTrack.format(ticks) if ticks > 0 else ""
 	_result_lines[1].visible = ticks > 0
 	_result_lines[2].text = ""
@@ -569,7 +632,7 @@ func show_table(rows: Array, me: int, ticks_left: int, final: bool) -> void:
 	_wait_until = Time.get_ticks_msec() + ticks_left * 1000 / Protocol.TICK_RATE
 	if final and _again.disabled:
 		_again.disabled = false
-		if Gamepad.active:
+		if Gamepad.active and not _mid_cup():
 			_again.grab_focus()
 
 

@@ -12,6 +12,7 @@ const SUNK := 1.5         # lo que baja la piedra, para que no flote en una cues
 const FOUND := 9.0        # a esta distancia queda descubierto
 const STONE := Color("8b8779")
 const STONE_DARK := Color("6f6c63")
+const CLOSED := Color("3a3742")
 
 ## Con el que se guarda como descubierto y se nombra en la red. No lo cambies.
 @export var id := ""
@@ -26,6 +27,8 @@ const STONE_DARK := Color("6f6c63")
 ## El segundo color de la membrana, si lleva dos: transparente, no lleva.
 @export var second_color := Color.TRANSPARENT
 @export_file("*.tscn") var map := ""
+## Cerrado hasta terminar una partida en estas puertas (sus id). Vacio, siempre abierto.
+@export var needs: PackedStringArray = []
 
 @export_group("Pantalla de carga")
 @export_file("*.webp", "*.png", "*.jpg") var image := ""
@@ -69,6 +72,13 @@ func front() -> Transform3D:
 func stir(amount: float) -> void:
 	if _membrane:
 		_membrane.set_shader_parameter("stir", amount)
+
+
+## Apagado, se ve gris y sin brillo.
+func light_up(open: bool) -> void:
+	if _membrane:
+		_membrane.set_shader_parameter("color", color if open else CLOSED)
+		_membrane.set_shader_parameter("second", (second_color if second_color.a > 0 else color) if open else CLOSED)
 
 
 func _block(size: Vector3, at: Vector3) -> void:

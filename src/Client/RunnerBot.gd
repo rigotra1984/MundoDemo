@@ -11,6 +11,7 @@ const WAYS := {
 	"banderas": [Vector2(-20, 18), Vector2(-8, 30), Vector2(1, 44), Vector2(5, 53), Vector2(5, 61)],
 	"gallinero": [Vector2(-35, 18), Vector2(-42, 22.5), Vector2(-50, 23.5), Vector2(-55, 20), Vector2(-60, 20)],
 	"dominio": [Vector2(-24, 9), Vector2(-8, -5), Vector2(-4, -20), Vector2(4, -32), Vector2(15, -42), Vector2(28, -53), Vector2(40, -55), Vector2(49, -58), Vector2(56.5, -58)],
+	"copa": [Vector2(-33, 8), Vector2(-36.5, -8), Vector2(-38, -11), Vector2(-43, -11)],
 	"circuito": [Vector2(-33, 8), Vector2(-37, -8), Vector2(-31, -27), Vector2(-22.5, -45), Vector2(-21, -53), Vector2(-21, -57.5)],
 }
 
@@ -33,6 +34,10 @@ var bots := Platform.arg("bots", "4").to_int()
 var level := Platform.arg("nivel", "2").to_int()
 var teams := false
 var leaves := false
+## Ya ha caido de la Copa y solo mira. Lo pone GameClient.
+var watching := false
+## Se queda en la salida de la carrera, para caer en la primera ronda.
+var lazy := false
 
 var _view: RaceView
 var _arena: ArenaView
@@ -49,7 +54,8 @@ var _away := 0
 ## mode es lo que va tras --race=: nada (contrarreloj), viajera, tronco, bots, gente, grande, grande-gente,
 ## viajes (entra y sale del mapa aparte sin parar), arena, arena-gente, arena-equipos, arena-oleadas,
 ## arena-tramposo (pide empujar y la habilidad en todos los ticks), arena-vuelve (se va en plena pelea y entra otra
-## vez), banderas, banderas-gente, banderas-vuelve (se va a mitad y recupera su sitio), lo mismo con gallinero y con dominio, o practica (se pega con el bot quieto de la aldea).
+## vez), banderas, banderas-gente, banderas-vuelve (se va a mitad y recupera su sitio), lo mismo con gallinero y con dominio, o practica (se pega con el bot quieto de la aldea),
+## copa, copa-gente, o copa-mala (no corre: cae en la primera ronda y se queda a mirar).
 func _init(view: RaceView, arena: ArenaView, flags: FlagView, hens: HenView, dominion: DominionView, mode: String) -> void:
 	_view = view
 	_arena = arena
@@ -67,6 +73,10 @@ func _init(view: RaceView, arena: ArenaView, flags: FlagView, hens: HenView, dom
 		teams = mode.ends_with("equipos")
 		_cheats = mode.ends_with("tramposo")
 		leaves = mode.ends_with("vuelve")
+	if mode.begins_with("copa"):
+		door = "copa"
+		kind = NetApi.Join.BOTS
+		lazy = mode.ends_with("mala")
 	trips = mode == "viajes"
 	if mode == "practica":
 		door = mode
@@ -151,6 +161,10 @@ func _raid(m: PlayerMotor) -> PlayerInput:
 
 
 func think(m: PlayerMotor) -> PlayerInput:
+	if watching:
+		var idle := PlayerInput.new()
+		idle.yaw = m.yaw
+		return idle
 	if _flags.playing() and _flags.field:
 		return _raid(m)
 	if _hens.playing() and _hens.yard:
@@ -173,6 +187,8 @@ func think(m: PlayerMotor) -> PlayerInput:
 		runner.start(_view.track, RaceBrain.Level.PERFECT)
 	_was = state
 	if state == RaceTrack.State.COUNTDOWN or state == RaceTrack.State.RUNNING:
+		if lazy:
+			return PlayerInput.new()
 		runner.next = _view.next
 		return runner.think(m)
 	var input := PlayerInput.new()

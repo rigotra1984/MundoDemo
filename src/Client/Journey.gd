@@ -5,6 +5,7 @@ extends CanvasLayer
 
 signal loaded                     # el mapa esta puesto y ya se ha podido leer la pantalla
 signal failed
+signal covered                    # la pantalla ya lo tapa todo
 signal map_added(map: Node3D)
 signal map_removed
 
@@ -21,6 +22,7 @@ var _door: Door
 var _at: Vector3
 var _opened := 0
 var _missing := []
+var _starts := 0     # msec antes de los que no empieza, aunque esten todos
 var _known := {}     # puertas cuya pantalla ya se vio: se puede saltar
 var _instant := false # los bots no leen
 var _trip := 0        # para descartar lo que quedo a medias de un viaje anterior
@@ -42,19 +44,26 @@ func has_seen(door: String) -> bool:
 	return _known.has(door)
 
 
-func go(door: Door, at: Vector3) -> void:
+## board: algo mas que enseñar encima de la imagen, y wait_msec, lo que se va a ver como poco. image, si no es la de
+## la puerta.
+func go(door: Door, at: Vector3, board: Control = null, wait_msec := 0, image := "") -> void:
 	_trip += 1
 	var trip := _trip
+	_opened = 0 # si viene de otro mapa: hasta pedir este, no hay carga que mirar
 	_door = door
 	_at = at
 	_missing = []
+	_starts = Time.get_ticks_msec() + wait_msec
 	_phase = Phase.LOADING
 	var p := door.portal
 	var tip := p.tips[randi() % p.tips.size()] if not p.tips.is_empty() else ""
-	_show(LoadingScreen.new(p.title, p.goal, tip, _picture(p.image), p.color))
+	_show(LoadingScreen.new(p.title, p.goal, tip, _picture(image if image != "" else p.image), p.color))
+	if board:
+		_screen.add_board(board)
 	await _screen.open()
 	if trip != _trip:
 		return
+	covered.emit()
 	_remove_map()
 	_opened = Time.get_ticks_msec()
 	if ResourceLoader.load_threaded_request(door.map) != OK:
@@ -72,6 +81,7 @@ func go_home() -> void:
 	await _screen.open()
 	if trip != _trip:
 		return
+	covered.emit()
 	_remove_map()
 	await get_tree().create_timer(0.6).timeout
 	if trip == _trip:
@@ -135,6 +145,10 @@ func _process(_delta: float) -> void:
 				_known[_door.id] = true
 				loaded.emit()
 		Phase.WAITING:
+			var wait := _starts - Time.get_ticks_msec()
+			if wait > 0:
+				_screen.show_progress(1, "Empieza en %d s" % (wait / 1000 + 1), false)
+				return
 			_screen.show_progress(1, "Esperando a %s…" % ", ".join(PackedStringArray(_missing)) if not _missing.is_empty() else "Preparando la salida…", false)
 
 

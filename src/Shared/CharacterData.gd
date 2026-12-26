@@ -18,6 +18,7 @@ var yaw := 0.0
 var best_times := {} # id del circuito -> ticks
 var records := {} # id del reto -> marca, cuanto mas alta mejor: oleadas de la arena
 var portals: Array[String] = [] # id de los que ha descubierto
+var finished: Array[String] = [] # id de las puertas en las que ha terminado una partida
 
 
 ## Un personaje cualquiera, para bots.
@@ -64,7 +65,7 @@ static func _typed(d: Dictionary, key: String, default: Variant) -> Variant:
 func to_save() -> Dictionary:
 	return {"Id": id, "Name": name, "Class": kind, "Skin": skin, "Hair": hair, "Cloth": cloth, "Cape": cape,
 		"HeadGear": head_gear, "Height": height, "HasPosition": has_position,
-		"X": position.x, "Y": position.y, "Z": position.z, "Yaw": yaw, "BestTimes": best_times, "Records": records, "Portals": portals}
+		"X": position.x, "Y": position.y, "Z": position.z, "Yaw": yaw, "BestTimes": best_times, "Records": records, "Portals": portals, "Finished": finished}
 
 
 static func from_save(d: Dictionary) -> CharacterData:
@@ -85,6 +86,14 @@ static func from_save(d: Dictionary) -> CharacterData:
 	for portal: Variant in _typed(d, "Portals", []):
 		if portal is String and not c.portals.has(portal):
 			c.portals.append(portal)
+	for door: Variant in _typed(d, "Finished", []):
+		if door is String and not c.finished.has(door):
+			c.finished.append(door)
+	# Los de antes de la Copa no lo apuntaban, pero sus marcas lo demuestran.
+	if c.best_times.has("grande") and not c.finished.has("circuito"):
+		c.finished.append("circuito")
+	if c.records.has("arena") and not c.finished.has("arena"):
+		c.finished.append("arena")
 	return c
 
 

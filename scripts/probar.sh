@@ -11,6 +11,9 @@
 # Y en el servidor, dos clientes juegan a las banderas juntos: uno se va a mitad y tiene que recuperar su sitio.
 # Con el Gran Gallinero, lo mismo: una partida de un minuto sin conexion, sus reglas (HenTrial, en tres partes a la
 # vez) y otros dos clientes en el servidor, uno de los cuales se va y vuelve. Y con Dominio (DominionTrial), igual.
+# De la Copa del Valle se juegan dos enteras sin conexion, con la ronda del gallinero de un minuto: en una se corre y en
+# la otra se cae en la primera ronda, para mirar y apostar. Sus casos raros los comprueba CupTrial. Como son lo
+# mas largo, se juegan a la vez que lo del servidor.
 #
 #   ./scripts/probar.sh [segundos]             por defecto 45 (minimo 45: es lo que tarda la carrera)
 #   LAG=150 ./scripts/probar.sh                con latencia simulada en los bots
@@ -40,20 +43,26 @@ lanza() { # nombre argumentos...
 	procesos+=($!)
 }
 
+rapido() { # una partida de bots sin conexion, a toda velocidad
+	"$godot" --headless --fixed-fps 60 --path "$raiz" -- --bot --race=$1 --clase="$(clase_de $1)" --bots="$(bots_de $1)" --capturas=1 --minutos="$(minutos_de $1)" --abierto --offline --lag="$lag" --data="$tmp/$1" >"$tmp/$1.log" 2>&1 &
+	procesos+=($!)
+	eval "pid_${1//-/_}=$!"
+}
+
 echo "== Importar"
 "$godot" --headless --path "$raiz" --import >"$tmp/importar.log" 2>&1 || { tail -20 "$tmp/importar.log"; falla "no se pudo importar"; }
 
 echo "== Arena: un combate con cada clase, un tramposo y uno que se va a mitad. Y la zona de práctica, las banderas, el gallinero y el dominio"
 combates="arena-caballero arena-equipos arena-mago arena-picara arena-explorador arena-tramposo"
-arenas="$combates arena-vuelve practica banderas gallinero dominio"
+largas="banderas gallinero dominio" # acaban durante la segunda parte
+copas="copa copa-mala"               # y estas empiezan en ella: todas a la vez no caben en el procesador
+arenas="$combates arena-vuelve practica $largas"
 reglas="reglas corral-casos corral-arrear corral-partidas dominio-casos dominio-rutas dominio-partidas"
 bots_de() { case $1 in banderas) echo 9;; gallinero | dominio) echo 5;; *) echo 3;; esac; }
-minutos_de() { case $1 in gallinero | dominio) echo 1;; *) echo 2;; esac; }
+minutos_de() { case $1 in gallinero | dominio | copa*) echo 1;; *) echo 2;; esac; }
 clase_de() { case $1 in *caballero) echo 0;; *equipos | *tramposo) echo 1;; *mago | practica) echo 2;; *picara) echo 3;; *) echo 4;; esac; }
 for n in $arenas; do
-	"$godot" --headless --fixed-fps 60 --path "$raiz" -- --bot --race=$n --clase="$(clase_de $n)" --bots="$(bots_de $n)" --capturas=1 --minutos="$(minutos_de $n)" --offline --lag="$lag" --data="$tmp/$n" >"$tmp/$n.log" 2>&1 &
-	procesos+=($!)
-	eval "pid_${n//-/_}=$!"
+	rapido $n
 done
 lanza reglas --pruebas-banderas --data="$tmp/reglas"
 pid_reglas=$!
@@ -65,9 +74,9 @@ for parte in casos rutas partidas; do
 	lanza dominio-$parte --pruebas-dominio --parte=$parte --partidas=2 --data="$tmp/dominio-$parte"
 	eval "pid_dominio_$parte=$!"
 done
-for ((i = 0; i < 180; i++)); do # hasta 90 s; lo normal son 15
+for ((i = 0; i < 300; i++)); do # hasta 150 s, por si algo se cuelga; lo normal son unos 80
 	quedan=0
-	for n in $combates arena-vuelve practica $reglas; do # las partidas de banderas, gallinero y dominio duran mas: acaban durante la segunda parte
+	for n in $combates arena-vuelve practica $reglas; do
 		pid="pid_${n//-/_}"
 		fin='^\[arena\] RESULT'; [ $n = arena-vuelve ] && fin='^\[bot\] entra en .*46\.'
 		[ $n = practica ] && fin='^\[bot\] 60 s'
@@ -78,14 +87,20 @@ for ((i = 0; i < 180; i++)); do # hasta 90 s; lo normal son 15
 	[ $quedan = 1 ] || break
 	sleep 0.5
 done
-for p in "${procesos[@]}"; do [ "$p" = "$pid_banderas" ] || [ "$p" = "$pid_gallinero" ] || [ "$p" = "$pid_dominio" ] || kill "$p" 2>/dev/null || true; done
-procesos=("$pid_banderas" "$pid_gallinero" "$pid_dominio")
-for n in banderas gallinero dominio; do
-	pid="pid_$n"
-	( while kill -0 "${!pid}" 2>/dev/null; do grep -q "^\[$n\] RESULT" "$tmp/$n.log" && kill "${!pid}"; sleep 0.5; done ) & # que no gaste procesador
+siguen=()
+for n in $largas; do pid="pid_${n//-/_}"; siguen+=("${!pid}"); done
+for p in "${procesos[@]}"; do [[ " ${siguen[*]} " = *" $p "* ]] || kill "$p" 2>/dev/null || true; done
+procesos=("${siguen[@]}")
+for n in $copas; do rapido $n; done
+lanza copa-casos --pruebas-copa --data="$tmp/copa-casos" # se cierra sola
+pid_copa_casos=$!
+for n in $largas $copas; do
+	pid="pid_${n//-/_}"
+	disown "${!pid}" # que bash no avise de que lo cerramos
+	( while kill -0 "${!pid}" 2>/dev/null; do grep -q "^\[${n%-mala}\] RESULT" "$tmp/$n.log" && { sleep 0.5; kill "${!pid}"; }; sleep 0.5; done ) & # que no gaste procesador
 done
 
-echo "== Jugar $segundos s: servidor con dos bots, un corredor y tres rivales y, sin conexion, un bot, un corredor y un viajero"
+echo "== Jugar $segundos s: servidor con dos bots, un corredor y tres rivales y, sin conexion, un bot, un corredor, un viajero y dos copas"
 lanza servidor --server --port="$puerto" --data="$tmp/servidor" --espera=6
 lanza offline --bot --offline --data="$tmp/offline"
 lanza corredor-offline --bot --race --offline --data="$tmp/corredor-offline"
@@ -116,7 +131,13 @@ lanza gallinero-vuelve --bot --race=gallinero-vuelve --connect=127.0.0.1 --port=
 sleep 17.2 # la carrera ya ha empezado: 6 s de espera, 3 de cuenta atras y lo que tardan en apuntarse
 kill "$desertor"
 sleep $((segundos - 22))
+for ((i = 0; i < 120; i++)); do # las copas suelen haber acabado ya; si no, hasta un minuto mas
+	kill -0 "$pid_copa" 2>/dev/null || kill -0 "$pid_copa_mala" 2>/dev/null || kill -0 "$pid_copa_casos" 2>/dev/null || break
+	sleep 0.5
+done
 limpiar; procesos=()
+reglas="$reglas copa-casos"
+arenas="$arenas $copas"
 
 mal=0
 todos="bot1 bot2 offline corredor corredor-offline rival1 rival2 viajero abanderado banderas-vuelve granjero gallinero-vuelve dominador dominio-vuelve"
@@ -169,6 +190,14 @@ done
 [[ "$(grep '^\[gallinero\] fin' "$tmp/gallinero.log" || true)" == *"animales 13"* ]] || { echo "gallinero: no están los 13 animales"; mal=1; }
 [[ "$(grep '^\[gallinero\] fin' "$tmp/gallinero.log" || true)" != *"Azul 0, rojo 0,"* ]] || { echo "gallinero: nadie ha metido una gallina"; mal=1; }
 [[ "$(grep '^\[dominio\] fin' "$tmp/dominio.log" || true)" != *"dueño 0,"* ]] || { echo "dominio: ninguna zona ha cambiado de dueño"; mal=1; }
+for n in copa copa-mala; do
+	final="$(grep '^\[copa\] RESULT' "$tmp/$n.log" | head -1 || true)"
+	echo "$n: $(grep '^\[copa\] campeón' "$tmp/$n.log" | head -1 || true)"
+	[[ "$final" == *"correcciones 0" ]] || { echo "  ^ no llegó al final sin correcciones; el cliente dice: ${final:-nada}"; mal=1; }
+done
+# Quien cae en la primera ronda mira a otros en las dos que quedan y apuesta en las dos.
+[ "$(grep -c '^\[copa\] mira a' "$tmp/copa-mala.log" || true)" -ge 2 ] || { echo "copa-mala: no se quedó a mirar"; mal=1; }
+[[ "$(grep '^\[copa\] campeón' "$tmp/copa-mala.log" || true)" == *", 2]]" ]] || { echo "copa-mala: no apostó en las dos rondas"; mal=1; }
 for n in $reglas; do
 	echo "$n: $(grep -c '^\[prueba\] bien' "$tmp/$n.log" || true) comprobaciones bien"
 	if grep '^\[prueba\] MAL' "$tmp/$n.log" || ! grep -q '^\[prueba\] fin' "$tmp/$n.log"; then echo "  ^ fallan, o no llegaron al final"; mal=1; fi

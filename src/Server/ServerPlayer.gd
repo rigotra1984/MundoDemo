@@ -21,6 +21,17 @@ var door := ""   # puerta en la que esta; hay que apartarse para que vuelva a ab
 var away := false # esta (o va) a un mapa aparte: lo que se guarda y a donde vuelve es home
 var home: Transform3D
 
+# La Copa
+var cup: Cup
+var traveling := false     # de un mapa a otro: su cuerpo espera en el valle, y nadie lo ve
+var watched: Match         # la partida que mira, sin jugarla: entonces game es null
+var follows: ServerPlayer  # a quien mira: recibe lo que rodea a ese, no a el
+
+
+## La partida en la que esta, juegue o mire.
+func at_match() -> Match:
+	return game if game else watched
+
 
 func is_bot() -> bool:
 	return brain != null

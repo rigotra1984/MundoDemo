@@ -40,6 +40,7 @@ El mapa mide 200 × 200 m con el centro en (0, 0). **X** crece hacia el este, **
 | Portal de la Guerra de Banderas | 5, 60 |
 | Portal del Gran Gallinero | -58, 20 |
 | Portal de Dominio | 55, -58 |
+| Portal de la Copa del Valle | -42, -11 |
 | Colina del mirador | -22, -52 |
 | Boca de la cueva | -17, -38 |
 | Sala grande de la cueva | -23, -55 |
@@ -98,6 +99,8 @@ Entre el recorrido de la balsa y cualquier borde debe quedar **1 m**: el persona
 
 Cada trozo es un `Slab`, un `Obstacle` que tiembla segundo y medio y se hunde. El anillo de fuera cae entre los segundos 20 y 35, el de dentro entre el 38 y el 51, y el centro en el 57. El orden cambia en cada ronda. Los radios se cambian en el inspector; los tiempos, en `Arena._ready`.
 
+Detrás de la arena está `Tribuna`, una tarima con el `Podio` de la Copa. `Podium` construye los tres escalones y el trofeo, y dice dónde va cada uno (`spot`). Solo se usa al acabar una Copa.
+
 ## El campo de banderas
 
 `escenas/mapas/Banderas.tscn` es un `FlagField`. Las bases están en X = ±58, el río en medio y todo es simétrico: **si mueves algo de un lado, mueve su pareja**.
@@ -143,6 +146,7 @@ El nodo `Practica` de `Mundo.tscn` es una `PracticeZone`: un círculo de radio `
 
 - El servidor decide si lo has cruzado, por tu posición. Para que vuelva a abrirse hay que apartarse 3,5 m.
 - A menos de 9 m queda descubierto y se apunta en tu personaje.
+- En `needs` se escriben los `id` de los portales que hay que haber **terminado** antes. Mientras falte alguno, está apagado, y de cerca dice cuáles. Solo lo usa el de la Copa.
 - `PortalView` añade en el cliente la luz, las motas, el zumbido y el nombre. A más de 28 m se apagan.
 - `Poste.tscn` es la señal de los cruces: lleva el dibujo del modo, sin nombre ni distancia.
 

@@ -70,6 +70,11 @@ func _init(title: String, goal: String, tip: String, image: Texture2D, color: Co
 	box.add_child(line)
 
 
+## Encima de la imagen, y debajo del telon.
+func add_board(board: Control) -> void:
+	_art.add_child(board)
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_curtain.color = Color(_color, 0)

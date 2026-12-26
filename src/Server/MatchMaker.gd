@@ -1,6 +1,6 @@
 class_name MatchMaker
 ## De pasear por el valle a jugar una partida, y vuelta: puertas, esperas, avisos, bots y mapas aparte.
-## No sabe de que va cada modo: eso es cosa de quien extiende Match. GameServer le avisa de quien entra, se
+## No sabe de que va cada modo: eso es cosa de quien extiende Match. De encadenar varias se ocupa Cup. GameServer le avisa de quien entra, se
 ## mueve y sale.
 
 ## Modo escrito en el portal -> la clase que lo juega. Un modo nuevo se añade aqui.
@@ -36,6 +36,8 @@ var _world: Node3D
 var _host: GameServer
 var _groups: Array[Group] = []
 var _matches: Array[Match] = []
+var _cups: Array[Cup] = []
+var _open_all := Platform.has_flag("abierto") # para las pruebas: ningun portal cerrado
 var _tick := 0
 var _next_bot := DUMMY_ID - 1
 
@@ -51,6 +53,14 @@ func _init(host: GameServer, net: NetApi, store: CharacterStore, world: Node3D) 
 	net.loaded_received.connect(_on_loaded)
 	net.rematch_received.connect(_on_rematch)
 	net.quit_received.connect(_on_quit)
+	net.bet_received.connect(func(peer: int) -> void:
+		var p := _host.player(peer)
+		if p and p.cup:
+			p.cup.bet(p))
+	net.follow_received.connect(func(peer: int) -> void:
+		var p := _host.player(peer)
+		if p and p.cup:
+			p.cup.follow(p))
 	net.call_received.connect(func(peer: int, what: int) -> void:
 		var p := _host.player(peer)
 		if p and p.game:
@@ -71,11 +81,28 @@ func entered(p: ServerPlayer) -> void:
 		if d.track:
 			send_board(p, d.id)
 	_net.send_portals(p.id, p.character.portals, "")
+	_send_finished(p)
 	for g in _groups:
 		_send_queue_to(p, g)
-	var pending := _seat_of(p)
-	if pending:
-		_net.send_invite(p.id, pending.door.id, SEAT_SECONDS)
+	var pending := _pending_door(p)
+	if pending != "":
+		_net.send_invite(p.id, pending, SEAT_SECONDS)
+
+
+## La puerta de la partida, o de la Copa, que aun le guarda el sitio, o "".
+func _pending_door(p: ServerPlayer) -> String:
+	var c := _cup_of(p)
+	if c:
+		return c.door.id
+	var m := _seat_of(p)
+	return m.door.id if m else ""
+
+
+func _cup_of(p: ServerPlayer) -> Cup:
+	for c in _cups:
+		if c.has_seat(p):
+			return c
+	return null
 
 
 ## La partida en la que se corto y que aun le guarda el sitio, o null.
@@ -88,7 +115,9 @@ func _seat_of(p: ServerPlayer) -> Match:
 
 func left(p: ServerPlayer) -> void:
 	_leave_groups(p)
-	if p.game:
+	if p.cup:
+		p.cup.leave(p, true)
+	elif p.game:
 		p.game.keep_seat(p)
 		p.game.remove(p)
 
@@ -98,7 +127,7 @@ func moved(p: ServerPlayer) -> void:
 	if p.game and p.game.state != Match.State.WAITING:
 		p.game.moved(p)
 		return
-	if p.game or p.is_bot():
+	if p.at_match() or p.is_bot():
 		return
 	var here := p.motor.global_position
 	if p.door != "" and doors[p.door].is_apart(here):
@@ -110,9 +139,11 @@ func moved(p: ServerPlayer) -> void:
 			_net.send_portals(p.id, p.character.portals, d.id)
 		if p.door == "" and d.crossed(here):
 			p.door = d.id
-			var pending := _seat_of(p)
-			if pending and pending.door == d:
+			var missing := _missing(p, d)
+			if _pending_door(p) == d.id:
 				_net.send_invite(p.id, d.id, SEAT_SECONDS)
+			elif not missing.is_empty():
+				_net.send_error(p.id, "Cerrado. Te falta terminar: %s." % ", ".join(PackedStringArray(missing)))
 			else:
 				_net.send_door(p.id, d.id)
 
@@ -127,6 +158,11 @@ func step(tick: int) -> void:
 			m.step(tick)
 		if m.state == Match.State.CLOSED:
 			_close(m)
+	for c: Cup in _cups.duplicate():
+		if c.state != Cup.State.FREE:
+			c.step(tick)
+		if c.state == Cup.State.FREE:
+			_cups.erase(c)
 
 
 # ---------- Lo que pide el cliente ----------
@@ -134,13 +170,15 @@ func step(tick: int) -> void:
 func _on_join(peer: int, id: String, kind: int, bots: int, level: int, teams: bool) -> void:
 	var p := _host.player(peer)
 	# Tiene que estar en la puerta: el panel solo se abre alli.
-	if not p or p.game or p.door != id or not doors.has(id):
+	if not p or p.at_match() or p.door != id or not doors.has(id):
 		return
 	var d := doors[id]
+	if not _missing(p, d).is_empty():
+		return
 	bots = clampi(bots, 0, d.most() - 1)
 	level = clampi(level, 0, RaceBrain.LEVELS.size() - 1)
 	teams = d.always_teams() or teams and d.has_teams()
-	if d.always_teams() and kind == NetApi.Join.SOLO:
+	if (d.always_teams() or d.is_cup()) and kind == NetApi.Join.SOLO:
 		kind = NetApi.Join.BOTS
 	match kind:
 		NetApi.Join.SOLO:
@@ -162,9 +200,12 @@ func _on_accept(peer: int) -> void:
 	var g := _group_of(p) if p else null
 	if g and g.inviting and not g.accepted.has(p):
 		g.accepted.append(p)
-	elif p and not g and not p.game:
+	elif p and not g and not p.at_match():
+		var c := _cup_of(p)
 		var m := _seat_of(p)
-		if m:
+		if c:
+			c.rejoin(p)
+		elif m:
 			_bring(p, m)
 		else:
 			_net.send_error(peer, "Esa partida ya ha terminado.")
@@ -177,6 +218,9 @@ func _on_loaded(peer: int) -> void:
 
 
 func _on_loaded_by(p: ServerPlayer) -> void:
+	if p.cup:
+		p.cup.loaded(p)
+		return
 	if not p.game or not p.away or not p.game.awaits(p) or p.game.is_ready(p):
 		return
 	p.place(p.game.arrival(p), MotorState.FOREVER)
@@ -186,6 +230,9 @@ func _on_loaded_by(p: ServerPlayer) -> void:
 
 func _on_rematch(peer: int) -> void:
 	var p := _host.player(peer)
+	if p and p.cup:
+		p.cup.want_again(p)
+		return
 	if not p or not p.game or p.game.state != Match.State.RESULT:
 		return
 	# En el valle solo cabe una carrera: si hay gente esperando, le toca a ella.
@@ -200,7 +247,7 @@ func _on_quit(peer: int) -> void:
 	if not p:
 		return
 	_leave_groups(p)
-	if p.game:
+	if p.at_match():
 		expel(p)
 
 
@@ -284,7 +331,7 @@ func _advance(g: Group) -> void:
 
 ## El circuito del valle ya tiene una carrera, o esta a punto. Las contrarreloj no estorban.
 func _busy(d: Door) -> bool:
-	if d.map != "":
+	if d.portal:
 		return false
 	return _matches.any(func(m: Match) -> bool: return m.door == d and m.players.size() > 1) \
 			or _groups.any(func(g: Group) -> bool: return g.door == d and g.inviting)
@@ -293,28 +340,61 @@ func _busy(d: Door) -> bool:
 # ---------- Partidas ----------
 
 func _start(d: Door, who: Array[ServerPlayer], bots: int, level: int, teams: bool) -> void:
+	if d.is_cup():
+		var c := Cup.new(self, _net, d, level, _tick)
+		if c.start(who):
+			_cups.append(c)
+			return
+		for p in who:
+			p.cup = null
+			_net.send_error(p.id, "Ahora mismo no se puede abrir esa partida.")
+		return
 	if teams: # tantos en un lado como en otro
 		var wanted := maxi(who.size(), bots + 1) if d.always_teams() else who.size() + bots
 		var sizes := d.sizes().filter(func(n: int) -> bool: return n >= wanted)
 		bots = (sizes[0] if not sizes.is_empty() else d.most()) - who.size()
-	var map: Node3D
-	if d.map != "":
-		map = _open_map(d)
-		if not map:
-			for p in who:
-				_net.send_error(p.id, "Ahora mismo no se puede abrir esa partida.")
-			return
-	var m: Match = MODES[d.mode].new()
-	m.place = Protocol.place_at(map.position) if map else 0
-	m.setup(self, _net, d, map, _tick)
-	m.level = level
+	var m := open(d, level, teams)
+	if not m:
+		for p in who:
+			_net.send_error(p.id, "Ahora mismo no se puede abrir esa partida.")
+		return
 	m.alone = who.size() + bots == 1
-	m.teams = teams
-	_matches.append(m)
 	for p in who:
 		_bring(p, m)
 	for i in mini(bots, d.most() - who.size()):
 		add_bot(m)
+
+
+## Una partida aun vacia, con su mapa si lo tiene. null si no queda sitio para el.
+func open(d: Door, level: int, teams: bool) -> Match:
+	var map: Node3D
+	if d.map != "":
+		map = _open_map(d)
+		if not map:
+			return null
+	var m: Match = MODES[d.mode].new()
+	m.place = Protocol.place_at(map.position) if map else 0
+	m.setup(self, _net, d, map, _tick)
+	m.level = level
+	m.teams = teams
+	_matches.append(m)
+	return m
+
+
+## Lleva a una persona al mapa de una ronda de la Copa, venga de donde venga. Mientras carga, su cuerpo espera delante
+## del portal, que siempre existe en los dos lados: el mapa que deja se quita en cada uno a su ritmo.
+func travel(p: ServerPlayer, m: Match, plays: bool) -> void:
+	p.door = p.cup.door.id
+	p.away = true
+	p.home = p.cup.door.portal.front()
+	p.traveling = true
+	p.place(p.home, MotorState.FOREVER)
+	if plays:
+		m.add(p)
+	else:
+		m.watch(p)
+	_host.show_bots(p)
+	_net.send_travel(p.id, m.door.id, m.map.position)
 
 
 ## Mete a una persona en una partida: si tiene mapa propio, de viaje.
@@ -324,6 +404,7 @@ func _bring(p: ServerPlayer, m: Match) -> void:
 	if m.map:
 		p.away = true
 		p.home = m.door.portal.front()
+		_host.show_bots(p)
 		_net.send_travel(p.id, m.door.id, m.map.position)
 	else:
 		m.ready(p)
@@ -352,21 +433,44 @@ func _open_map(d: Door) -> Node3D:
 	return null
 
 
-func add_bot(m: Match) -> void:
-	var taken := m.players.map(func(p: ServerPlayer) -> String: return p.character.name)
-	var free := BOT_NAMES.filter(func(n: String) -> bool: return not taken.has(n))
-	var p := ServerPlayer.new()
-	p.id = _next_bot
-	_next_bot -= 1
-	p.character = CharacterData.random(free.pick_random())
-	p.brain = m.make_brain()
+## Con character, ese; si no, uno al azar.
+func add_bot(m: Match, character: CharacterData = null) -> void:
+	var p := _make_bot(m, character if character else bot_character(m.players.map(func(o: ServerPlayer) -> String: return o.character.name)))
 	m.add(p)
 	_host.add_bot(p, m.arrival(p))
 
 
+## Uno que va a ocupar el sitio de otro: ver Match.swap.
+func new_bot(m: Match, character: CharacterData) -> ServerPlayer:
+	var p := _make_bot(m, character)
+	p.game = m
+	_host.add_bot(p, m.stand())
+	return p
+
+
+func _make_bot(m: Match, character: CharacterData) -> ServerPlayer:
+	var p := ServerPlayer.new()
+	p.id = _next_bot
+	_next_bot -= 1
+	p.character = character
+	p.brain = m.make_brain()
+	return p
+
+
+func bot_character(taken: Array) -> CharacterData:
+	return CharacterData.random(BOT_NAMES.filter(func(n: String) -> bool: return not taken.has(n)).pick_random())
+
+
+func drop_bot(p: ServerPlayer) -> void:
+	_host.remove_bot(p)
+
+
 ## Fuera de la partida, y de vuelta al valle si estaba en otro mapa.
 func expel(p: ServerPlayer, reason := "") -> void:
-	p.game.remove(p)
+	if p.cup:
+		p.cup.leave(p, false)
+	else:
+		p.game.remove(p)
 	if p.is_bot():
 		_host.remove_bot(p)
 		return
@@ -391,7 +495,7 @@ func _close(m: Match) -> void:
 
 ## Quien ve a un bot: en el valle (el de practica no tiene partida), todos; en un mapa aparte, solo los de la partida.
 func sees(who: ServerPlayer, bot: ServerPlayer) -> bool:
-	return not bot.game or not bot.game.map or bot.game == who.game
+	return not bot.game or not bot.game.map or bot.game == who.at_match()
 
 
 # ---------- Records ----------
@@ -410,3 +514,26 @@ func record_changed(track: String) -> void:
 ## Un record que solo ve su dueño, como las oleadas de la arena.
 func record_broken() -> void:
 	_store.save()
+
+
+# ---------- Portales cerrados ----------
+
+## Ha terminado una partida en esa puerta: puede que se abra otra.
+func completed(p: ServerPlayer, id: String) -> void:
+	if p.character.finished.has(id):
+		return
+	p.character.finished.append(id)
+	_store.save()
+	_send_finished(p)
+
+
+func _send_finished(p: ServerPlayer) -> void:
+	var list: Array = p.character.finished.duplicate()
+	if _open_all:
+		list.append_array(doors.keys())
+	_net.send_finished(p.id, list)
+
+
+## Los nombres de lo que le falta para que se le abra.
+func _missing(p: ServerPlayer, d: Door) -> Array:
+	return [] if _open_all else d.missing(p.character.finished).map(func(id: String) -> String: return doors[id].title)

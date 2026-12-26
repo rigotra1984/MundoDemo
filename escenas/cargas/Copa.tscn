@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Client/LoadingArt.gd" id="arte"]
+[ext_resource type="Script" path="res://src/Client/Pose.gd" id="pose"]
+[ext_resource type="PackedScene" path="res://escenas/mapas/ArenaDelLago.tscn" id="mapa"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_x7vq6"]
+sky_top_color = Color(0.24705882, 0.50980395, 0.7882353, 1)
+sky_horizon_color = Color(0.8117647, 0.8901961, 0.91764706, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.49803922, 0.6392157, 0.6901961, 1)
+ground_horizon_color = Color(0.8117647, 0.8901961, 0.91764706, 1)
+
+[sub_resource type="Sky" id="Sky_66et6"]
+sky_material = SubResource("ProceduralSkyMaterial_x7vq6")
+
+[sub_resource type="Environment" id="Environment_67jcw"]
+background_mode = 2
+sky = SubResource("Sky_66et6")
+ambient_light_source = 3
+ambient_light_energy = 0.55
+fog_enabled = true
+fog_light_color = Color(0.7647059, 0.85490197, 0.89411765, 1)
+fog_density = 0.0018
+fog_sky_affect = 0.0
+
+[node name="Copa" type="Node3D"]
+script = ExtResource("arte")
+output = "res://assets/cargas/copa.webp"
+
+[node name="Mapa" parent="." instance=ExtResource("mapa")]
+
+[node name="Camara" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.98769, 0.15643, 0, -0.15643, 0.98769, 0, 5.0, -13.4)
+fov = 50
+
+[node name="Personaje1" type="Node3D" parent="."]
+transform = Transform3D(-1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, -1.00000, 0, 3.9, -20.8)
+script = ExtResource("pose")
+kind = 0
+clip = "Cheer"
+moment = 0.45
+skin = 1
+hair = 1
+cloth = 4
+
+[node name="Personaje2" type="Node3D" parent="."]
+transform = Transform3D(-0.98877, 0, 0.14944, 0, 1, 0, -0.14944, 0, -0.98877, -1.7, 3.5, -20.8)
+script = ExtResource("pose")
+kind = 3
+clip = "Cheer"
+moment = 0.7
+skin = 0
+hair = 2
+cloth = 2
+
+[node name="Personaje3" type="Node3D" parent="."]
+transform = Transform3D(-0.98007, 0, -0.19867, 0, 1, 0, 0.19867, 0, -0.98007, 1.7, 3.2, -20.8)
+script = ExtResource("pose")
+kind = 2
+clip = "Interact"
+moment = 0.5
+skin = 3
+hair = 5
+cloth = 3
+
+[node name="Personaje4" type="Node3D" parent="."]
+transform = Transform3D(-0.73169, 0, -0.68164, 0, 1, 0, 0.68164, 0, -0.73169, -3.2, 2.8, -19.5)
+script = ExtResource("pose")
+kind = 1
+clip = "Cheer"
+moment = 0.25
+skin = 2
+hair = 4
+cloth = 1
+
+[node name="Personaje5" type="Node3D" parent="."]
+transform = Transform3D(-0.73169, 0, 0.68164, 0, 1, 0, -0.68164, 0, -0.73169, 3.2, 2.8, -19.6)
+script = ExtResource("pose")
+kind = 4
+clip = "Cheer"
+moment = 0.55
+skin = 4
+hair = 3
+cloth = 5
+
+[node name="Ambiente" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_67jcw")
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.7880108, -0.4575257, 0.41195792, 0, 0.66913056, 0.74314487, -0.6156615, -0.58560616, 0.5272821, 0, 0, 0)
+light_color = Color(1, 0.9411765, 0.8392157, 1)
+light_energy = 0.85
+shadow_enabled = true
+shadow_bias = 0.06
+shadow_normal_bias = 2.5
+directional_shadow_mode = 1
+directional_shadow_max_distance = 90.0

@@ -43,9 +43,21 @@ static func all_in(world: Node) -> Dictionary[String, Door]:
 
 ## Cuantos caben en una partida.
 func most() -> int:
+	if is_cup():
+		return CupPlan.SIZE
 	if always_teams():
 		return sizes()[-1]
 	return Arena.MAX_FIGHTERS if mode == "arena" else RaceTrack.MAX_RACERS
+
+
+## No es una partida, sino varias seguidas: ver Cup.
+func is_cup() -> bool:
+	return mode == "copa"
+
+
+## Las puertas en las que hay que haber terminado una partida para que esta se abra.
+func missing(finished: Array) -> Array:
+	return Array(portal.needs).filter(func(d: String) -> bool: return not finished.has(d)) if portal else []
 
 
 func has_teams() -> bool:

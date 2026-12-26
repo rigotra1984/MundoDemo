@@ -35,11 +35,81 @@ func _on_added(p: ServerPlayer) -> void:
 func _on_removed(p: ServerPlayer) -> void:
 	_runs.erase(p.id)
 	if not p.is_bot():
-		_net.send_race_state(p.id, track.id, RaceTrack.State.FREE, 0)
+		_send_free(p.id)
 	if state == State.RESULT:
 		_send_table()
 	elif state == State.PLAYING and not _runs.is_empty() and _all_done():
 		finish()
+
+
+func _send_free(peer: int) -> void:
+	_net.send_race_state(peer, track.id, RaceTrack.State.FREE, 0)
+
+
+## Sigue desde el ultimo punto, con el mismo tiempo.
+func _on_swapped(old: ServerPlayer, new: ServerPlayer) -> void:
+	var r := _runs[old.id]
+	_runs.erase(old.id)
+	_runs[new.id] = r
+	r.place = 0
+	var hold := MotorState.FOREVER if state == State.WAITING else new.motor.clock + left() if state == State.COUNTDOWN else 0
+	new.place(_last_spot(r), hold)
+	if new.is_bot():
+		new.brain.lost.connect(rescue.bind(new))
+		if state != State.WAITING:
+			new.brain.start(track, level as RaceBrain.Level)
+			new.brain.next = r.next
+		if r.ticks > 0:
+			new.brain.celebrate()
+	else:
+		_net.send_turned(new.id, new.motor.yaw)
+		_show_run(new, r)
+
+
+func _last_spot(r: Run) -> Transform3D:
+	return track.points[r.next - 1].respawn() if r.next > 0 else _grid(r)
+
+
+func _show_run(to: ServerPlayer, r: Run) -> void:
+	_net.send_race_state(to.id, track.id, _now(), players.size())
+	if state == State.PLAYING and r.next < track.points.size():
+		_net.send_race_point(to.id, r.next, _tick - _started)
+
+
+func _now() -> RaceTrack.State:
+	match state:
+		State.WAITING: return RaceTrack.State.WAITING
+		State.COUNTDOWN: return RaceTrack.State.COUNTDOWN
+		State.PLAYING: return RaceTrack.State.RUNNING
+	return RaceTrack.State.FINISHED
+
+
+func ranking() -> Array[ServerPlayer]:
+	return _order()
+
+
+## Llegar a la meta. Se apunta al cruzarla, por si se va sin esperar a los demas.
+func _completed(p: ServerPlayer) -> bool:
+	return _runs[p.id].ticks > 0
+
+
+func stand() -> Transform3D:
+	return track.start.global_transform
+
+
+func show_to(p: ServerPlayer) -> void:
+	_net.send_race_state(p.id, track.id, _now(), players.size())
+
+
+func can_follow(p: ServerPlayer) -> bool:
+	return _runs[p.id].ticks == 0
+
+
+func followed(p: ServerPlayer) -> void:
+	var r := _runs[p.follows.id]
+	if state == State.PLAYING and r.ticks == 0:
+		_net.send_race_point(p.id, r.next, _tick - _started)
+		_net.send_race_place(p.id, _order().find(p.follows) + 1, players.size())
 
 
 func arrival(p: ServerPlayer) -> Transform3D:
@@ -78,7 +148,7 @@ func _on_play() -> void:
 
 
 func _tell_state(s: RaceTrack.State) -> void:
-	for p in people():
+	for p in audience():
 		_net.send_race_state(p.id, track.id, s, players.size())
 
 
@@ -89,10 +159,11 @@ func moved(p: ServerPlayer) -> void:
 	r.next += 1
 	if r.next == track.points.size():
 		_arrive(p, r)
-	elif p.is_bot():
+		return
+	if p.is_bot():
 		p.brain.next = r.next
-	else:
-		_net.send_race_point(p.id, r.next, _tick - _started)
+	for v in viewers(p):
+		_net.send_race_point(v.id, r.next, _tick - _started)
 
 
 func _arrive(p: ServerPlayer, r: Run) -> void:
@@ -107,6 +178,7 @@ func _arrive(p: ServerPlayer, r: Run) -> void:
 		if best == 0 or r.ticks < best:
 			p.character.best_times[track.id] = r.ticks
 			_maker.record_changed(track.id)
+		_maker.completed(p, door.id)
 	if _all_done():
 		finish()
 		return
@@ -125,9 +197,10 @@ func _on_step() -> void:
 	var order := _order()
 	for i in order.size():
 		var r := _runs[order[i].id]
-		if not order[i].is_bot() and r.ticks == 0 and r.place != i + 1:
+		if r.ticks == 0 and r.place != i + 1:
 			r.place = i + 1
-			_net.send_race_place(order[i].id, i + 1, order.size())
+			for v in viewers(order[i]):
+				_net.send_race_place(v.id, i + 1, order.size())
 
 
 ## De primero a ultimo: quien ha llegado, por tiempo; el resto, por puntos y por lo que le falta al siguiente.
@@ -149,8 +222,8 @@ func _order() -> Array[ServerPlayer]:
 
 
 func _on_result() -> void:
-	for p in people():
-		if _runs[p.id].ticks == 0:
+	for p in audience():
+		if p.watched or _runs[p.id].ticks == 0:
 			_net.send_race_state(p.id, track.id, RaceTrack.State.FINISHED, players.size())
 	_send_table()
 
@@ -163,8 +236,8 @@ func _send_table() -> void:
 	for p in _order():
 		rows.append([p.id, p.character.name, _runs[p.id].ticks])
 	var final := state == State.RESULT
-	for p in people():
-		if final or _runs[p.id].ticks > 0:
+	for p in audience():
+		if final or p.game and _runs[p.id].ticks > 0:
 			_net.send_race_table(p.id, rows, left(), final)
 
 
@@ -174,7 +247,7 @@ func rescue(p: ServerPlayer) -> void:
 	if state != State.PLAYING or r.ticks > 0 or _tick - r.returned_at < RETURN_TICKS:
 		return
 	r.returned_at = _tick
-	p.place(track.points[r.next - 1].respawn() if r.next > 0 else _grid(r))
+	p.place(_last_spot(r))
 	if not p.is_bot():
 		_net.send_turned(p.id, p.motor.yaw)
 

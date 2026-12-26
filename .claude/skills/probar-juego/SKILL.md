@@ -5,7 +5,7 @@ description: Comprueba que MundoDemo sigue funcionando, con un servidor y bots r
 
 # Probar el juego
 
-1. Ejecuta `./scripts/probar.sh` (unos dos minutos). Primero, sin conexión y a toda velocidad, un combate en la arena con cada clase, un tramposo, uno que se va a mitad un bot en la zona de práctica, una guerra de banderas a una captura y las reglas de las banderas una a una (`FlagTrial`). Con el Gran Gallinero, lo mismo: una partida de un minuto y sus reglas (`HenTrial`). Y con Dominio (`DominionTrial`), igual. Después prueba online con dos bots y offline con uno, en paralelo. Además, un corredor en cada modo tiene que terminar la carrera, tres clientes compiten con bots (uno se desconecta a mitad y los otros dos deben recibir la misma clasificación) un viajero corre en el mapa aparte y dos clientes juegan a las banderas, uno de los cuales se va y recupera su sitio. Otros dos hacen igual en el gallinero y otros dos en Dominio.
+1. Ejecuta `./scripts/probar.sh` (unos dos minutos y medio). Primero, sin conexión y a toda velocidad, un combate en la arena con cada clase, un tramposo, uno que se va a mitad un bot en la zona de práctica, una guerra de banderas a una captura y las reglas de las banderas una a una (`FlagTrial`). Con el Gran Gallinero, lo mismo: una partida de un minuto y sus reglas (`HenTrial`). Y con Dominio (`DominionTrial`), igual. Después prueba online con dos bots y offline con uno, en paralelo. Además, un corredor en cada modo tiene que terminar la carrera, tres clientes compiten con bots (uno se desconecta a mitad y los otros dos deben recibir la misma clasificación) un viajero corre en el mapa aparte y dos clientes juegan a las banderas, uno de los cuales se va y recupera su sitio. Otros dos hacen igual en el gallinero y otros dos en Dominio. De la Copa del Valle se juegan dos enteras sin conexión: una corriendo y otra cayendo en la primera ronda, para mirar y apostar (`CupTrial` prueba los casos raros).
 2. Si tocaste red o física, repite con latencia: `LAG=150 ./scripts/probar.sh`. Una después de otra: a la vez son unos 30 procesos y salen correcciones y esperas que no son del juego.
    Correcciones sueltas de un solo tick en varios bots suelen ser el equipo saturado (el servidor se congela un momento, se le llenan las colas y descarta inputs; la velocidad coincide y la posición va unos ticks por detrás): repite sin nada más en marcha antes de buscar un fallo.
 3. Si tocaste habilidades, empujones o `FightBrain`, ejecuta también `./scripts/torneo.sh` (menos de un minuto): ninguna clase debe salirse del 40-60 %. El azar mueve cada clase unos 3 o 4 puntos y el Explorador va cerca del 42 %: si se sale por poco, repite con más rondas (`./scripts/torneo.sh 600`).
@@ -30,6 +30,9 @@ description: Comprueba que MundoDemo sigue funcionando, con un servidor y bots r
 | Una comprobación `MAL` en `corral-...` | `HenTrial` dice cuál; la regla está en `HenMode` y las huidas en `HenFlock` |
 | "dominio: no terminó", o ninguna zona cambia de dueño | `DominionMode`, `DominionBrain` o los `Block` de `Suelo` en `Ruinas.tscn` |
 | Una comprobación `MAL` en `dominio-...` | `DominionTrial` dice cuál; la regla está en `DominionMode`, `ControlZone` o, si es común a los equipos, `TeamMatch` |
+| "copa: no llegó al final" | `Cup`, `Journey` (son tres mapas seguidos) o la partida de la ronda en la que se quedó |
+| "no se quedó a mirar" o "no apostó" | `Cup.follow` y `Cup.bet`, `Match.watch`, `CupView` |
+| Una comprobación `MAL` en `copa-casos` | `CupTrial` dice cuál; la regla está en `Cup`, `CupPlan` o `MatchMaker` |
 | "no recuperó su sitio" | `Match.keep_seat`, `TeamMatch` y `MatchMaker._seat_of` |
 | "no llegó a jugar" | `servidor.log`: puerto ocupado, versión distinta o nombre repetido |
 

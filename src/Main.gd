@@ -10,9 +10,11 @@ extends Node
 ##   --capturas=3        servidor o sin conexion: las que hacen falta para ganar en banderas
 ##   --minutos=8         servidor o sin conexion: lo que dura una partida por equipos
 ##   --puntos=200        servidor o sin conexion: los que hacen falta para ganar en Dominio
+##   --abierto           servidor o sin conexion: ningun portal cerrado, aunque falten modos por terminar
 ##   --pruebas-banderas  comprueba los casos raros de ese modo y sale: ver FlagTrial
 ##   --pruebas-gallinero lo mismo con el Gran Gallinero: ver HenTrial
 ##   --pruebas-dominio  lo mismo con Dominio: ver DominionTrial
+##   --pruebas-copa     lo mismo con la Copa: ver CupTrial
 ##   --torneo            mide el equilibrio entre clases y sale: ver Tournament
 
 
@@ -28,6 +30,9 @@ func _ready() -> void:
 		return
 	if Platform.has_flag("pruebas-dominio"):
 		add_child(DominionTrial.new())
+		return
+	if Platform.has_flag("pruebas-copa"):
+		add_child(CupTrial.new())
 		return
 	var net: NetApi = $Net
 	var port := Platform.arg("port", str(Protocol.DEFAULT_PORT)).to_int()

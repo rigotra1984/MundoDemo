@@ -9,6 +9,11 @@ const CLOSE := 9.0  # nombre y membrana agitada
 var portal: Portal
 var waiting := 0
 var until := 0 # msec en que sale la partida
+## Los nombres de lo que falta por terminar para que se abra. Vacio, esta abierto.
+var missing := PackedStringArray():
+	set(value):
+		missing = value
+		portal.light_up(missing.is_empty())
 
 var _light := OmniLight3D.new()
 var _motes := CPUParticles3D.new()
@@ -59,7 +64,8 @@ func _ready() -> void:
 	_hum.position = middle
 	add_child(_hum)
 
-	_name.position = Vector3.UP * (Portal.INNER.y + 1.5)
+	_name.position = Vector3.UP * (Portal.INNER.y + 1.2)
+	_name.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM # crece hacia arriba: que no lo tape el arco
 	_name.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_name.font = Ui.title_font()
 	_name.font_size = 64
@@ -75,19 +81,23 @@ func _process(_delta: float) -> void:
 		return
 	var far := camera.global_position.distance_to(global_position)
 	var near := far < NEAR
-	_light.visible = near
-	_motes.emitting = near
-	_motes.visible = near
-	if near != _hum.playing:
-		_hum.playing = near
+	var open := missing.is_empty()
+	_light.visible = near and open
+	_motes.emitting = near and open
+	_motes.visible = near and open
+	if (near and open) != _hum.playing:
+		_hum.playing = near and open
 	_name.visible = far < CLOSE * 1.8
 	var close := clampf((CLOSE * 1.6 - far) / CLOSE, 0, 1)
-	portal.stir(close)
+	portal.stir(close if open else 0.0)
 	_hum.pitch_scale = 0.9 + 0.25 * close
 	if _name.visible:
 		var line := ""
-		if waiting > 0:
+		if not open:
+			line = "\nCerrado. Te falta terminar:\n" + "\n".join(missing)
+		elif waiting > 0:
 			line = "\n%d esperando" % waiting
 			if until > 0:
 				line += " · sale en %d s" % maxi(0, (until - Time.get_ticks_msec()) / 1000)
 		_name.text = portal.title + line
+		_name.font_size = 64 if open else 38

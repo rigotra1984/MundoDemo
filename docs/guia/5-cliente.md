@@ -34,6 +34,7 @@ flowchart LR
 | `ActionWheel` | La rueda de acciones |
 | `MatchPanel` | Lo que sale al cruzar una puerta: solo, con bots o con más gente |
 | `LoadingScreen` | La imagen entre mapas. La maneja `Journey` |
+| `CupBoard` | La clasificación de la Copa, encima de esa imagen |
 | `OnScreenKeyboard` | Teclado para el mando |
 | `PadScreen` | Base de las pantallas: dice qué se enfoca primero con el mando |
 | `Ui` | Colores, estilo y atajos: `Ui.button`, `Ui.label`, `Ui.panel` |
@@ -86,6 +87,8 @@ Los obstáculos hacen lo mismo: el modelo va aparte de la colisión y `Obstacle.
 
 `Journey` hace el viaje completo: funde al color del portal, enseña la pantalla de carga, carga la escena en segundo plano, la pone donde dice el servidor y avisa con `loaded`. Dura 3 segundos como mínimo la primera vez; después se puede saltar. Si la carga falla, vuelves al valle con un mensaje.
 
+En la Copa se va de un mapa a otro sin pasar por el valle: `Journey.go` cambia uno por otro cuando la pantalla ya lo tapa todo (`covered`), y no la quita hasta que se acaba el tiempo de ver la clasificación.
+
 El valle no se descarga nunca. `Ambience` y los pasos preguntan `Terrain.contains()` para no buscar hierba o cueva donde no las hay.
 
 ## El fantasma
@@ -132,6 +135,15 @@ En contrarreloj, `Ghost` graba tu vuelta 10 veces por segundo y la guarda si es 
 - **Cada equipo la ve desde su lado:** "Nuestra", "Centro" y "Suya" (`DominionField.seen_by`).
 - **Marcador y resumen:** `Hud.refresh_dominion` y `Hud.show_dominion_result`.
 - **Rueda de acciones:** como en las banderas, las tres primeras son avisos al equipo: `DominionField.CALL_NAMES`.
+
+## La Copa
+
+`CupView` guarda lo que dice el servidor: en qué ronda va, la tabla, por quién apuestas y a quién miras. Al llegar al podio lanza el confeti y la fanfarria.
+
+- **Entre rondas**, `CupBoard` va dentro de la pantalla de carga. Quien ha caído apuesta ahí con el botón de empujar o sale al valle con Esc o Círculo.
+- **Mirando**, la cámara sigue a otro como en la arena (`LocalPlayer.watching`) y saltar pide el siguiente. Quién es lo decide el servidor, porque también cambia qué te manda.
+- **Los rótulos** de cada modo son los de siempre. `Hud.refresh_cup` va el último y cambia lo justo: sin "Repetir" entre rondas, y a quién miras.
+- **En el podio** la cámara se queda quieta (`LocalPlayer.still_camera`) y funciona la rueda de gestos. La tabla final es `Hud.show_cup_result`.
 
 ## Sonido y ambiente
 

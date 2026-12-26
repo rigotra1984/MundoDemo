@@ -11,7 +11,7 @@ flowchart TB
         GC["GameClient<br/>coordina"] --> LP["LocalPlayer"]
         GC --> RP["RemotePlayer"]
         GC --> AV["AnimalVisual"]
-        GC --> RV["RaceView, Ghost, ArenaView, FlagView, HenView y DominionView"]
+        GC --> RV["RaceView, Ghost, ArenaView, FlagView, HenView, DominionView y CupView"]
         GC --> JO["Journey<br/>viaje y pantalla de carga"]
         GC --> UI["UI: pantallas"]
         LP --> CV["CharacterVisual"]
@@ -21,7 +21,7 @@ flowchart TB
         GS["GameServer<br/>coordina"] --> FS["FaunaSim"]
         GS --> CS["CharacterStore"]
         GS --> MM["MatchMaker<br/>puertas, esperas, bots, mapas"]
-        MM --> MA["Match<br/>una partida"]
+        MM --> CU["Cup<br/>la Copa: varias partidas seguidas"] --> MA["Match<br/>una partida"]
         MA --> RM["RaceMode<br/>carrera"]
         MA --> AR["ArenaMode y Combat<br/>empujones y habilidades"]
         MA --> TM["TeamMatch<br/>lo común de los equipos"]
@@ -33,7 +33,7 @@ flowchart TB
     subgraph Shared["src/Shared: las reglas comunes"]
         NA["NetApi<br/>mensajes"]
         PM["PlayerMotor<br/>física"]
-        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack, Arena, FlagField, HenYard, DominionField, ControlZone, PracticeZone, Portal, Door: mapa"]
+        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack, Arena, FlagField, HenYard, DominionField, ControlZone, PracticeZone, Podium, Portal, Door: mapa"]
         BO["BotBrain, RaceBrain, FightBrain, FlagBrain, HenBrain, DominionBrain<br/>lo que pulsa un bot"]
         DA["PlayerInput, Snapshot, Fauna, CharacterData<br/>datos que viajan"]
     end
@@ -125,6 +125,7 @@ stateDiagram-v2
 | `FlagMode` | Extiende `TeamMatch`: banderas, capturas y el papel de cada bot |
 | `HenMode` | Extiende `TeamMatch`: quién coge qué gallina, los corrales y el papel de cada bot. Tiene su propia simulación de animales, `HenFlock`, que nace y muere con la partida |
 | `DominionMode` | Extiende `TeamMatch`: de quién es cada zona, los puntos y a qué zona va cada bot. Lo decide el equipo entero, contando con dónde están las personas y lo que han dicho |
+| `Cup` | La Copa del Valle: encadena partidas normales. De cada una solo lee su clasificación (`Match.ranking`), así que **no sabe de gallinas ni de circuitos**. Las rondas son la tabla de `CupPlan` |
 | `Combat` | A quién alcanza cada empujón y cada habilidad, y dónde hay trampas. No sabe de rondas: también lo usa `Practice`, que no es una partida |
 | `ServerPlayer` | Alguien en el mundo, persona o bot. La conexión es aparte: `GameServer.Session` |
 
@@ -134,6 +135,9 @@ Un modo nuevo extiende `Match`, rellena las funciones `_on_...` y se apunta en `
 - **Un mapa aparte** se carga al entrar y se quita al salir, en los dos lados. Cada partida tiene su copia a más de 1500 m del valle y a 600 m de las demás (`Protocol.MAPS_AT`), así que nadie ve ni oye a los de otra.
 - **Si se corta la conexión** en un mapa aparte, el personaje vuelve delante del portal: esa posición no se guarda.
 - **Guardar el sitio:** un modo puede hacerlo con `Match.keep_seat`, `has_seat` y `awaits`. En los modos por equipos (`TeamMatch`), un bot ocupa el hueco y, si vuelves mientras dura la partida, recibes el aviso (un minuto) para recuperar equipo y marcador. Quien abandona desde el menú no lo conserva.
+- **Mirar sin jugar:** `Match.watchers` son los que miran. No cuentan como jugadores ni frenan el inicio, y su `ServerPlayer.game` está vacío: por eso nada de lo que pida su cliente llega a la partida. `follows` dice a quién siguen, y las fotos se mandan desde ahí.
+- **Cambiar quién ocupa un sitio:** `Match.swap` pone a uno en el lugar de otro sin que la partida se entere: mismo puesto, mismo equipo y mismos puntos. Con él, en la Copa, un bot sigue por quien se desconecta y se lo devuelve al volver.
+- **De un mapa a otro:** `MatchMaker.travel` lleva a todos a la vez, sin pasar por el valle. El mapa que dejan se quita en cuanto se queda vacío.
 - **Los bots** son un `PlayerMotor` con un cerebro que decide teclas. No tienen conexión ni se guardan, y su identificador es negativo. El nivel cambia sus reflejos, sus fallos y los atajos, nunca su velocidad.
 
 ## El árbol real, jugando online
@@ -170,6 +174,8 @@ flowchart TD
 | A quién alcanza un empujón o una habilidad, dónde hay trampas, quién ha caído y quién gana | El servidor (`Combat`, `ArenaMode`) | Tu cliente predice tu golpe, tu esquiva y tu habilidad, no el resultado |
 | Dónde está cada bandera, quién la lleva y cuándo puntúa | El servidor (`FlagMode`) | El cliente la dibuja; soltarla queriendo sí se predice |
 | De quién es cada zona, cuánto le falta y los puntos | El servidor (`DominionMode`) | El cliente recibe los cambios y anima lo de en medio |
+| Quién pasa de ronda en la Copa, quién mira a quién y quién acertó | El servidor (`Cup`) | El cliente recibe la tabla y pide apostar o mirar a otro |
+| Si un portal está cerrado para ti | El servidor (`MatchMaker`), según `CharacterData.finished` | El cliente lo apaga y dice qué falta |
 | Si has cruzado un portal y cuándo empieza la partida | El servidor (`MatchMaker`) | El cliente abre el panel y pide |
 | Lo que hace un bot | El servidor (`RaceBrain`, `FightBrain`, `FlagBrain`, `HenBrain`, `DominionBrain`) | Lo ven como a cualquier jugador |
 | Tu fantasma | Cada cliente, en su equipo (`Ghost`) | Nadie más se entera |
