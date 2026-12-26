@@ -131,14 +131,14 @@ Pruébalo offline contra bots difíciles. Si uno se queda siempre en el mismo si
 
 1. Arrastra `escenas/props/Portal.tscn` al nodo `Portales` de `Mundo.tscn`. El frente, -Z, tiene que dar a un sitio llano: por ahí se vuelve.
 2. Rellena en el inspector `id` (no lo cambies después: con él se guarda como descubierto), `title`, `color`, `map` y el grupo *Pantalla de carga*.
-3. `mode` es el tipo de partida. `carrera`, `arena`, `banderas` y `gallinero` ya existen; uno nuevo es una clase que extiende `Match`, apuntada en `MatchMaker.MODES`.
-4. Pon algún `Poste.tscn` en los cruces, del mismo color.
+3. `mode` es el tipo de partida. `carrera`, `arena`, `banderas`, `gallinero` y `dominio` ya existen; uno nuevo es una clase que extiende `Match` (o `TeamMatch`, si es por equipos), apuntada en `MatchMaker.MODES`.
+4. Pon algún `Poste.tscn` en los cruces, del mismo color. Fuera de la salida de la carrera: tiene colisión, y los bots que salgan detrás se quedan ahí.
 5. Sube `Protocol.VERSION` y reinicia el servidor.
 
 ## Cambiar la guerra de banderas
 
 - **Capturas y minutos:** `TO_WIN` y `MINUTES`, en `FlagField.gd`. Para probar sin tocar nada, `--capturas=1 --minutos=2`.
-- **Distancias y esperas** (coger, volver sola, reaparecer, protección, cuánta fuerza hace soltarla): arriba en `FlagMode.gd`.
+- **Distancias y esperas** (coger, volver sola, cuánta fuerza hace soltarla): arriba en `FlagMode.gd`. Reaparecer y la protección al volver son iguales en todos los modos por equipos: arriba en `TeamMatch.gd`.
 - **Cuánto frena llevarla:** `LOADED_SPEED`, en `PlayerMotor.gd`. Sube `Protocol.VERSION`.
 - **Los bots:** quién ataca, defiende o escolta lo reparte `FlagMode._assign`; qué hace cada papel está en `FlagBrain._goal`.
 - **Otro aviso de equipo:** una entrada en `Call` y otra en `CALL_NAMES`, al final de las dos. Sube `Protocol.VERSION`.
@@ -155,6 +155,15 @@ Después ejecuta `godot --headless --path . -- --pruebas-banderas --data=<carpet
 - **El terreno:** mira [la granja](4-mundo-y-animales.md#la-granja-del-gallinero).
 
 Después ejecuta `godot --headless --path . -- --pruebas-gallinero --data=<carpeta temporal>`: ninguna línea debe decir `MAL`.
+
+## Cambiar Dominio
+
+- **Puntos y minutos:** `TO_WIN` y `MINUTES`, en `DominionField.gd`. Para probar sin tocar nada, `--puntos=50 --minutos=2`.
+- **Lo que cuesta capturar:** `HOLD`, en `ControlZone.gd`. Sube `Protocol.VERSION`: el cliente hace la misma cuenta.
+- **Los bots:** a qué zona va cada uno lo reparte `DominionMode._assign_team`, y lo que vale cada zona, `_value`; cómo se mueven y pelean está en `DominionBrain`.
+- **El terreno:** mira [las ruinas](4-mundo-y-animales.md#las-ruinas-de-dominio).
+
+Después ejecuta `godot --headless --path . -- --pruebas-dominio --data=<carpeta temporal>`: ninguna línea debe decir `MAL`. Y `./scripts/dominio.sh`, que juega 100 partidas y avisa si un lado gana de más.
 
 ## Hacer una pantalla de carga
 

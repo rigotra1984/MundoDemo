@@ -11,7 +11,7 @@ flowchart TB
         GC["GameClient<br/>coordina"] --> LP["LocalPlayer"]
         GC --> RP["RemotePlayer"]
         GC --> AV["AnimalVisual"]
-        GC --> RV["RaceView, Ghost, ArenaView, FlagView y HenView"]
+        GC --> RV["RaceView, Ghost, ArenaView, FlagView, HenView y DominionView"]
         GC --> JO["Journey<br/>viaje y pantalla de carga"]
         GC --> UI["UI: pantallas"]
         LP --> CV["CharacterVisual"]
@@ -24,15 +24,17 @@ flowchart TB
         MM --> MA["Match<br/>una partida"]
         MA --> RM["RaceMode<br/>carrera"]
         MA --> AR["ArenaMode y Combat<br/>empujones y habilidades"]
-        MA --> FM["FlagMode<br/>banderas"]
-        MA --> HM["HenMode<br/>gallinero"] --> HF["HenFlock<br/>sus gallinas"]
+        MA --> TM["TeamMatch<br/>lo común de los equipos"]
+        TM --> FM["FlagMode<br/>banderas"]
+        TM --> HM["HenMode<br/>gallinero"] --> HF["HenFlock<br/>sus gallinas"]
+        TM --> DM["DominionMode<br/>dominio"]
         GS --> PR["Practice<br/>zona de la aldea"]
     end
     subgraph Shared["src/Shared: las reglas comunes"]
         NA["NetApi<br/>mensajes"]
         PM["PlayerMotor<br/>física"]
-        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack, Arena, FlagField, HenYard, PracticeZone, Portal, Door: mapa"]
-        BO["BotBrain, RaceBrain, FightBrain, FlagBrain, HenBrain<br/>lo que pulsa un bot"]
+        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack, Arena, FlagField, HenYard, DominionField, ControlZone, PracticeZone, Portal, Door: mapa"]
+        BO["BotBrain, RaceBrain, FightBrain, FlagBrain, HenBrain, DominionBrain<br/>lo que pulsa un bot"]
         DA["PlayerInput, Snapshot, Fauna, CharacterData<br/>datos que viajan"]
     end
     Main --> GC
@@ -119,17 +121,19 @@ stateDiagram-v2
 | `Match` | Una partida cualquiera: jugadores, estado y plazos. No sabe nada de carreras |
 | `RaceMode` | Extiende `Match`: parrilla, puntos, puestos y tabla |
 | `ArenaMode` | Extiende `Match`: rondas, equipos, quién ha caído y oleadas. Cada ronda pasa otra vez por `COUNTDOWN` |
-| `FlagMode` | Extiende `Match`: banderas, capturas, derribos, muerte súbita y el papel de cada bot. Usa el mismo `Combat` que la arena |
-| `HenMode` | Extiende `Match`: quién coge qué gallina, los corrales, el minuto extra y el papel de cada bot. Tiene su propia simulación de animales, `HenFlock`, que nace y muere con la partida |
+| `TeamMatch` | Extiende `Match`: los dos equipos, los bots de los huecos, el sitio guardado, las caídas y la vuelta a la base, el reloj con su prórroga y los avisos al equipo. Usa el mismo `Combat` que la arena |
+| `FlagMode` | Extiende `TeamMatch`: banderas, capturas y el papel de cada bot |
+| `HenMode` | Extiende `TeamMatch`: quién coge qué gallina, los corrales y el papel de cada bot. Tiene su propia simulación de animales, `HenFlock`, que nace y muere con la partida |
+| `DominionMode` | Extiende `TeamMatch`: de quién es cada zona, los puntos y a qué zona va cada bot. Lo decide el equipo entero, contando con dónde están las personas y lo que han dicho |
 | `Combat` | A quién alcanza cada empujón y cada habilidad, y dónde hay trampas. No sabe de rondas: también lo usa `Practice`, que no es una partida |
 | `ServerPlayer` | Alguien en el mundo, persona o bot. La conexión es aparte: `GameServer.Session` |
 
-Un modo nuevo extiende `Match`, rellena las funciones `_on_...` y se apunta en `MatchMaker.MODES`. Si no caben 8 o admite equipos, dilo en `Door.most`, `has_teams`, `always_teams` y `sizes`; los textos de su panel van en `MatchPanel.TEXTS`.
+Un modo nuevo extiende `Match`, rellena las funciones `_on_...` y se apunta en `MatchMaker.MODES`. Si es por equipos, extiende `TeamMatch` y rellena las del final de ese archivo. Si no caben 8 o admite equipos, dilo en `Door.most`, `has_teams`, `always_teams` y `sizes`; los textos de su panel van en `MatchPanel.TEXTS`. Las personas por partida de los modos por equipos están en `Door.TEAM_SIZES`.
 
 - **El circuito del valle** admite una carrera a la vez; las contrarreloj no estorban. Quien llega tarde espera turno.
 - **Un mapa aparte** se carga al entrar y se quita al salir, en los dos lados. Cada partida tiene su copia a más de 1500 m del valle y a 600 m de las demás (`Protocol.MAPS_AT`), así que nadie ve ni oye a los de otra.
 - **Si se corta la conexión** en un mapa aparte, el personaje vuelve delante del portal: esa posición no se guarda.
-- **Guardar el sitio:** un modo puede hacerlo con `Match.keep_seat`, `has_seat` y `awaits`. En banderas y en el gallinero, un bot ocupa el hueco y, si vuelves mientras dura la partida, recibes el aviso (un minuto) para recuperar equipo y marcador. Quien abandona desde el menú no lo conserva.
+- **Guardar el sitio:** un modo puede hacerlo con `Match.keep_seat`, `has_seat` y `awaits`. En los modos por equipos (`TeamMatch`), un bot ocupa el hueco y, si vuelves mientras dura la partida, recibes el aviso (un minuto) para recuperar equipo y marcador. Quien abandona desde el menú no lo conserva.
 - **Los bots** son un `PlayerMotor` con un cerebro que decide teclas. No tienen conexión ni se guardan, y su identificador es negativo. El nivel cambia sus reflejos, sus fallos y los atajos, nunca su velocidad.
 
 ## El árbol real, jugando online
@@ -165,8 +169,9 @@ flowchart TD
 | Puntos, tiempo, puesto y récord de una carrera | El servidor (`RaceMode`) | El cliente enseña el cronómetro y lo ajusta en cada punto |
 | A quién alcanza un empujón o una habilidad, dónde hay trampas, quién ha caído y quién gana | El servidor (`Combat`, `ArenaMode`) | Tu cliente predice tu golpe, tu esquiva y tu habilidad, no el resultado |
 | Dónde está cada bandera, quién la lleva y cuándo puntúa | El servidor (`FlagMode`) | El cliente la dibuja; soltarla queriendo sí se predice |
+| De quién es cada zona, cuánto le falta y los puntos | El servidor (`DominionMode`) | El cliente recibe los cambios y anima lo de en medio |
 | Si has cruzado un portal y cuándo empieza la partida | El servidor (`MatchMaker`) | El cliente abre el panel y pide |
-| Lo que hace un bot | El servidor (`RaceBrain`, `FightBrain`, `FlagBrain`, `HenBrain`) | Lo ven como a cualquier jugador |
+| Lo que hace un bot | El servidor (`RaceBrain`, `FightBrain`, `FlagBrain`, `HenBrain`, `DominionBrain`) | Lo ven como a cualquier jugador |
 | Tu fantasma | Cada cliente, en su equipo (`Ghost`) | Nadie más se entera |
 | Personajes guardados | El servidor (`CharacterStore`) | El cliente recibe la lista |
 | Cámara, aves, sonido, gestos espontáneos | Cada cliente | Nadie más se entera |

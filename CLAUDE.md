@@ -6,6 +6,7 @@ Demo de MMO en Godot 4.7.2 con GDScript, para PC y PS4 homebrew. Cliente y servi
 
 - Probar (errores de script y predicción, la carrera, la arena y los modos por equipos, online y offline, unos dos minutos): `./scripts/probar.sh`; con latencia, `LAG=150 ./scripts/probar.sh`
 - Equilibrio entre clases, si tocas habilidades, empujones o los bots que pelean (menos de un minuto): `./scripts/torneo.sh`
+- Equilibrio de Dominio, si tocas su mapa, sus puntos o el reparto de sus bots (algo más de un minuto): `./scripts/dominio.sh`
 - Servidor: `godot --headless --path . -- --server` · Bot: `godot --headless --path . -- --bot`
 - Paquete de PS4 (Docker; la primera vez, unos 20 min): `./scripts/ps4-godot.sh`
 - `godot` puede no estar en el PATH. En este Mac está en `~/.cache/mundodemo-ps4/godot472/Godot.app/Contents/MacOS/Godot`.
