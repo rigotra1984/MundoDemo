@@ -11,6 +11,8 @@
 # Y en el servidor, dos clientes juegan a las banderas juntos: uno se va a mitad y tiene que recuperar su sitio.
 # Con el Gran Gallinero, lo mismo: una partida de un minuto sin conexion, sus reglas (HenTrial, en tres partes a la
 # vez) y otros dos clientes en el servidor, uno de los cuales se va y vuelve. Y con Dominio (DominionTrial), igual.
+# El Asalto a la Cueva, igual: una cueva entera sin conexion con tres bots, sus casos raros y partidas de bots con uno,
+# dos, tres y cuatro (CaveTrial), y dos clientes juntos en el servidor, uno de los cuales se va y vuelve.
 # De la Copa del Valle se juegan dos enteras sin conexion, con la ronda del gallinero de un minuto: en una se corre y en
 # la otra se cae en la primera ronda, para mirar y apostar. Sus casos raros los comprueba CupTrial. Como son lo
 # mas largo, se juegan a la vez que lo del servidor.
@@ -52,12 +54,12 @@ rapido() { # una partida de bots sin conexion, a toda velocidad
 echo "== Importar"
 "$godot" --headless --path "$raiz" --import >"$tmp/importar.log" 2>&1 || { tail -20 "$tmp/importar.log"; falla "no se pudo importar"; }
 
-echo "== Arena: un combate con cada clase, un tramposo y uno que se va a mitad. Y la zona de práctica, las banderas, el gallinero y el dominio"
+echo "== Arena: un combate con cada clase, un tramposo y uno que se va a mitad. Y la zona de práctica, las banderas, el gallinero, el dominio y la cueva"
 combates="arena-caballero arena-equipos arena-mago arena-picara arena-explorador arena-tramposo"
-largas="banderas gallinero dominio" # acaban durante la segunda parte
+largas="banderas gallinero dominio cueva" # acaban durante la segunda parte
 copas="copa copa-mala"               # y estas empiezan en ella: todas a la vez no caben en el procesador
 arenas="$combates arena-vuelve practica $largas"
-reglas="reglas corral-casos corral-arrear corral-partidas dominio-casos dominio-rutas dominio-partidas"
+reglas="reglas corral-casos corral-arrear corral-partidas dominio-casos dominio-rutas dominio-partidas cueva-casos cueva-uno cueva-dos cueva-tres cueva-cuatro"
 bots_de() { case $1 in banderas) echo 9;; gallinero | dominio) echo 5;; *) echo 3;; esac; }
 minutos_de() { case $1 in gallinero | dominio | copa*) echo 1;; *) echo 2;; esac; }
 clase_de() { case $1 in *caballero) echo 0;; *equipos | *tramposo) echo 1;; *mago | practica) echo 2;; *picara) echo 3;; *) echo 4;; esac; }
@@ -73,6 +75,14 @@ done
 for parte in casos rutas partidas; do
 	lanza dominio-$parte --pruebas-dominio --parte=$parte --partidas=2 --data="$tmp/dominio-$parte"
 	eval "pid_dominio_$parte=$!"
+done
+lanza cueva-casos --pruebas-cueva --parte=casos --data="$tmp/cueva-casos"
+pid_cueva_casos=$!
+gente=0
+for n in uno dos tres cuatro; do
+	gente=$((gente + 1))
+	lanza cueva-$n --pruebas-cueva --parte=partidas --gente=$gente --partidas=2 --data="$tmp/cueva-$n"
+	eval "pid_cueva_$n=$!"
 done
 for ((i = 0; i < 300; i++)); do # hasta 150 s, por si algo se cuelga; lo normal son unos 80
 	quedan=0
@@ -110,6 +120,10 @@ lanza dominador --bot --race=dominio-gente --connect=127.0.0.1 --port="$puerto" 
 sleep 1.2
 lanza dominio-vuelve --bot --race=dominio-vuelve --connect=127.0.0.1 --port="$puerto" --lag="$lag"
 sleep 1.2
+lanza explorador --bot --race=cueva-gente --bots=2 --connect=127.0.0.1 --port="$puerto" --lag="$lag"
+sleep 1.2
+lanza cueva-vuelve --bot --race=cueva-vuelve --bots=2 --connect=127.0.0.1 --port="$puerto" --lag="$lag"
+sleep 1.2
 lanza bot1 --bot --connect=127.0.0.1 --port="$puerto" --lag="$lag"
 sleep 1.5 # Godot siembra el azar con la hora: dos bots a la vez pueden elegir el mismo nombre y uno se queda fuera
 lanza bot2 --bot --connect=127.0.0.1 --port="$puerto" --lag="$lag"
@@ -140,7 +154,7 @@ reglas="$reglas copa-casos"
 arenas="$arenas $copas"
 
 mal=0
-todos="bot1 bot2 offline corredor corredor-offline rival1 rival2 viajero abanderado banderas-vuelve granjero gallinero-vuelve dominador dominio-vuelve"
+todos="bot1 bot2 offline corredor corredor-offline rival1 rival2 viajero abanderado banderas-vuelve granjero gallinero-vuelve dominador dominio-vuelve explorador cueva-vuelve"
 for n in importar servidor $todos $arenas $reglas; do
 	# Las pruebas de reglas se cierran solas con el mundo a medias y Godot se queja de lo que no ha soltado: eso no cuenta.
 	if grep -nE 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR' "$tmp/$n.log" | grep -vE 'at exit'; then echo "  ^ en $n"; mal=1; fi
@@ -179,11 +193,11 @@ echo "practica: ${practica:-no llegó}"
 vuelta="$(grep '^\[bot\] entra en' "$tmp/arena-vuelve.log" | sed -n 2p || true)"
 echo "arena-vuelve: ${vuelta:-no volvió a entrar}"
 [[ "$vuelta" == *"(46."* ]] || mal=1 # delante del portal, en la isla
-for n in banderas gallinero dominio; do
+for n in banderas gallinero dominio cueva; do
 	fin="$(grep "^\[$n\] fin" "$tmp/$n.log" | head -1 || true)"
 	final="$(grep "^\[$n\] RESULT" "$tmp/$n.log" | head -1 || true)"
 	echo "$n: ${fin:-no terminó}"
-	[[ "$final" == *"correcciones 0" && "$fin" == *"gana el equipo"* ]] || [[ $n != banderas && "$final" == *"correcciones 0" && "$fin" == *"empate"* ]] || { echo "  ^ el cliente dice: ${final:-nada}"; mal=1; }
+	[[ "$final" == *"correcciones 0" && ("$fin" == *"gana el equipo"* || "$fin" == *"conquistada"*) ]] || [[ $n != banderas && "$final" == *"correcciones 0" && "$fin" == *"empate"* ]] || { echo "  ^ el cliente dice: ${final:-nada}"; mal=1; }
 	partidas="$(grep -c "^\[$n\] PLAY" "$tmp/$n-vuelve.log" || true)"
 	[ "$partidas" = 2 ] && echo "$n-vuelve: se fue y recuperó su sitio" || { echo "$n-vuelve: no recuperó su sitio"; mal=1; }
 done
