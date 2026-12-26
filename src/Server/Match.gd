@@ -249,6 +249,10 @@ func always_seen(_p: ServerPlayer) -> bool: return false
 ## Los animales de su mapa, o null si no hay.
 func fauna() -> FaunaSim: return null
 
+## Lo que ataca en su mapa, si lo hay. Viaja como los animales, pero con cada foto: hay que verlo venir.
+func has_enemies() -> bool: return false
+func enemies_shown() -> Array: return []
+
 ## Un aviso rapido a su equipo.
 func call_out(_p: ServerPlayer, _what: int) -> void: pass
 

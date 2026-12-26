@@ -33,6 +33,9 @@ var next := 0
 ## Para las pruebas: tipo de Obstacle en el que quedarse, o -1. Comprueba que se predice sin correcciones.
 var stay := -1
 
+## Nadie lo va a llevar al punto de control: si se pierde, sigue el mismo desde donde este.
+var on_its_own := false
+
 var _track: RaceTrack
 var _skill: Dictionary = PERFECT
 var _steps: Array[Step] = []
@@ -115,6 +118,14 @@ func _go_to_step(i: int) -> void:
 	_down = 0
 
 
+## Sigue por el paso mas cercano de los que quedan por delante. Solo vale en circuitos que avanzan hacia -Z.
+func pick_up(here: Vector3) -> void:
+	var i := 0
+	while i < _steps.size() and _steps[i].at.z > here.z - 0.5:
+		i += 1
+	_go_to_step(i)
+
+
 func think(m: PlayerMotor) -> PlayerInput:
 	var input := PlayerInput.new()
 	if m.held():
@@ -162,6 +173,9 @@ func think(m: PlayerMotor) -> PlayerInput:
 	if stay >= 0 and _keep_on(input, m):
 		return input
 	if _is_lost(m, step):
+		if on_its_own:
+			pick_up(m.global_position)
+			return input
 		_trips = m.trips
 		_since = 0
 		lost.emit()

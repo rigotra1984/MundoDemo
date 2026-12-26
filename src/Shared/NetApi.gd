@@ -118,6 +118,9 @@ signal call_heard(id: int, what: int)
 signal finished_received(doors: Array)
 signal cup_received(state: int, number: int, rows: Array, ticks_left: int, bet: int, tips: Array, won: int)
 signal watch_received(id: int, who: String)
+signal cave_received(state: int, stage: int, info: Array, rows: Array, ticks: int)
+signal cave_news_received(what: int, who: String)
+signal cave_mark_received(kind: int, at: Vector3, yaw: float, ticks: int)
 
 @rpc func ToClientCharacters(list: Array) -> void: characters_received.emit(list)
 @rpc func ToClientError(message: String) -> void: error_received.emit(message)
@@ -156,6 +159,9 @@ signal watch_received(id: int, who: String)
 @rpc func ToClientCup(state: int, number: int, rows: Array, ticks_left: int, bet: int, tips: Array, won: int) -> void:
 	cup_received.emit(state, number, rows, ticks_left, bet, tips, won)
 @rpc func ToClientWatch(id: int, who: String) -> void: watch_received.emit(id, who)
+@rpc func ToClientCave(state: int, stage: int, info: Array, rows: Array, ticks: int) -> void: cave_received.emit(state, stage, info, rows, ticks)
+@rpc func ToClientCaveNews(what: int, who: String) -> void: cave_news_received.emit(what, who)
+@rpc func ToClientCaveMark(kind: int, at: Vector3, yaw: float, ticks: int) -> void: cave_mark_received.emit(kind, at, yaw, ticks)
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientSnapshot(data: PackedByteArray) -> void:
 	_delayed(snapshot_received.emit.bind(data))
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientFauna(data: PackedByteArray) -> void:
@@ -232,6 +238,17 @@ func send_cup(peer: int, state: int, number: int, rows: Array, ticks_left: int, 
 	_send(peer, ToClientCup, [state, number, rows, ticks_left, bet, tips, won])
 ## A quien estas mirando.
 func send_watch(peer: int, id: int, who: String) -> void: _send(peer, ToClientWatch, [id, who])
+## Todo el estado del Asalto a la Cueva, dos veces por segundo y cada vez que algo cambia. state es un CaveField.State;
+## stage, un CaveField.Stage; info, [fase de la araña grande, arañas que quedan en los nidos, columnas rotas (un bit por
+## cada una), recuperaciones que te quedan o -1 si vas acompañado, ticks que lleva hundiendose el suelo o -1, si se ha
+## conquistado, tu record o 0, si hay bots, cuantos sois]; rows, [id, nombre, ha caido, donde esta su cristal, cuanto
+## lleva recuperado de 0 a 100, a cuantos ha recuperado, caidas]; ticks, los que se llevan jugados.
+func send_cave(peer: int, state: int, stage: int, info: Array, rows: Array, ticks: int) -> void:
+	_send(peer, ToClientCave, [state, stage, info, rows, ticks])
+## Para el rotulo y el sonido. what es un CaveField.News; who, de quien se habla, o "".
+func send_cave_news(peer: int, what: int, who: String) -> void: _send(peer, ToClientCaveNews, [what, who])
+## Lo que se marca en el suelo antes de un ataque. kind es un CaveField.Mark; ticks, lo que falta para el golpe.
+func send_cave_mark(peer: int, kind: int, at: Vector3, yaw: float, ticks: int) -> void: _send(peer, ToClientCaveMark, [kind, at, yaw, ticks])
 func send_snapshot(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientSnapshot, [data])
 func send_fauna(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientFauna, [data])
 

@@ -333,6 +333,10 @@ func _physics_process(_delta: float) -> void:
 	_step_fauna(humans)
 	if _tick % Protocol.TICKS_PER_SNAPSHOT == 0:
 		_send_snapshots(humans)
+		for p in humans:
+			var fight := p.at_match()
+			if p.away and fight and fight.has_enemies():
+				_net.send_fauna(p.id, Fauna.pack(_tick, fight.place, fight.enemies_shown()))
 	if _tick % Protocol.TICKS_PER_FAUNA == 0:
 		for p in humans:
 			# Solo los de su sitio: el valle o, si los hay, los de su partida.

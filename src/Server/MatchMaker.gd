@@ -4,7 +4,7 @@ class_name MatchMaker
 ## mueve y sale.
 
 ## Modo escrito en el portal -> la clase que lo juega. Un modo nuevo se añade aqui.
-static var MODES := {"carrera": RaceMode, "arena": ArenaMode, "banderas": FlagMode, "gallinero": HenMode, "dominio": DominionMode}
+static var MODES := {"carrera": RaceMode, "arena": ArenaMode, "banderas": FlagMode, "gallinero": HenMode, "dominio": DominionMode, "cueva": CaveMode}
 
 const QUEUE_SECONDS := 20  # desde que se apunta el primero
 const INVITE_SECONDS := 20 # para aceptar cuando esta lista

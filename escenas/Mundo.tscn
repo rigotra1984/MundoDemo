@@ -1644,10 +1644,10 @@ transform = Transform3D(-0.72593, 0, -0.68777, 0, 1, 0, 0.68777, 0, -0.72593, -3
 transform = Transform3D(0.37481, 0, -0.70676, 0, 0.8, 0, 0.70676, 0, 0.37481, -41.108, -2.3778, -69.189)
 
 [node name="Cofre1" parent="Cueva" instance=ExtResource("Cofre")]
-transform = Transform3D(-0.16468, 0, 0.98635, 0, 1, 0, -0.98635, 0, -0.16468, -42.341, -2.4873, -64.969)
+transform = Transform3D(-0.16468, 0, 0.98635, 0, 1, 0, -0.98635, 0, -0.16468, -41.7, -2.46, -67.6)
 
 [node name="Monedas1" parent="Cueva" instance=ExtResource("Monedas")]
-transform = Transform3D(0.5403, 0, 0.84147, 0, 1, 0, -0.84147, 0, 0.5403, -42.404, -2.4529, -66.506)
+transform = Transform3D(0.5403, 0, 0.84147, 0, 1, 0, -0.84147, 0, 0.5403, -42.6, -2.4, -66.5)
 
 [node name="Monedas2" parent="Cueva" instance=ExtResource("Monedas")]
 transform = Transform3D(-0.58991, 0, 0.54037, 0, 0.8, 0, -0.54037, 0, -0.58991, -41.877, -2.4959, -63.342)
@@ -1953,6 +1953,21 @@ goal = "Tres rondas seguidas: carrera, gallinero y arena. En cada una se queda g
 [node name="Poste11" parent="Portales" instance=ExtResource("poste")]
 transform = Transform3D(0.8793, 0, 0.4763, 0, 1, 0, -0.4763, 0, 0.8793, -32.2, 2.4, 0.5)
 color = Color(0.68, 0.42, 1, 1)
+
+[node name="PortalCueva" parent="Portales" instance=ExtResource("portal")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -46.1, -2.78, -64.05)
+id = "cueva"
+mode = "cueva"
+title = "Asalto a la Cueva"
+color = Color(0.46, 0.13, 0.6, 1)
+map = "res://escenas/mapas/CuevaProfunda.tscn"
+image = "res://assets/cargas/cueva.webp"
+goal = "De una a cuatro personas, todas en el mismo bando. Cruzad las trampas, limpiad los nidos y tirad al pozo a la araña grande."
+tips = PackedStringArray("Quien cae deja un cristal: quédate tres segundos en él y volverá.", "Si caéis todos, se repite el tramo. Los puntos de control no se pierden.", "Una araña pequeña patas arriba no se agarra a nada: otro empujón y fuera.", "La tejedora huye, pero corre menos que tú. Apártate del círculo antes de que caiga la tela.", "La araña grande corre en línea recta: ponte detrás de una columna y deja que choque.", "Aturdida, empujadla entre todos hacia el pozo.", "Al final el suelo se hunde: lo que tiembla está a punto de caer.", "Solo, tienes tres recuperaciones en toda la partida.", "El escudo del Caballero para hasta la embestida de la araña grande.")
+
+[node name="Poste12" parent="Portales" instance=ExtResource("poste")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.2, 3.3, -33)
+color = Color(0.46, 0.13, 0.6, 1)
 
 [node name="RuinasViejas" type="Node3D" parent="Portales"]
 

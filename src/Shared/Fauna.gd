@@ -2,10 +2,12 @@ class_name Fauna
 ## Los animales tal como viajan por la red: la "foto" de los cercanos, 10 veces por segundo.
 ## Los simula el servidor, asi que todos ven los mismos.
 
-enum Kind { HEN, CHICK, HUSKY, SHIBA, CAT, STAG, DOE, FOX, ROOSTER, FROG, TROUT, BLUE_FISH, ORANGE_FISH, BIG_SPIDER, SMALL_SPIDER, BAT, RAT }
+enum Kind { HEN, CHICK, HUSKY, SHIBA, CAT, STAG, DOE, FOX, ROOSTER, FROG, TROUT, BLUE_FISH, ORANGE_FISH, BIG_SPIDER, SMALL_SPIDER, BAT, RAT,
+	CAVE_SPIDER, WEAVER, QUEEN }
 
 ## Lo que esta haciendo un animal. El servidor lo decide; el cliente elige la animacion y el sonido.
-enum Act { IDLE, LOOK, EAT, WALK, RUN, JUMP, ALERT }
+## Desde WARN, solo los enemigos de la cueva: avisa, ataca, patas arriba, aturdida y cayendo.
+enum Act { IDLE, LOOK, EAT, WALK, RUN, JUMP, ALERT, WARN, ATTACK, FLIPPED, DAZED, FALL }
 
 const CM := 100.0 # las posiciones viajan en centimetros enteros
 const SIZE := 11
