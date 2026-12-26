@@ -381,7 +381,7 @@ func _steal() -> void:
 	_check(_mode._seats[a.id].stolen == 1, "al cruzar la puerta, está robada")
 	_put(a, Vector3(-22, 0, 0), PI / 2)
 	_tick(1)
-	_mode._let_out(a)
+	_mode._drop_from(a)
 	_tick(4)
 	_check(_mode.count() == [1, 0, 0] and _mode._seats[a.id].brought == 1, "y en tu corral, metida")
 

@@ -281,7 +281,7 @@ func _sudden_death() -> void:
 	_new_game()
 	_mode._ends_at = _server._tick + 1
 	_tick(1)
-	_check(_mode.sudden and _mode.state == Match.State.PLAYING, "con empate, muerte súbita")
+	_check(_mode.extra and _mode.state == Match.State.PLAYING, "con empate, muerte súbita")
 	var b := _of(RED)
 	_steal(b)
 	b.motor.global_position = _mode.field.stand(RED)

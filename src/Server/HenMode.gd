@@ -1,5 +1,5 @@
 class_name HenMode
-extends Match
+extends TeamMatch
 ## El Gran Gallinero: quien coge cada gallina, cuantas hay en cada corral y quien gana al acabar el tiempo. Como se
 ## mueven lo dice HenFlock, y a quien alcanza cada golpe, Combat. Una gallina esta siempre en un solo sitio: suelta,
 ## en unos brazos o en un corral. Solo cuentan las que estan sueltas dentro de un corral cuando se acaba.
@@ -10,41 +10,29 @@ const SEEN_LATE := 6       # los animales se ven estos ticks por detras de la ge
 const HEIGHT := 1.3
 const EXTRA_SECONDS := 60
 const LAST_SECONDS := 60
-const SILENT_TICKS := 2 * Protocol.TICK_RATE
-const THINK_TICKS := 30    # cada cuanto se reparten los papeles
 
 const N := HenYard.News
 
-## Lo de cada jugador.
-class Seat:
-	var team := 1
+## Lo de cada jugador, ademas de lo de TeamMatch.
+class Seat extends TeamMatch.TeamSeat:
 	var brought := 0
 	var stolen := 0
-	var loading := false      # ha vuelto y aun carga el mapa
-	var heard := 0
-	var heard_at := 0
 	var hen: HenFlock.Hen     # la que lleva
 	var slips_at := 0         # cuando se le escapa el gallo
 
 var yard: HenYard
 var flock: HenFlock
-var extra := false
 
-var _seats: Dictionary[int, Seat] = {}
-var _kept := {}     # id del personaje -> Seat de quien se desconecto
 var _pens := {}     # id de la gallina -> corral en el que se contaba, para saber si ha cambiado
-var _combat := Combat.new()
 var _reaching: Array[ServerPlayer] = [] # los que han dado un toque desde el ultimo step
-var _ends_at := 0
 var _warned := false
-var _size: int = HenYard.SIZES[0]
-var _minutes := maxf(0.05, Platform.arg("minutos", str(HenYard.MINUTES)).to_float()) # las pruebas acaban antes
 # Para las pruebas.
 var _grabs := 0
 var _slips := 0
 
 
 func _on_setup() -> void:
+	super()
 	yard = HenYard.of_map(map)
 	flock = HenFlock.new(yard)
 
@@ -57,120 +45,10 @@ func fauna() -> FaunaSim:
 	return flock
 
 
-# ---------- Quien juega: igual que en banderas ----------
-
-func _on_added(p: ServerPlayer) -> void:
-	var s: Seat = _kept.get(p.character.id) if not p.is_bot() else null
-	if s: # vuelve: el bot que le guardaba el sitio se va
-		_kept.erase(p.character.id)
-		_expel_bot(s.team)
-		s.loading = true
-	else:
-		s = Seat.new()
-		s.team = 1 if _count(1) < _count(2) or _count(1) == _count(2) and _people_in(1) <= _people_in(2) else 2
-	_seats[p.id] = s
-
-
-func _count(team: int) -> int:
-	return _seats.values().filter(func(s: Seat) -> bool: return s.team == team).size()
-
-
-func _people_in(team: int) -> int:
-	return people().filter(func(p: ServerPlayer) -> bool: return _seats.has(p.id) and _seats[p.id].team == team).size()
-
-
-func _expel_bot(team: int) -> void:
-	var chosen: ServerPlayer
-	for p in players:
-		if p.is_bot() and _seats[p.id].team == team and (not chosen or chosen.motor.carrying):
-			chosen = p
-	if chosen:
-		_maker.expel(chosen)
-
-
-func _on_removed(p: ServerPlayer) -> void:
-	_let_out(p)
-	_combat.leave(p)
-	_reaching.erase(p)
-	_seats.erase(p.id)
-	if p.is_bot():
-		return
-	_net.send_hens(p.id, HenYard.State.FREE, [], [], [], 0)
-	if state == State.COUNTDOWN or state == State.PLAYING:
-		_maker.add_bot(self)
-		var bot := players[-1]
-		_enter(bot, bot.motor.clock + (left() if state == State.COUNTDOWN else 1))
-	if state != State.WAITING and state != State.CLOSED:
-		_tell()
-
-
-## Se le ha cortado la conexion: su sitio le espera mientras dure la partida.
-func keep_seat(p: ServerPlayer) -> void:
-	if _seats.has(p.id) and (state == State.PLAYING or state == State.COUNTDOWN):
-		_kept[p.character.id] = _seats[p.id]
-
-
-func has_seat(p: ServerPlayer) -> bool:
-	return _kept.has(p.character.id) and (state == State.PLAYING or state == State.COUNTDOWN)
-
-
-func awaits(p: ServerPlayer) -> bool:
-	return super(p) or _seats[p.id].loading
-
-
-func ready(p: ServerPlayer) -> void:
-	if state == State.WAITING or not _seats[p.id].loading:
-		super(p)
-		return
-	_seats[p.id].loading = false
-	if state == State.RESULT:
-		_to_base(p, MotorState.FOREVER, 0)
-	else:
-		_enter(p, p.motor.clock + (left() if state == State.COUNTDOWN else Protocol.TICK_RATE))
-	_tell()
-
-
-func arrival(p: ServerPlayer) -> Transform3D:
-	if not p.is_bot():
-		_tell_one(p, HenYard.State.WAITING)
-	return yard.spot(_seats[p.id].team, _slot(p))
-
-
-func _slot(p: ServerPlayer) -> int:
-	var slot := 0
-	for o in players:
-		if o == p:
-			return slot
-		if _seats[o.id].team == _seats[p.id].team:
-			slot += 1
-	return slot
-
-
-func _playing(p: ServerPlayer) -> bool:
-	return not _seats[p.id].loading
-
-
-## Los equipos, completos y con la misma gente en cada uno.
-func _even_up() -> void:
-	_size = maxi(_size, players.size() + players.size() % 2)
-	while players.size() < _size:
-		_maker.add_bot(self)
-	while absi(_people_in(1) - _people_in(2)) > 1 or _count(1) != _count(2):
-		var full := 1 if (_people_in(1) > _people_in(2) if _count(1) == _count(2) else _count(1) > _count(2)) else 2
-		var person: Seat
-		var bot: Seat
-		for p in players:
-			var s := _seats[p.id]
-			if s.team == full and (not p.is_bot() or _count(1) != _count(2)):
-				person = s
-			elif s.team != full and p.is_bot():
-				bot = s
-		var even := _count(1) == _count(2)
-		if not person or even and not bot:
-			break
-		person.team = FlagField.rival_of(full)
-		if even:
-			bot.team = full
+func _new_seat() -> TeamSeat: return Seat.new()
+func _usual_minutes() -> int: return HenYard.MINUTES
+func _extra_seconds() -> int: return EXTRA_SECONDS
+func _spot(team: int, slot: int) -> Transform3D: return yard.spot(team, slot)
 
 
 # ---------- Partida ----------
@@ -181,47 +59,22 @@ func step(tick: int) -> void:
 		flock.step([]) # mientras se espera, pasean
 
 
-func _on_countdown() -> void:
-	_even_up()
-	_kept.clear()
-	extra = false
+func _reset() -> void:
 	_warned = false
-	_combat.forget()
 	_reaching.clear()
 	flock = HenFlock.new(yard)
 	_pens.clear()
 	_grabs = 0
 	_slips = 0
-	for p in players:
-		var s := _seats[p.id]
-		s.brought = 0
-		s.stolen = 0
-		s.hen = null
-		_enter(p, p.motor.clock + COUNTDOWN_SECONDS * Protocol.TICK_RATE)
-	_ends_at = _tick + COUNTDOWN_SECONDS * Protocol.TICK_RATE + int(_minutes * 60 * Protocol.TICK_RATE)
-	_tell()
 
 
-func _on_play() -> void:
-	_ends_at = _tick + int(_minutes * 60 * Protocol.TICK_RATE)
-	for p in players:
-		_seats[p.id].heard_at = _tick
-	_assign()
-	_tell()
+func _enlist(p: ServerPlayer) -> void:
+	(p.brain as HenBrain).enlist(yard, level, p.id, _seats[p.id].team)
 
 
-## Delante de su corral, listo para jugar en el tick hold de su reloj.
-func _enter(p: ServerPlayer, hold: int) -> void:
-	_seats[p.id].heard_at = _tick
-	_to_base(p, hold, 1)
-	if p.is_bot():
-		(p.brain as HenBrain).enlist(yard, level, p.id, _seats[p.id].team)
-
-
-func _to_base(p: ServerPlayer, hold: int, bout: int) -> void:
-	p.place(yard.spot(_seats[p.id].team, _slot(p)), hold, bout)
-	if not p.is_bot():
-		_net.send_turned(p.id, p.motor.yaw)
+func _on_removed(p: ServerPlayer) -> void:
+	_reaching.erase(p)
+	super(p)
 
 
 func moved(p: ServerPlayer) -> void:
@@ -229,7 +82,7 @@ func moved(p: ServerPlayer) -> void:
 		return
 	_combat.add(p)
 	if p.motor.let_go:
-		_let_out(p)
+		_drop_from(p)
 	elif p.motor.struck >= 0 and p.motor.struck < TAP and not p.motor.carrying and not _reaching.has(p):
 		_reaching.append(p)
 
@@ -237,13 +90,11 @@ func moved(p: ServerPlayer) -> void:
 func _on_step() -> void:
 	var up: Array[ServerPlayer] = players.filter(_playing)
 	var busy := {} # quien ha empujado a alguien, o lo han empujado: ya no coge nada
-	for h in _combat.step(_tick, up, _side):
+	for h in _fight():
 		busy[h.by.id] = true
 		busy[h.to.id] = true
 		if h.blow != Combat.Blow.TRAP:
-			_let_out(h.to)
-		if not h.by.is_bot():
-			_net.send_push_landed(h.by.id, h.power)
+			_drop_from(h.to)
 	_grab_all(busy)
 	var herders: Array[FaunaSim.Person] = []
 	for p in up:
@@ -266,40 +117,24 @@ func _watch_clock() -> void:
 	if not _warned and not extra and _ends_at - _tick <= LAST_SECONDS * Protocol.TICK_RATE and _minutes > 1:
 		_warned = true
 		_announce(N.LAST, 0, null, false)
-	if _tick < _ends_at:
-		return
-	if winner() == 0 and not extra:
-		extra = true
-		_ends_at = _tick + EXTRA_SECONDS * Protocol.TICK_RATE
-		_announce(N.EXTRA, 0, null, false)
-		_tell()
-	else:
-		finish()
+	super()
+
+
+func _on_extra() -> void:
+	_announce(N.EXTRA, 0, null, false)
 
 
 ## La gallina que lleva va con el, y el gallo se cansa. Quien deja de responder la pierde: no se le puede empujar.
 func _look_after(p: ServerPlayer, s: Seat) -> void:
-	if not p.is_bot():
-		if p.last_processed != s.heard:
-			s.heard = p.last_processed
-			s.heard_at = _tick
-		elif _tick - s.heard_at > SILENT_TICKS:
-			_let_out(p)
+	if _is_silent(p):
+		_drop_from(p)
 	if not s.hen:
 		return
 	flock.carry_to(s.hen, p.motor.global_position + Combat.facing(p.motor.yaw) * 0.4 + Vector3.UP, p.motor.yaw)
 	if s.hen.kind == Fauna.Kind.ROOSTER and _tick >= s.slips_at:
 		_slips += 1
-		_let_out(p)
+		_drop_from(p)
 		_announce(N.SLIPPED, 0, p, true)
-
-
-func _side(p: ServerPlayer) -> String:
-	return Arena.TEAM_NAMES[_seats[p.id].team]
-
-
-func traps_for(p: ServerPlayer) -> Array[Snapshot.Trap]:
-	return _combat.traps_for(p, _side(p))
 
 
 ## A quien lleva una se le ve siempre.
@@ -309,7 +144,7 @@ func always_seen(p: ServerPlayer) -> bool:
 
 func rescue(p: ServerPlayer) -> void:
 	if p.motor.global_position.y < yard.global_position.y - 20 and _playing(p):
-		_let_out(p)
+		_drop_from(p)
 		_enter(p, p.motor.clock + Protocol.TICK_RATE)
 
 
@@ -350,7 +185,7 @@ func _reach(p: ServerPlayer, h: HenFlock.Hen) -> float:
 
 
 func _take(p: ServerPlayer, h: HenFlock.Hen) -> void:
-	var s := _seats[p.id]
+	var s: Seat = _seats[p.id]
 	flock.take(h, p.id)
 	s.hen = h
 	s.slips_at = _tick + ROOSTER_TICKS
@@ -360,8 +195,8 @@ func _take(p: ServerPlayer, h: HenFlock.Hen) -> void:
 
 
 ## Si lleva alguna, se le va de los brazos: porque quiere, por un golpe, porque se va...
-func _let_out(p: ServerPlayer) -> void:
-	var s := _seats[p.id]
+func _drop_from(p: ServerPlayer) -> void:
+	var s: Seat = _seats[p.id]
 	if not s.hen:
 		return
 	if p.motor.carrying: # si la ha soltado el mismo, ya no
@@ -399,13 +234,6 @@ func _watch_pens() -> void:
 		_tell()
 
 
-func _player(id: int) -> ServerPlayer:
-	for p in players:
-		if p.id == id:
-			return p
-	return null
-
-
 ## [gallinas del azul, del rojo, donde esta el gallo]. En brazos no cuentan.
 func count() -> Array:
 	var list := [0, 0, 0]
@@ -430,19 +258,15 @@ func _on_result() -> void:
 	var c := count()
 	print("[gallinero] fin: %s. Azul %d, rojo %d, gallo %s. Cogidas %d, gallos escapados %d, animales %d" % ["empate" if winner() == 0 else "gana el equipo " + Arena.TEAM_NAMES[winner()],
 		c[0], c[1], "suelto" if c[2] == 0 else Arena.TEAM_NAMES[c[2]], _grabs, _slips, flock.all().size()])
-	_kept.clear()
-	_combat.forget()
 	_reaching.clear()
 	flock.settle()
-	for p in players:
-		if not _seats[p.id].loading:
-			_to_base(p, MotorState.FOREVER, 0)
+	_send_all_home()
 	_tell()
 
 
 ## Al acabar: la suelta fuera de los corrales, aunque estuviera dentro.
 func _let_go_quietly(p: ServerPlayer) -> void:
-	var s := _seats[p.id]
+	var s: Seat = _seats[p.id]
 	if not s.hen:
 		return
 	p.motor.load_up(false)
@@ -483,11 +307,9 @@ func _assign() -> void:
 
 
 func _show_all() -> void:
-	var seen := {1: [] as Array[FightBrain.Rival], 2: [] as Array[FightBrain.Rival]}
+	var seen := _in_sight()
 	var wanted := {} # gallina -> quien va a por ella
 	for p in players:
-		if _playing(p):
-			seen[_seats[p.id].team].append(FightBrain.Rival.of(p.id, _side(p), p.motor))
 		if p.is_bot() and (p.brain as HenBrain).wanted >= 0:
 			wanted.get_or_add(_seats[p.id].team * 100 + (p.brain as HenBrain).wanted, []).append(p.id)
 	var known: Array[HenBrain.Hen] = []
@@ -518,46 +340,25 @@ func _show_all() -> void:
 # ---------- Avisos ----------
 
 func _announce(what: HenYard.News, team: int, who: ServerPlayer, rooster: bool) -> void:
-	for p in people():
-		if not _seats[p.id].loading:
-			_net.send_hen_news(p.id, what, team, who.character.name if who else "", rooster)
+	for p in _audience():
+		_net.send_hen_news(p.id, what, team, who.character.name if who else "", rooster)
 
 
-func _tell() -> void:
-	for p in people():
-		if _seats.has(p.id) and not _seats[p.id].loading:
-			_tell_one(p, _now())
-
-
-func _now() -> HenYard.State:
-	match state:
-		State.WAITING: return HenYard.State.WAITING
-		State.COUNTDOWN: return HenYard.State.COUNTDOWN
-		State.RESULT: return HenYard.State.RESULT
-	return HenYard.State.EXTRA if extra else HenYard.State.PLAY
-
-
-func _tell_one(p: ServerPlayer, what: HenYard.State) -> void:
+func _tell_one(p: ServerPlayer, what: int) -> void:
 	var rows := []
 	for o in _order():
-		var s := _seats[o.id]
+		var s: Seat = _seats[o.id]
 		rows.append([o.id, o.character.name, s.team, s.brought, s.stolen])
 	var held := []
 	for h in flock.all():
 		if h.holder != 0:
 			held.append([h.id, h.kind, h.holder])
-	_net.send_hens(p.id, what, count(), held, rows, left() if state == State.RESULT else maxi(0, _ends_at - _tick))
+	_net.send_hens(p.id, what, count(), held, rows, _ticks_left())
 
 
-## El mejor, primero.
-func _order() -> Array[ServerPlayer]:
-	var order := players.duplicate()
-	order.sort_custom(func(a: ServerPlayer, b: ServerPlayer) -> bool:
-		var x := _worth(_seats[a.id])
-		var y := _worth(_seats[b.id])
-		return x > y if x != y else a.id > b.id)
-	return order
+func _send_free(peer: int) -> void:
+	_net.send_hens(peer, HenYard.State.FREE, [], [], [], 0)
 
 
-static func _worth(s: Seat) -> int:
+func _worth(s: TeamSeat) -> int:
 	return s.brought + s.stolen * 2
