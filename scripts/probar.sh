@@ -13,6 +13,8 @@
 # vez) y otros dos clientes en el servidor, uno de los cuales se va y vuelve. Y con Dominio (DominionTrial), igual.
 # El Asalto a la Cueva, igual: una cueva entera sin conexion con tres bots, sus casos raros y partidas de bots con uno,
 # dos, tres y cuatro (CaveTrial), y dos clientes juntos en el servidor, uno de los cuales se va y vuelve.
+# Los premios y el guardado, con archivos de antes y dañados, los comprueba AwardTrial; y quien termina el circuito tiene
+# que recibir el suyo y encontrarlo en el archivo.
 # De la Copa del Valle se juegan dos enteras sin conexion, con la ronda del gallinero de un minuto: en una se corre y en
 # la otra se cae en la primera ronda, para mirar y apostar. Sus casos raros los comprueba CupTrial. Como son lo
 # mas largo, se juegan a la vez que lo del servidor.
@@ -59,7 +61,7 @@ combates="arena-caballero arena-equipos arena-mago arena-picara arena-explorador
 largas="banderas gallinero dominio cueva" # acaban durante la segunda parte
 copas="copa copa-mala"               # y estas empiezan en ella: todas a la vez no caben en el procesador
 arenas="$combates arena-vuelve practica $largas"
-reglas="reglas corral-casos corral-arrear corral-partidas dominio-casos dominio-rutas dominio-partidas cueva-casos cueva-uno cueva-dos cueva-tres cueva-cuatro"
+reglas="reglas corral-casos corral-arrear corral-partidas dominio-casos dominio-rutas dominio-partidas cueva-casos cueva-uno cueva-dos cueva-tres cueva-cuatro premios"
 bots_de() { case $1 in banderas) echo 9;; gallinero | dominio) echo 5;; *) echo 3;; esac; }
 minutos_de() { case $1 in gallinero | dominio | copa*) echo 1;; *) echo 2;; esac; }
 clase_de() { case $1 in *caballero) echo 0;; *equipos | *tramposo) echo 1;; *mago | practica) echo 2;; *picara) echo 3;; *) echo 4;; esac; }
@@ -76,6 +78,8 @@ for parte in casos rutas partidas; do
 	lanza dominio-$parte --pruebas-dominio --parte=$parte --partidas=2 --data="$tmp/dominio-$parte"
 	eval "pid_dominio_$parte=$!"
 done
+lanza premios --pruebas-premios --data="$tmp/premios"
+pid_premios=$!
 lanza cueva-casos --pruebas-cueva --parte=casos --data="$tmp/cueva-casos"
 pid_cueva_casos=$!
 gente=0
@@ -156,8 +160,9 @@ arenas="$arenas $copas"
 mal=0
 todos="bot1 bot2 offline corredor corredor-offline rival1 rival2 viajero abanderado banderas-vuelve granjero gallinero-vuelve dominador dominio-vuelve explorador cueva-vuelve"
 for n in importar servidor $todos $arenas $reglas; do
+	# Y los archivos dañados de AwardTrial lo estan a proposito.
 	# Las pruebas de reglas se cierran solas con el mundo a medias y Godot se queja de lo que no ha soltado: eso no cuenta.
-	if grep -nE 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR' "$tmp/$n.log" | grep -vE 'at exit'; then echo "  ^ en $n"; mal=1; fi
+	if grep -nE 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR' "$tmp/$n.log" | grep -vE 'at exit|Parse JSON failed|dañad'; then echo "  ^ en $n"; mal=1; fi
 done
 for n in $todos; do
 	ultima="$(grep '^\[bot\]' "$tmp/$n.log" | tail -1 || true)"
@@ -169,6 +174,10 @@ for n in corredor corredor-offline; do
 	echo "$n: ${meta:-no llegó a la meta}"
 	[ -n "$meta" ] || mal=1
 done
+for n in corredor corredor-offline; do
+	grep -q '^\[premio\] recibe color_circuito' "$tmp/$n.log" && echo "$n: recibió su premio" || { echo "$n: no recibió su premio"; mal=1; }
+done
+grep -q '"color_circuito"' "$tmp/servidor/personajes.json" && grep -q '"color_circuito"' "$tmp/corredor-offline/personajes.json" || { echo "el premio no está guardado"; mal=1; }
 grep -q "^\[carrera\] RUNNING" "$tmp/desertor.log" || { echo "desertor: se fue antes de empezar la carrera"; mal=1; }
 tabla1="$(grep '^\[carrera\] clasificacion' "$tmp/rival1.log" | head -1 || true)"
 tabla2="$(grep '^\[carrera\] clasificacion' "$tmp/rival2.log" | head -1 || true)"
