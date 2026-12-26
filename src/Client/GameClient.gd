@@ -26,6 +26,7 @@ var _arena := ArenaView.new()
 var _flags := FlagView.new()
 var _hens := HenView.new()
 var _dominion := DominionView.new()
+var _cave := CaveView.new()
 var _cup := CupView.new()
 var _board: CupBoard # entre ronda y ronda; la borra la pantalla de carga que la lleva
 var _journey: Journey
@@ -90,6 +91,7 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	_world.add_child(_flags)
 	_world.add_child(_hens)
 	_world.add_child(_dominion)
+	_world.add_child(_cave)
 	_world.add_child(_cup)
 	_add_ferrymen(_world)
 	_doors = Door.all_in(_world)
@@ -105,6 +107,8 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 		_flags.add_map(map)
 		_hens.add_map(map)
 		_dominion.add_map(map)
+		_cave.add_map(map)
+		_ambience.deep = _cave.field != null
 		_cup.add_map(map)
 		_add_ferrymen(map))
 	_journey.map_removed.connect(_race.remove_map)
@@ -112,6 +116,8 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	_journey.map_removed.connect(_flags.remove_map)
 	_journey.map_removed.connect(_hens.remove_map)
 	_journey.map_removed.connect(_dominion.remove_map)
+	_journey.map_removed.connect(_cave.remove_map)
+	_journey.map_removed.connect(func() -> void: _ambience.deep = false)
 	_journey.map_removed.connect(_cup.remove_map)
 	_journey.covered.connect(func() -> void:
 		if _local:
@@ -147,6 +153,9 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	net.hen_news_received.connect(_on_hen_news)
 	net.zones_received.connect(_on_zones)
 	net.zone_news_received.connect(_on_zone_news)
+	net.cave_received.connect(_on_cave)
+	net.cave_news_received.connect(_on_cave_news)
+	net.cave_mark_received.connect(_cave.mark)
 	net.cup_received.connect(_on_cup)
 	net.watch_received.connect(_on_watch)
 	net.finished_received.connect(_on_finished)
@@ -397,7 +406,7 @@ func _on_entered(id: int, at: Vector3, yaw: float, tick: int) -> void:
 	_local = LocalPlayer.new(_net, _camera)
 	if _bot:
 		var race := Platform.has_flag("race") or Platform.arg("race") != ""
-		_local.brain = RunnerBot.new(_race, _arena, _flags, _hens, _dominion, Platform.arg("race")) if race else BotBrain.new()
+		_local.brain = RunnerBot.new(_race, _arena, _flags, _hens, _dominion, _cave, Platform.arg("race")) if race else BotBrain.new()
 		if race:
 			_local.brain.runner.lost.connect(_net.send_race_return)
 			_local.brain.show_rivals = _rivals
@@ -994,6 +1003,87 @@ func _open_dominion_result(ticks_left: int, fresh: bool) -> void:
 		_pad.focus_screen()
 
 
+# ---------- Asalto a la Cueva ----------
+
+func _on_cave(state: int, stage: int, info: Array, rows: Array, ticks: int) -> void:
+	if not _local:
+		return
+	var before := _cave.state
+	_cave.change(state, stage, info, rows, ticks)
+	match state:
+		CaveField.State.FREE:
+			_close_result()
+		CaveField.State.COUNTDOWN, CaveField.State.PLAY:
+			if before != state and (state == CaveField.State.COUNTDOWN or _journey.busy()): # o ha llegado a mitad
+				_begin_match()
+		CaveField.State.RESULT:
+			if _journey.busy():
+				_begin_match()
+			_open_cave_result(before != CaveField.State.RESULT)
+	if _bot and before != state:
+		print("[cueva] %s, tramo %d, empujones recibidos %d, habilidades %d, correcciones %d" % [CaveField.State.find_key(state), stage, _local.shoves, _local.abilities, _local.corrections])
+	if _bot and _local.brain is RunnerBot and state == CaveField.State.PLAY and before != state:
+		_local.brain.explore(_my_id)
+		if _local.brain.leaves and not RunnerBot.came_back:
+			RunnerBot.came_back = true
+			get_tree().create_timer(4).timeout.connect(_net.send_leave)
+
+
+func _on_cave_news(what: int, who: String) -> void:
+	if not _local or _screen is not Hud:
+		return
+	var me := who == _entering.name
+	match what:
+		CaveField.News.CHECKPOINT:
+			_screen.notify_player("Punto de control: de aquí no se retrocede")
+			Sfx.play_ui("carrera_punto", -4)
+		CaveField.News.NEST_CLEAR:
+			_screen.notify_player("¡Nido limpio!")
+			Sfx.play_ui("dominio_capturada", -7)
+		CaveField.News.SPIDERS_LEFT:
+			_screen.notify_player("Aún quedan arañas en los nidos: hay que echarlas a todas")
+			Sfx.play_ui("dominio_disputa", -7)
+		CaveField.News.DOWN:
+			if not me:
+				_screen.notify_player("%s ha caído: recupéralo en su cristal" % who)
+			Sfx.play_ui("bandera_soltada", -6, 0.8)
+			if me:
+				Gamepad.rumble(0.6, 0.8, 0.4)
+		CaveField.News.BACK:
+			_screen.notify_player("¡Te han recuperado!" if me else "%s ha vuelto" % who)
+			Sfx.play_ui("recuperado", -5)
+		CaveField.News.RETURN:
+			Sfx.play_ui("recuperado", -7, 0.85)
+		CaveField.News.REPEAT:
+			_screen.notify_player("Se repite el tramo")
+			Sfx.play_ui("bandera_perdida", -5, 0.8)
+		CaveField.News.QUEEN:
+			if _cave.phase <= 1:
+				_screen.notify_player("¡La araña grande!")
+			Sfx.play_ui("arana_grande", -2, 0.85)
+			Gamepad.rumble(0.8, 1.0, 0.5)
+		CaveField.News.PHASE:
+			_screen.notify_player("¡Al pozo! Pero vuelve a subir…" if _cave.phase < CaveField.PHASES - 1 else "¡Al pozo! El suelo se resquebraja: buscad el centro")
+			Sfx.play_ui("carrera_record", -6)
+		CaveField.News.COLUMNS:
+			_screen.notify_player("Salen columnas nuevas")
+
+
+func _open_cave_result(fresh: bool) -> void:
+	if _screen is not Hud:
+		return
+	if fresh:
+		if _screen.menu_open():
+			_toggle_menu()
+		Sfx.play_ui("copa_victoria" if _cave.won else "bandera_perdida", -6)
+		if _cave.won:
+			_local.celebrate()
+	_screen.show_cave_result(_cave, _my_id, CaveField.RESULT_SECONDS * Protocol.TICK_RATE, fresh)
+	if fresh:
+		_camera.disable()
+		_pad.focus_screen()
+
+
 ## El personaje de alguien, o null si no se le ve.
 func _body_of(id: int) -> Node3D:
 	return _local if id == _my_id else _remotes.get(id)
@@ -1005,11 +1095,11 @@ func _team_players() -> Array[FightBrain.Rival]:
 	for id: int in _remotes:
 		var shown := _remotes[id].shown()
 		var team := maxi(_flags.team_of(id), maxi(_hens.team_of(id), _dominion.team_of(id)))
-		if not shown or team == 0:
+		if not shown or team == 0 and not _cave.on():
 			continue
 		var r := FightBrain.Rival.new()
 		r.id = id
-		r.side = Arena.TEAM_NAMES[team]
+		r.side = CaveBrain.BOT if _cave.on() else Arena.TEAM_NAMES[team]
 		r.position = shown.position
 		r.yaw = shown.yaw
 		r.anim = shown.anim
@@ -1046,6 +1136,11 @@ func _watch() -> void:
 		if next and _cup.state == CupPlan.State.PLAY:
 			_net.send_follow()
 		_local.watching = _remotes.get(_cup.watched)
+		return
+	if _cave.playing() and _cave.is_down(_my_id):
+		var friend: Node3D = _remotes.get(_cave.watched(_my_id, next))
+		_local.watching = friend if friend and friend.visible else _cave.where_fell(_my_id)
+		_local.visual.visible = false # espera fuera de la cueva
 		return
 	var id := _arena.watched(_my_id, next)
 	_local.watching = _remotes.get(id)
@@ -1150,6 +1245,8 @@ func _clear_world() -> void:
 	_flags.reset()
 	_hens.reset()
 	_dominion.reset()
+	_cave.reset()
+	_ambience.deep = false
 	_cup.reset()
 	_finished = []
 	if _ghost:
@@ -1215,6 +1312,7 @@ func _on_snapshot(data: PackedByteArray) -> void:
 		_local.brain.captain.traps = s.traps
 		_local.brain.herder.traps = s.traps
 		_local.brain.ruler.traps = s.traps
+		_local.brain.explorer.traps = s.traps
 
 
 ## Los cepos que dice la foto, ni uno mas.
@@ -1239,12 +1337,17 @@ func _on_fauna(data: PackedByteArray) -> void:
 		return
 	if _hens.on():
 		_hens.seen = Fauna.unpack(data)
+	if _cave.on():
+		_cave.seen = Fauna.unpack(data)
 	if not Platform.draws:
 		return
 	var time := Fauna.tick_of(data) / float(Protocol.TICK_RATE)
 	for s in Fauna.unpack(data):
 		if _hens.held.has(s.id):
 			continue
+		if _animals.has(s.id) and _animals[s.id].is_other(s.kind): # en la cueva, los numeros se repiten
+			_animals[s.id].queue_free()
+			_animals.erase(s.id)
 		if not _animals.has(s.id):
 			_animals[s.id] = AnimalVisual.new()
 			_world.add_child(_animals[s.id])
@@ -1306,12 +1409,13 @@ func _process(delta: float) -> void:
 
 	# En los menus no hay partida, pero el lago se ve de fondo: que se mueva igual.
 	var clock := _local.drawn_clock() if _local else Time.get_ticks_msec() * 0.001 * Protocol.TICK_RATE
-	Obstacle.draw_all(clock, _arena.drawn_bout(), _arena.elapsed(clock))
+	Obstacle.draw_all(clock, _cave.drawn_bout() if _cave.on() else _arena.drawn_bout(), _cave.elapsed(clock) if _cave.on() else _arena.elapsed(clock))
 	_arena.update(_local.motor if _local else null)
 	_race.update(_local.motor if _local else null)
 	_flags.update(_local.motor if _local else null, _body_of)
 	_hens.update(_local.motor if _local else null)
 	_dominion.update(_local.motor if _local else null)
+	_cave.update(_local.motor if _local else null)
 
 	if not _local:
 		_menu_camera()
@@ -1323,12 +1427,12 @@ func _process(delta: float) -> void:
 	_local.seen = maxi(0, int(_clock * Protocol.TICK_RATE))
 	_watch()
 	for r: RemotePlayer in _remotes.values():
-		r.arm(_arena.state != Arena.State.FREE or _flags.on() or _hens.on() or _dominion.on() or PracticeZone.contains(r.global_position))
+		r.arm(_arena.state != Arena.State.FREE or _flags.on() or _hens.on() or _dominion.on() or _cave.on() or PracticeZone.contains(r.global_position))
 		r.render(_clock, _last_tick / float(Protocol.TICK_RATE), delta)
 	if _ghost:
 		_ghost.draw(_race.run_clock(_local.drawn_clock()), delta)
 	for a: AnimalVisual in _animals.values():
-		a.render(_clock - FAUNA_DELAY, delta)
+		a.render(_clock if _cave.on() else _clock - FAUNA_DELAY, delta) # a los que atacan se les ve a la vez que a los jugadores
 
 	_ping_timer -= delta
 	if _connected and _ping_timer <= 0:
@@ -1346,6 +1450,7 @@ func _process(delta: float) -> void:
 		_screen.refresh_flags(_flags, _my_id, _local.motor)
 		_screen.refresh_hens(_hens, _my_id, _local.motor)
 		_screen.refresh_dominion(_dominion, _my_id, _local.motor)
+		_screen.refresh_cave(_cave, _my_id, _local.motor)
 		_screen.refresh_cup(_cup, _my_id)
 		_screen.refresh_moves(_local.motor, _local.motor.can_fight() and not _arena.is_out(_my_id) and _arena.state != Arena.State.RESULT)
 

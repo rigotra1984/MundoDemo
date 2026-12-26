@@ -76,6 +76,18 @@ static func _burst(root: Node, piece: MeshInstance3D, at: Vector3, from: Vector3
 	t.chain().tween_callback(piece.queue_free)
 
 
+## Estrellitas alrededor de la cabeza de quien esta aturdido.
+static func stars(radius: float) -> Node3D:
+	var root := Node3D.new()
+	for i in 5:
+		var mesh := PrismMesh.new()
+		mesh.size = Vector3(0.4, 0.4, 0.1)
+		var star := _piece(mesh, _shine(DUST, 0.95))
+		star.position = Vector3(cos(i * TAU / 5), 0.15 * (i % 2), sin(i * TAU / 5)) * Vector3(radius, 1, radius)
+		root.add_child(star)
+	return root
+
+
 ## Un cepo en el suelo. Los tuyos, con la marca redonda y verde; los de otros, en rombo y roja.
 static func snare(own: bool) -> Node3D:
 	var root := Node3D.new()

@@ -31,6 +31,7 @@ var _resume: Button
 var _wheel: ActionWheel
 var _compass := FlagCompass.new()
 var _zones := ZoneIcons.new()
+var _fallen := CaveCompass.new()
 var _race := VBoxContainer.new()
 var _timer := Ui.label("", 34, Ui.GOLD, true)
 var _point := Ui.label("", 16, Ui.TEXT)
@@ -109,6 +110,8 @@ func _ready() -> void:
 	_compass.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(_zones)
 	_zones.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(_fallen)
+	_fallen.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_wheel.toggled.connect(wheel_toggled.emit)
 	_wheel.chosen.connect(emote.emit)
 	add_child(_wheel)
@@ -432,6 +435,73 @@ func show_dominion_result(view: DominionView, me: int, ticks_left: int, fresh: b
 	_wait_until = Time.get_ticks_msec() + ticks_left * 1000 / Protocol.TICK_RATE
 	if fresh:
 		_again.text = "Revancha"
+		_again.disabled = false
+	_result.visible = true
+
+
+# ---------- Asalto a la Cueva ----------
+
+## Tambien con los rotulos de la carrera. Llamar despues de refresh_race.
+func refresh_cave(view: CaveView, me: int, motor: PlayerMotor) -> void:
+	_fallen.refresh(view, me)
+	var counting := view.state == CaveField.State.COUNTDOWN
+	if not counting and not view.playing():
+		return
+	_race.visible = true
+	_race_buttons[1].visible = true
+	_countdown.visible = counting and motor.held() and motor.hold != MotorState.FOREVER
+	_countdown.text = str(ceili((motor.hold - motor.clock) / float(Protocol.TICK_RATE)))
+	_timer.text = RaceTrack.format(0 if counting else view.elapsed_ticks()).get_slice(",", 0)
+	_place.visible = true
+	_place.text = ["1. Las trampas", "2. Los nidos", "3. La araña grande"][view.stage]
+	_point.text = "" if view.recoveries < 0 else "Recuperaciones: %d" % view.recoveries
+	if view.recoveries < 0 and view.standing() < view.rows.size():
+		_point.text = "En pie: %d de %d" % [view.standing(), view.rows.size()]
+	if view.is_down(me):
+		var friend := view.watched(me)
+		if friend != 0:
+			var full: int = view.row_of(me)[4]
+			_hint.text = "Te están recuperando: %d %%" % full if full > 0 else "Has caído. Un compañero puede recuperarte en tu cristal"
+			_hint.text += "\nMiras a %s · %s: cambiar" % [view.name_of(friend), Gamepad.text("{a}") if Gamepad.active else "Espacio"]
+		else:
+			_hint.text = "Vuelves ahora mismo" if view.recoveries > 0 else "Habéis caído todos: se repite el tramo" if view.rows.size() > 1 else "Sin recuperaciones: se repite el tramo"
+		return
+	var saving := view.rescuing(me, motor.global_position)
+	if counting:
+		_hint.text = "Todos en el mismo bando"
+	elif not saving.is_empty():
+		_hint.text = "Recuperando a %s: %d %%. No te muevas de aquí" % [saving[1], saving[4]]
+	elif view.stage == CaveField.Stage.TRAPS:
+		_hint.text = "Llegad al otro lado"
+	elif view.stage == CaveField.Stage.NESTS:
+		_hint.text = "Arañas: %d. Empújalas y, patas arriba, otra vez" % view.nest_left if view.nest_left > 0 else "Nidos limpios: seguid adelante"
+	elif view.phase == 0:
+		_hint.text = "Hay algo muy grande ahí delante"
+	elif view.queen_dazed():
+		_hint.text = "¡Está aturdida! Empujadla al pozo"
+	else:
+		_hint.text = "%s · Que choque con una columna" % ["Fase 1 de 3", "Fase 2 de 3: llama a sus crías", "Fase 3 de 3: el suelo se hunde"][view.phase - 1]
+
+
+func show_cave_result(view: CaveView, me: int, ticks_left: int, fresh: bool) -> void:
+	_wheel.close(false)
+	var record := view.won and not view.had_bots and (view.best == 0 or view.ticks < view.best)
+	_result_lines[0].text = "Se acabó el tiempo" if not view.won else "¡Nuevo récord!" if record else "¡Cueva conquistada!"
+	_result_lines[1].text = RaceTrack.format(view.ticks)
+	_result_lines[1].visible = view.won
+	var size_text := "solo" if view.crowd == 1 else "entre %d" % view.crowd
+	_result_lines[2].text = "" if not view.won else "Con bots de compañeros no cuenta como récord" if view.had_bots else "Tu primera vez, %s" % size_text if view.best == 0 else "Tu récord %s: %s" % ["anterior, " + size_text if record else size_text, RaceTrack.format(view.best)]
+	_clear_table()
+	_table.columns = 3
+	for title: String in ["", "Recuperados", "Caídas"]:
+		_table.add_child(Ui.label(title, 14, Ui.MUTED))
+	for r: Array in view.rows:
+		for text: String in [r[1], str(r[5]), str(r[6])]:
+			_table.add_child(Ui.label(text, 16, Ui.GOLD if r[0] == me else Ui.TEXT))
+	if fresh:
+		_wait = "Se puede repetir durante %d s"
+		_wait_until = Time.get_ticks_msec() + ticks_left * 1000 / Protocol.TICK_RATE
+		_again.text = "Repetir"
 		_again.disabled = false
 	_result.visible = true
 

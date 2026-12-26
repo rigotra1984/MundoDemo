@@ -31,6 +31,8 @@ gallinero_latido, gallinero_dentro, gallinero_robo, gallinero_cuenta
 dominio_capturada, dominio_perdida, dominio_disputa, dominio_final
                           Hechos por codigo para este juego
 copa_victoria             Hecho por codigo para este juego
+arana_aviso, arana_grande, tela, embestida, columna, cristal, recuperado
+                          Hechos por codigo para este juego
 arana                     qubodup           CC0  OGA insect-or-alien-scream-short
 cacareo, cacareo_susto, gallo
                           alys              Dominio publico, Wikimedia Commons:

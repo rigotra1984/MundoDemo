@@ -7,7 +7,7 @@ const Act := Fauna.Act
 const NONE := -1
 
 # walk y run: metros por segundo a los que la animacion pisa sin patinar.
-const DEFAULTS := {walk = 1.0, run = 4.0, voice = "", fright = "", alert = "", pitch = 1.0, loudness = -8.0, tint = Color.WHITE}
+const DEFAULTS := {walk = 1.0, run = 4.0, voice = "", fright = "", alert = "", pitch = 1.0, loudness = -8.0, tint = Color.WHITE, glow = 0.0}
 const LOOKS := {
 	Kind.HEN: {model = "Gallina", scale = 0.62, walk = 0.8, run = 1.5, voice = "cacareo", fright = "cacareo_susto", loudness = -10.0},
 	Kind.CHICK: {model = "Pollito", scale = 0.3, walk = 0.5, run = 1.0, voice = "cacareo", fright = "cacareo", pitch = 2.1, loudness = -20.0},
@@ -24,6 +24,9 @@ const LOOKS := {
 	Kind.ORANGE_FISH: {model = "PezNaranja", scale = 0.09, walk = 0.8, run = 2.5},
 	Kind.BIG_SPIDER: {model = "Arana", scale = 0.32, walk = 1.5, run = 3.0, alert = "arana", pitch = 0.7, loudness = -4.0},
 	Kind.SMALL_SPIDER: {model = "Arana", scale = 0.09, walk = 0.5, run = 1.1},
+	Kind.CAVE_SPIDER: {model = "Arana", scale = 0.2, walk = 1.2, run = 2.6, pitch = 1.35, loudness = -6.0, tint = Color(0.62, 0.36, 0.34)},
+	Kind.WEAVER: {model = "Arana", scale = 0.23, walk = 1.2, run = 2.6, pitch = 1.1, loudness = -6.0, tint = Color(0.86, 0.84, 0.95)},
+	Kind.QUEEN: {model = "Arana", scale = 0.8, walk = 2.6, run = 7.0, pitch = 0.55, loudness = 0.0, tint = Color(0.72, 0.26, 0.5), glow = 0.45},
 	Kind.BAT: {model = "Murcielago", scale = 0.16, walk = 2.0, run = 5.0, voice = "murcielago", fright = "murcielago", pitch = 1.1, loudness = -14.0},
 	Kind.RAT: {model = "Rata", scale = 0.11, walk = 0.7, run = 3.0, fright = "murcielago", pitch = 1.8, loudness = -24.0},
 }
@@ -36,6 +39,11 @@ const CLIPS := {
 	Act.WALK: ["Walk", "Spider_Walk", "Rat_Walk", "Swim", "Swim_001", "Bat_Flying", "Run", "Frog_Idle"],
 	Act.RUN: ["Gallop", "Run", "Spider_Walk", "Rat_Run", "Swim", "Swim_001", "Bat_Flying"],
 	Act.JUMP: ["Frog_Jump", "Swim", "Swim_001"],
+	Act.WARN: ["Spider_Idle"],
+	Act.ATTACK: ["Spider_Jump"],
+	Act.FLIPPED: ["Spider_Walk"],
+	Act.DAZED: ["Spider_Idle"],
+	Act.FALL: ["Spider_Walk"],
 	Act.ALERT: ["Spider_Attack", "Frog_Idle", "Idle_2"],
 }
 
@@ -47,6 +55,9 @@ var _clips := {}
 var _look: Dictionary
 var _kind := 0
 var _player: AnimationPlayer
+var _model: Node3D
+var _pose := Vector3.ZERO # como se inclina el modelo segun lo que hace una araña de la cueva
+var _stars: Node3D
 var _act := NONE
 var _speed := 0.0
 var _pitch := 0.0
@@ -65,11 +76,17 @@ func setup(s: Fauna.State) -> void:
 	var model := make_model(s.kind)
 	model.scale *= 1 + 0.1 * sin(s.id * 2.4) # ninguno mide exactamente igual
 	add_child(model)
+	_model = model
 	_player = model.find_children("*", "AnimationPlayer", true, false)[0]
 	for act: int in CLIPS:
 		_clips[act] = _find_clip(CLIPS[act])
 	_voice_in = randf_range(2, 30)
 	visible = false
+
+
+## Ese numero lo lleva ahora otro animal.
+func is_other(kind: int) -> bool:
+	return kind != _kind
 
 
 ## Solo el modelo, con su tamaño y su color. Tambien para el que va en brazos.
@@ -89,8 +106,31 @@ static func make_model(kind: int) -> Node3D:
 			if look.tint != Color.WHITE: # el material es de todos los que usan ese modelo: este necesita el suyo
 				var own: StandardMaterial3D = m.duplicate()
 				own.albedo_color = look.tint
+				if look.glow > 0: # a oscuras hay que verla venir
+					own.emission_enabled = true
+					own.emission = look.tint * look.glow
 				mesh.set_surface_override_material(i, own)
+	if kind == Kind.QUEEN:
+		_add_eyes(model)
 	return model
+
+
+static func _add_eyes(model: Node3D) -> void:
+	var shine := StandardMaterial3D.new()
+	shine.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shine.albedo_color = Color("ff4a36")
+	for eye: Array in [[0.18, 1.1, 2.2, 0.08], [0.46, 1.17, 2.15, 0.055], [0.14, 1.34, 2.15, 0.045]]:
+		for side: float in [-1, 1]:
+			var ball := SphereMesh.new()
+			ball.radius = eye[3]
+			ball.height = eye[3] * 2
+			ball.radial_segments = 10
+			ball.rings = 5
+			ball.material = shine
+			var n := MeshInstance3D.new()
+			n.mesh = ball
+			n.position = Vector3(side * eye[0], eye[1], eye[2])
+			model.add_child(n)
 
 
 ## Ya no esta suelto: lo lleva alguien. Cuando vuelva a verse, sera en otro sitio.
@@ -150,6 +190,8 @@ func render(time: float, delta: float) -> void:
 	_set_act(a.act if f < 0.5 else b.act)
 	if _act == Act.WALK or _act == Act.RUN:
 		_player.speed_scale = clampf(_speed / (_look.run if _act == Act.RUN else _look.walk), 0.4, 2.6)
+	if _kind >= Kind.CAVE_SPIDER:
+		_menace(delta)
 	_voice(delta)
 	if _kind >= Kind.FROG and _kind <= Kind.ORANGE_FISH:
 		_water()
@@ -164,6 +206,9 @@ func _set_act(act: int) -> void:
 	var leap := act == Act.JUMP and _kind == Kind.FROG
 	_player.get_animation(clip).loop_mode = Animation.LOOP_NONE if leap else Animation.LOOP_LINEAR
 	_player.speed_scale = 1.5 if leap else 1.0
+	if act >= Act.WARN:
+		_player.speed_scale = {Act.WARN: 3.0, Act.ATTACK: 1.4, Act.FLIPPED: 2.6, Act.DAZED: 0.4, Act.FALL: 3.5}[act]
+		_menace_sound(act)
 	if _player.current_animation != clip:
 		_player.play(clip, 0.12 if act == Act.RUN or act == Act.JUMP else 0.3)
 	if before == NONE: # que no vayan todos a la vez
@@ -179,6 +224,44 @@ func _set_act(act: int) -> void:
 		_bark_in = 0.45
 	if leap and randf() < 0.3:
 		_say(_look.fright, 0)
+
+
+## Posturas que no trae el modelo: se encoge y tiembla al avisar, patas arriba, ladeada si esta aturdida...
+func _menace(delta: float) -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	var to := Vector3.ZERO
+	var lift := 0.0
+	match _act:
+		Act.WARN: to = Vector3(0.45, 0.06 * sin(t * 55), 0) # levanta las patas de delante
+		Act.ATTACK: to = Vector3(-0.2, 0, 0)
+		Act.FLIPPED:
+			to = Vector3(0, 0, PI)
+			lift = 0.35
+		Act.DAZED: to = Vector3(-0.12, 0, 0.22 + 0.1 * sin(t * 3))
+		Act.FALL: to = Vector3(t * 7, 0, t * 5)
+	_pose = to if _act == Act.FALL else _pose.lerp(to, 1 - exp(-14 * delta))
+	_model.basis = Basis.from_euler(_pose) * Basis(Vector3.UP, PI) * Basis.from_scale(_model.scale)
+	_model.position.y = lerpf(_model.position.y, lift, 1 - exp(-14 * delta))
+	if _act == Act.DAZED and not _stars:
+		_stars = AbilityFx.stars(1.3)
+		add_child(_stars)
+		_stars.position.y = 3.2
+	if _stars:
+		_stars.visible = _act == Act.DAZED
+		_stars.rotation.y = t * 4
+
+
+func _menace_sound(act: int) -> void:
+	match act:
+		Act.WARN:
+			if _kind == Kind.CAVE_SPIDER: # el de las otras lo pone su marca en el suelo
+				Sfx.play("arana_aviso", global_position, -5, randf_range(0.95, 1.1), 40)
+		Act.ATTACK:
+			if _kind == Kind.CAVE_SPIDER:
+				Sfx.play("impulso", global_position, -9, 1.4, 30)
+		Act.FLIPPED: Sfx.play("golpe", global_position, -4, 1.3, 40)
+		Act.DAZED: Sfx.play("arana_grande", global_position, 0, 1.35, 80)
+		Act.FALL: Sfx.play("arana_grande" if _kind == Kind.QUEEN else "arana", global_position, 0, 1.0 if _kind == Kind.QUEEN else 1.5, 80)
 
 
 func _say(sound: String, extra: float) -> void:
