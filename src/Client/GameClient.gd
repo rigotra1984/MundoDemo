@@ -26,11 +26,14 @@ var _arena := ArenaView.new()
 var _flags := FlagView.new()
 var _hens := HenView.new()
 var _dominion := DominionView.new()
+var _cup := CupView.new()
+var _board: CupBoard # entre ronda y ronda; la borra la pantalla de carga que la lleva
 var _journey: Journey
 var _ghost: Ghost # null si no hay donde guardarlo
 var _doors: Dictionary[String, Door] = {}
 var _portals: Dictionary[String, PortalView] = {}
 var _known_portals: Array = []
+var _finished: Array = [] # puertas en las que has terminado una partida
 var _birds := Birds.new()
 var _animals: Dictionary[int, AnimalVisual] = {}
 var _place := 0 # donde estan esos animales: ver Protocol.origin_of
@@ -87,6 +90,7 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	_world.add_child(_flags)
 	_world.add_child(_hens)
 	_world.add_child(_dominion)
+	_world.add_child(_cup)
 	_add_ferrymen(_world)
 	_doors = Door.all_in(_world)
 	for d: Door in _doors.values():
@@ -101,12 +105,17 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 		_flags.add_map(map)
 		_hens.add_map(map)
 		_dominion.add_map(map)
+		_cup.add_map(map)
 		_add_ferrymen(map))
 	_journey.map_removed.connect(_race.remove_map)
 	_journey.map_removed.connect(_arena.remove_map)
 	_journey.map_removed.connect(_flags.remove_map)
 	_journey.map_removed.connect(_hens.remove_map)
 	_journey.map_removed.connect(_dominion.remove_map)
+	_journey.map_removed.connect(_cup.remove_map)
+	_journey.covered.connect(func() -> void:
+		if _local:
+			_local.still_camera = false)
 	_journey.loaded.connect(_on_map_loaded)
 	_journey.failed.connect(_on_map_failed)
 	if not _bot or Platform.arg("data") != "":
@@ -138,6 +147,9 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	net.hen_news_received.connect(_on_hen_news)
 	net.zones_received.connect(_on_zones)
 	net.zone_news_received.connect(_on_zone_news)
+	net.cup_received.connect(_on_cup)
+	net.watch_received.connect(_on_watch)
+	net.finished_received.connect(_on_finished)
 	net.push_landed.connect(func(power: float) -> void:
 		_landed += 1
 		Gamepad.rumble(0.5, 0.2 + 0.5 * power, 0.12))
@@ -513,6 +525,7 @@ func _on_travel(door: String, at: Vector3) -> void:
 	if _screen.menu_open():
 		_toggle_menu()
 	_camera.disable()
+	_local.still_camera = true
 	Sfx.play_ui("portal_cruzar", -6)
 	_place = Protocol.place_at(at)
 	_forget_animals()
@@ -521,7 +534,13 @@ func _on_travel(door: String, at: Vector3) -> void:
 		if _local and not _journey.busy():
 			_camera.enabled = true
 	elif _doors.has(door):
-		_journey.go(_doors[door], at)
+		if _cup.on():
+			_board = CupBoard.new()
+			# La primera vez, el cartel de la Copa; despues, el mapa que viene.
+			_journey.go(_doors[door], at, _board, _cup.msec_left(), _doors["copa"].portal.image if _cup.number == 0 else "")
+			_board.refresh(_cup, _my_id)
+		else:
+			_journey.go(_doors[door], at)
 
 
 func _on_map_loaded() -> void:
@@ -672,7 +691,7 @@ func _on_arena(state: int, bout: int, winner: String, rows: Array, ticks_left: i
 	if not _local:
 		return
 	var before := _arena.state
-	_arena.change(state, bout, winner, rows, best)
+	_arena.change(state, bout, winner, rows, ticks_left, best)
 	_local.watching = null
 	_mark_teams()
 	match state:
@@ -681,7 +700,7 @@ func _on_arena(state: int, bout: int, winner: String, rows: Array, ticks_left: i
 		Arena.State.FREE:
 			_close_result()
 		Arena.State.OVER:
-			if not _arena.is_out(_my_id):
+			if not _arena.is_out(_my_id) and not _cup.watching():
 				_local.celebrate()
 		Arena.State.RESULT:
 			_open_arena_result(ticks_left, before != Arena.State.RESULT)
@@ -689,7 +708,7 @@ func _on_arena(state: int, bout: int, winner: String, rows: Array, ticks_left: i
 		print("[arena] %s, ronda %d, quedan %d, ganador «%s», empujones recibidos %d, habilidades %d, correcciones %d" % [Arena.State.find_key(state), bout,
 			_arena.standing(), winner, _local.shoves, _local.abilities, _local.corrections])
 		if _local.brain is RunnerBot:
-			if state == Arena.State.COUNTDOWN:
+			if (state == Arena.State.COUNTDOWN or state == Arena.State.FIGHT and before != Arena.State.FIGHT) and not _arena.row_of(_my_id).is_empty():
 				_local.brain.fight(_my_id)
 			elif state == Arena.State.FIGHT and _local.brain.leaves:
 				RunnerBot.came_back = true
@@ -747,7 +766,7 @@ func _on_hens(state: int, score: Array, held: Array, rows: Array, ticks_left: in
 	if _bot and before != state:
 		print("[gallinero] %s, azul %d, rojo %d, gallo %d, empujones recibidos %d, habilidades %d, correcciones %d" % [HenYard.State.find_key(state), score[0] if score else 0, score[1] if score else 0,
 			score[2] if score else 0, _local.shoves, _local.abilities, _local.corrections])
-	if _bot and _local.brain is RunnerBot and state == HenYard.State.PLAY and before != state:
+	if _bot and _local.brain is RunnerBot and state == HenYard.State.PLAY and before != state and _hens.team_of(_my_id) > 0:
 		_local.brain.herd(_my_id)
 		if _local.brain.leaves and not RunnerBot.came_back:
 			RunnerBot.came_back = true
@@ -1018,8 +1037,89 @@ func _rivals() -> Array[FightBrain.Rival]:
 
 ## Quien ha caido mira a otro. Saltar cambia de persona.
 func _watch() -> void:
-	var id := _arena.watched(_my_id, _camera.enabled and Input.is_action_just_pressed("jump"))
+	var next := _camera.enabled and Input.is_action_just_pressed("jump")
+	_local.visual.visible = not _cup.watching()
+	if _cup.state == CupPlan.State.PODIUM and _cup.podium:
+		_local.watching = _cup.podium
+		return
+	if _cup.watching():
+		if next and _cup.state == CupPlan.State.PLAY:
+			_net.send_follow()
+		_local.watching = _remotes.get(_cup.watched)
+		return
+	var id := _arena.watched(_my_id, next)
 	_local.watching = _remotes.get(id)
+
+
+# ---------- La Copa ----------
+
+func _on_cup(state: int, number: int, rows: Array, ticks_left: int, bet: int, tips: Array, won: int) -> void:
+	if not _local or _screen is not Hud:
+		return
+	var before := _cup.state
+	_cup.change(state, number, rows, ticks_left, bet, tips, won)
+	_screen.set_cup(_cup)
+	if _local.brain is RunnerBot:
+		_local.brain.watching = _cup.on() and _cup.is_out(_my_id)
+	match state:
+		CupPlan.State.BETWEEN:
+			if is_instance_valid(_board) and _journey.busy():
+				_board.refresh(_cup, _my_id)
+		CupPlan.State.PLAY:
+			if _journey.busy(): # llega a mitad
+				_begin_match()
+		CupPlan.State.PODIUM:
+			_close_result()
+			_close_wheel_and_menu()
+			_camera.enabled = true
+			_camera.yaw = _cup.podium.global_rotation.y if _cup.podium else _camera.yaw # de frente a ellos
+			_camera.pitch = -0.12
+		CupPlan.State.RESULT:
+			if before != state:
+				_close_wheel_and_menu()
+				_camera.disable()
+			_screen.show_cup_result(_cup, _my_id, ticks_left, before != state)
+			if before != state:
+				_pad.focus_screen()
+		CupPlan.State.FREE:
+			_close_result()
+	if _bot and before != state:
+		print("[copa] %s, ronda %d, %s, correcciones %d" % [CupPlan.State.find_key(state), number + 1, "eliminado" if _cup.is_out(_my_id) else "dentro", _local.corrections])
+		if _cup.can_bet(_my_id):
+			_net.send_bet()
+		elif state == CupPlan.State.RESULT:
+			print("[copa] campeón %s, apuestas %s" % [_cup.champion()[2], tips])
+
+
+func _close_wheel_and_menu() -> void:
+	if _screen is Hud and _screen.menu_open():
+		_toggle_menu()
+
+
+func _on_watch(id: int, who: String) -> void:
+	if not _local:
+		return
+	var first := not _cup.watching()
+	_cup.watch(id, who)
+	if _bot:
+		print("[copa] mira a %s" % who)
+		if first:
+			get_tree().create_timer(4).timeout.connect(_net.send_follow)
+
+
+## Lo que ya has terminado: abre los portales cerrados.
+func _on_finished(doors: Array) -> void:
+	var fresh := not _finished.is_empty()
+	for d: Door in _doors.values():
+		if not d.portal or d.portal.needs.is_empty():
+			continue
+		var left := d.missing(doors)
+		if left.is_empty() and fresh and not d.missing(_finished).is_empty() and _screen is Hud:
+			_screen.notify_player("¡Se ha abierto el portal «%s»!" % d.title)
+			Sfx.play_ui("carrera_record", -8)
+		if _portals.has(d.id):
+			_portals[d.id].missing = PackedStringArray(left.map(_title_of))
+	_finished = doors
 
 
 func _on_player_joined(id: int, c: CharacterData) -> void:
@@ -1050,6 +1150,8 @@ func _clear_world() -> void:
 	_flags.reset()
 	_hens.reset()
 	_dominion.reset()
+	_cup.reset()
+	_finished = []
 	if _ghost:
 		_ghost.stop()
 	if _local:
@@ -1078,6 +1180,9 @@ func _toggle_menu() -> void:
 		_close_match()
 		return
 	if _screen.result_open():
+		if _cup.on() and _cup.state != CupPlan.State.RESULT:
+			_close_result() # entre rondas no se sale por descuido: para eso esta el menu
+			return
 		_race_quit()
 		return
 	var open: bool = not _screen.menu_open()
@@ -1149,6 +1254,12 @@ func _on_fauna(data: PackedByteArray) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if _journey.busy() and _cup.can_bet(_my_id):
+		if e.is_action_pressed("push"):
+			_net.send_bet()
+		elif e.is_action_pressed("pad_back") or e.is_action_pressed("menu"):
+			_net.send_quit()
+		return
 	if _camera.enabled:
 		var extra := 4 if e is InputEventJoypadButton and Input.is_action_pressed("pad_more_emotes") else 0
 		for i in Emotes.ALL.size():
@@ -1235,6 +1346,7 @@ func _process(delta: float) -> void:
 		_screen.refresh_flags(_flags, _my_id, _local.motor)
 		_screen.refresh_hens(_hens, _my_id, _local.motor)
 		_screen.refresh_dominion(_dominion, _my_id, _local.motor)
+		_screen.refresh_cup(_cup, _my_id)
 		_screen.refresh_moves(_local.motor, _local.motor.can_fight() and not _arena.is_out(_my_id) and _arena.state != Arena.State.RESULT)
 
 

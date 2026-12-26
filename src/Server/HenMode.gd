@@ -77,6 +77,11 @@ func _on_removed(p: ServerPlayer) -> void:
 	super(p)
 
 
+func _on_swapped(old: ServerPlayer, new: ServerPlayer) -> void:
+	_reaching.erase(old)
+	super(old, new)
+
+
 func moved(p: ServerPlayer) -> void:
 	if state != State.PLAYING or not _playing(p):
 		return

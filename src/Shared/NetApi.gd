@@ -22,6 +22,8 @@ signal rematch_received(peer: int)
 signal quit_received(peer: int)
 signal race_return_received(peer: int)
 signal call_received(peer: int, what: int)
+signal bet_received(peer: int)
+signal follow_received(peer: int)
 
 @rpc("any_peer") func ToServerLogin(version: int, token: String) -> void:
 	if _serves(): login_received.emit(_sender(), version, token)
@@ -53,6 +55,11 @@ signal call_received(peer: int, what: int)
 ## Un aviso rapido a tu equipo. what es un FlagField.Call.
 @rpc("any_peer") func ToServerCall(what: int) -> void:
 	if _serves(): call_received.emit(_sender(), what)
+## En la Copa, quien ya no juega: apostar por el siguiente de la lista, y mirar al siguiente. Sin datos: no hay en que mentir.
+@rpc("any_peer") func ToServerBet() -> void:
+	if _serves(): bet_received.emit(_sender())
+@rpc("any_peer") func ToServerFollow() -> void:
+	if _serves(): follow_received.emit(_sender())
 # Los datos que cambian 60 veces por segundo van sin garantia de entrega: si uno se pierde, ya viene otro.
 @rpc("any_peer", "call_remote", "unreliable", 1) func ToServerInput(data: PackedByteArray) -> void:
 	if _serves(): input_received.emit(_sender(), data)
@@ -65,6 +72,8 @@ func send_delete(id: String) -> void: _send(1, ToServerDelete, [id])
 func send_enter(id: String) -> void: _send(1, ToServerEnter, [id])
 func send_leave() -> void: _send(1, ToServerLeave, [])
 func send_call_out(what: int) -> void: _send(1, ToServerCall, [what])
+func send_bet() -> void: _send(1, ToServerBet, [])
+func send_follow() -> void: _send(1, ToServerFollow, [])
 func send_race_return() -> void: _send(1, ToServerRaceReturn, [])
 func send_join(door: String, kind: Join, bots: int, level: int, teams: bool) -> void: _send(1, ToServerJoin, [door, kind, bots, level, teams])
 func send_accept() -> void: _send(1, ToServerAccept, [])
@@ -106,6 +115,9 @@ signal hen_news_received(what: int, team: int, who: String, rooster: bool)
 signal zones_received(state: int, score: Array, zones: Array, rows: Array, ticks_left: int)
 signal zone_news_received(what: int, zone: int, team: int, who: String)
 signal call_heard(id: int, what: int)
+signal finished_received(doors: Array)
+signal cup_received(state: int, number: int, rows: Array, ticks_left: int, bet: int, tips: Array, won: int)
+signal watch_received(id: int, who: String)
 
 @rpc func ToClientCharacters(list: Array) -> void: characters_received.emit(list)
 @rpc func ToClientError(message: String) -> void: error_received.emit(message)
@@ -140,6 +152,10 @@ signal call_heard(id: int, what: int)
 	zones_received.emit(state, score, zones, rows, ticks_left)
 @rpc func ToClientZoneNews(what: int, zone: int, team: int, who: String) -> void: zone_news_received.emit(what, zone, team, who)
 @rpc func ToClientCall(id: int, what: int) -> void: call_heard.emit(id, what)
+@rpc func ToClientFinished(doors: Array) -> void: finished_received.emit(doors)
+@rpc func ToClientCup(state: int, number: int, rows: Array, ticks_left: int, bet: int, tips: Array, won: int) -> void:
+	cup_received.emit(state, number, rows, ticks_left, bet, tips, won)
+@rpc func ToClientWatch(id: int, who: String) -> void: watch_received.emit(id, who)
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientSnapshot(data: PackedByteArray) -> void:
 	_delayed(snapshot_received.emit.bind(data))
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientFauna(data: PackedByteArray) -> void:
@@ -178,7 +194,7 @@ func send_match_waiting(peer: int, missing: Array) -> void: _send(peer, ToClient
 ## Los portales que conoces; found es el que acabas de descubrir, o "".
 func send_portals(peer: int, known: Array, found: String) -> void: _send(peer, ToClientPortals, [known, found])
 ## state es un Arena.State. rows: lista de [id, nombre, equipo, rondas ganadas, rivales tirados, ha caido], de mejor a peor.
-## winner: quien gana la ronda o la partida, o "" si hay empate. best: record de oleadas, o -1 si no es supervivencia.
+## En FIGHT, ticks_left son los que lleva la ronda. winner: quien gana la ronda o la partida, o "" si hay empate. best: record de oleadas, o -1 si no es supervivencia.
 func send_arena(peer: int, state: int, bout: int, winner: String, rows: Array, ticks_left: int, best: int) -> void:
 	_send(peer, ToClientArena, [state, bout, winner, rows, ticks_left, best])
 ## Tu empujon ha dado a alguien. Al empujado se lo dice su foto.
@@ -207,6 +223,15 @@ func send_zones(peer: int, state: int, score: Array, zones: Array, rows: Array, 
 func send_zone_news(peer: int, what: int, zone: int, team: int, who: String) -> void: _send(peer, ToClientZoneNews, [what, zone, team, who])
 ## Alguien de tu equipo avisa.
 func send_call(peer: int, id: int, what: int) -> void: _send(peer, ToClientCall, [id, what])
+## Las puertas en las que ya has terminado una partida: abren los portales cerrados.
+func send_finished(peer: int, doors: Array) -> void: _send(peer, ToClientFinished, [doors])
+## Como va la Copa, cada vez que algo cambia. state es un CupPlan.State; number, la ronda, desde 0; rows, lista de
+## [sitio, id de quien lo ocupa, nombre, ronda en la que cayo o -1, puesto], de mejor a peor; bet, el sitio por el que
+## apuestas, o -1; tips, al final, [nombre, aciertos, apuestas]; won, las Copas que has ganado.
+func send_cup(peer: int, state: int, number: int, rows: Array, ticks_left: int, bet: int, tips: Array, won: int) -> void:
+	_send(peer, ToClientCup, [state, number, rows, ticks_left, bet, tips, won])
+## A quien estas mirando.
+func send_watch(peer: int, id: int, who: String) -> void: _send(peer, ToClientWatch, [id, who])
 func send_snapshot(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientSnapshot, [data])
 func send_fauna(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientFauna, [data])
 

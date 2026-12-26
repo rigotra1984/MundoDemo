@@ -21,6 +21,8 @@ var shoves := 0 # veces que otro te ha hecho algo: tampoco se pueden predecir, y
 var seen := 0
 ## Si se asigna, la camara sigue a este en vez de a ti.
 var watching: Node3D
+## La camara no se mueve: el servidor ya te ha llevado a otro sitio, pero la pantalla de carga aun no lo tapa.
+var still_camera := false
 ## Si se asigna (modo --bot), decide los inputs en lugar del teclado o el mando.
 var brain: BotBrain
 
@@ -246,6 +248,7 @@ func _process(delta: float) -> void:
 	visual.play(motor.anim)
 	visual.animate(delta)
 	visual.update_tilt(motor.velocity.y, delta)
-	if brain:
+	if brain and not watching:
 		_camera.yaw = lerp_angle(_camera.yaw, motor.yaw, 1 - exp(-3 * delta))
-	_camera.follow(watching.global_position if watching else global_position, delta)
+	if not still_camera:
+		_camera.follow(watching.global_position if watching else global_position, delta)

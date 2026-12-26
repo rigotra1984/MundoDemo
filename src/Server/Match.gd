@@ -19,6 +19,11 @@ var place := 0 # el hueco de ese mapa: ver Protocol.origin_of
 var level := 1 # de los bots
 var alone := false # una sola persona y ningun bot: contrarreloj, supervivencia...
 var teams := false # por equipos, si el modo los tiene
+## La Copa de la que es una ronda, o null. Entonces no hay revancha: lo que sigue lo decide ella.
+var cup: Cup
+var opens_at := 0 # no empieza antes de este tick, aunque esten todos
+## Quien mira sin jugar. No cuentan para nada.
+var watchers: Array[ServerPlayer] = []
 
 var _maker: MatchMaker
 var _net: NetApi
@@ -54,11 +59,58 @@ func remove(p: ServerPlayer) -> void:
 	players.erase(p)
 	_ready_ids.erase(p.id)
 	p.game = null
-	if people().is_empty():
+	_unfollow(p)
+	if people().is_empty() and watchers.is_empty():
 		state = State.CLOSED
 	_on_removed(p)
 	if state == State.WAITING:
 		_tell_missing()
+
+
+## Otro ocupa su sitio, con todo lo que llevaba hecho. Los dos tienen ya su cuerpo.
+func swap(old: ServerPlayer, new: ServerPlayer) -> void:
+	players[players.find(old)] = new
+	_ready_ids.erase(old.id)
+	old.game = null
+	new.game = self
+	_unfollow(old)
+	_on_swapped(old, new)
+	if not old.is_bot():
+		_send_free(old.id)
+	if state == State.WAITING:
+		_tell_missing()
+
+
+func watch(p: ServerPlayer) -> void:
+	watchers.append(p)
+	p.watched = self
+	p.follows = null
+
+
+func unwatch(p: ServerPlayer) -> void:
+	watchers.erase(p)
+	p.watched = null
+	p.follows = null
+	_send_free(p.id)
+
+
+func _unfollow(p: ServerPlayer) -> void:
+	for w in watchers:
+		if w.follows == p:
+			w.follows = null
+
+
+## A quien hay que contarle como va: las personas que juegan y quien mira, si ya ha cargado.
+func audience() -> Array[ServerPlayer]:
+	return people() + watchers.filter(func(p: ServerPlayer) -> bool: return not p.traveling)
+
+
+## A quien le interesa lo que le pasa a alguien: a el, si es una persona, y a quien lo sigue.
+func viewers(p: ServerPlayer) -> Array[ServerPlayer]:
+	var list: Array[ServerPlayer] = watchers.filter(func(w: ServerPlayer) -> bool: return w.follows == p)
+	if not p.is_bot():
+		list.append(p)
+	return list
 
 
 ## Ya puede empezar: cargo el mapa. En el resultado, pide revancha.
@@ -81,10 +133,10 @@ func step(tick: int) -> void:
 	var late := tick >= _until
 	match state:
 		State.WAITING:
-			if waiting.is_empty() or late:
+			if waiting.is_empty() and tick >= opens_at or late:
 				for p: ServerPlayer in waiting:
 					_maker.expel(p, "El mapa tardó demasiado en cargar.")
-					if state != State.CLOSED:
+					if state != State.CLOSED and not cup: # la Copa ya ha puesto el suyo
 						_maker.add_bot(self)
 				_begin()
 		State.COUNTDOWN:
@@ -98,7 +150,7 @@ func step(tick: int) -> void:
 			else:
 				_on_step()
 		State.RESULT:
-			if waiting.is_empty() or late:
+			if not cup and (waiting.is_empty() or late):
 				for p: ServerPlayer in waiting:
 					_maker.expel(p)
 				_begin()
@@ -127,6 +179,9 @@ func finish() -> void:
 	state = State.RESULT
 	_until = _tick + RESULT_SECONDS * Protocol.TICK_RATE
 	_ready_ids.clear()
+	for p in people():
+		if _completed(p):
+			_maker.completed(p, door.id)
 	_on_result()
 
 
@@ -150,6 +205,30 @@ func _on_countdown() -> void: pass
 func _on_play() -> void: pass
 func _on_step() -> void: pass
 func _on_result() -> void: pass
+
+## Uno sale y otro ocupa su sitio, en cualquier momento antes del resultado. new es persona o bot, igual que old.
+func _on_swapped(_old: ServerPlayer, _new: ServerPlayer) -> void: pass
+
+## Ya no juega ni mira: que su pantalla lo olvide.
+func _send_free(_peer: int) -> void: pass
+
+## Los jugadores, de mejor a peor.
+func ranking() -> Array[ServerPlayer]: return players.duplicate()
+
+## Si cuenta como partida terminada para esa persona. Hace falta para abrir los portales cerrados.
+func _completed(_p: ServerPlayer) -> bool: return true
+
+## Donde espera el cuerpo de quien mira. Nadie lo ve.
+func stand() -> Transform3D: return Transform3D.IDENTITY
+
+## Todo el estado, a quien llega a mirar.
+func show_to(_p: ServerPlayer) -> void: pass
+
+## A quien se puede mirar.
+func can_follow(_p: ServerPlayer) -> bool: return true
+
+## Esa persona ha empezado a mirar a otro: lo que tenga que saber de el.
+func followed(_p: ServerPlayer) -> void: pass
 
 ## Donde aparece quien acaba de llegar al mapa.
 func arrival(_p: ServerPlayer) -> Transform3D: return Transform3D.IDENTITY

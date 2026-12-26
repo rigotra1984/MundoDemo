@@ -1940,6 +1940,20 @@ color = Color(0.93, 0.95, 1, 1)
 transform = Transform3D(0.3846, 0, -0.9231, 0, 1, 0, 0.9231, 0, 0.3846, 17, 3.2, -45)
 color = Color(0.93, 0.95, 1, 1)
 
+[node name="PortalCopa" parent="Portales" instance=ExtResource("portal")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -42, 2.2, -11)
+id = "copa"
+mode = "copa"
+title = "Copa del Valle"
+color = Color(0.68, 0.42, 1, 1)
+needs = PackedStringArray("circuito", "gallinero", "arena")
+image = "res://assets/cargas/copa.webp"
+goal = "Tres rondas seguidas: carrera, gallinero y arena. En cada una se queda gente fuera, y al final solo gana uno."
+
+[node name="Poste11" parent="Portales" instance=ExtResource("poste")]
+transform = Transform3D(0.8793, 0, 0.4763, 0, 1, 0, -0.4763, 0, 0.8793, -32.2, 2.4, 0.5)
+color = Color(0.68, 0.42, 1, 1)
+
 [node name="RuinasViejas" type="Node3D" parent="Portales"]
 
 [node name="Columna1" type="StaticBody3D" parent="Portales/RuinasViejas"]

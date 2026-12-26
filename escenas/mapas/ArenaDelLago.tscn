@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://escenas/props/MontanaB.tscn" id="mb"]
 [ext_resource type="PackedScene" path="res://escenas/props/MontanaC.tscn" id="mc"]
 
+[ext_resource type="Script" path="res://src/Shared/Podium.gd" id="podio"]
+
 [sub_resource type="BoxShape3D" id="fondo"]
 size = Vector3(420, 2, 420)
 
@@ -52,6 +54,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 0, 1)
 
 [node name="Bandera2" parent="Arena/Grada" instance=ExtResource("roja")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1, 0, 1)
+
+[node name="Tribuna" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -20)
+script = ExtResource("tarima")
+size = Vector3(8, 0.24, 5)
+legs = 12.0
+
+[node name="Podio" type="StaticBody3D" parent="Arena/Tribuna"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.8)
+script = ExtResource("podio")
 
 [node name="Horizonte" type="Node3D" parent="."]
 

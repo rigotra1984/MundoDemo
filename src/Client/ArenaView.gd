@@ -16,6 +16,7 @@ var arena: Arena
 
 var _start := 0       # valor de tu reloj en el que arranca la ronda, o 0 si aun no se sabe
 var _left := 0
+var _elapsed := 0     # ticks que llevaba la ronda en el ultimo aviso
 var _last_number := 0
 var _watching := 0
 var _creaked := {}    # trozos que ya han crujido
@@ -39,7 +40,8 @@ func reset() -> void:
 	_watching = 0
 
 
-func change(now: int, round_number: int, who_won: String, table: Array, record: int) -> void:
+## ticks_left: peleando, los que lleva la ronda.
+func change(now: int, round_number: int, who_won: String, table: Array, ticks_left: int, record: int) -> void:
 	if now == State.FREE:
 		reset()
 		return
@@ -53,6 +55,10 @@ func change(now: int, round_number: int, who_won: String, table: Array, record: 
 	winner = who_won
 	rows = table
 	best = record
+	if now == State.FIGHT and state != State.FIGHT and state != State.COUNTDOWN:
+		_start = 0
+	if now == State.FIGHT:
+		_elapsed = ticks_left
 	if now == State.FIGHT and state == State.FIGHT:
 		return # solo ha cambiado quien queda
 	state = now as State
@@ -132,6 +138,8 @@ func update(motor: PlayerMotor) -> void:
 		if countdown() != _last_number:
 			_last_number = countdown()
 			Sfx.play_ui("carrera_cuenta", -8)
+	elif state == State.FIGHT and _start == 0: # mira sin jugar, o ha llegado a mitad
+		_start = motor.hold if motor.bout > 0 and not motor.held() else motor.clock - _elapsed
 	if not arena or not Platform.draws:
 		return
 	for s in arena.slabs:

@@ -244,6 +244,13 @@ func add_bot(p: ServerPlayer, spot: Transform3D) -> void:
 			_net.send_player_joined(o.id, p.id, p.character)
 
 
+## Al llegar a una partida que ya tenia bots.
+func show_bots(p: ServerPlayer) -> void:
+	for b in _bots:
+		if b.game and b.game == p.at_match():
+			_net.send_player_joined(p.id, b.id, b.character)
+
+
 func remove_bot(p: ServerPlayer) -> void:
 	_bots.erase(p)
 	p.motor.queue_free()
@@ -329,9 +336,10 @@ func _physics_process(_delta: float) -> void:
 	if _tick % Protocol.TICKS_PER_FAUNA == 0:
 		for p in humans:
 			# Solo los de su sitio: el valle o, si los hay, los de su partida.
-			var sim := p.game.fauna() if p.away and p.game else null if p.away else _fauna
+			var match_ := p.at_match()
+			var sim := match_.fauna() if p.away and match_ else null if p.away else _fauna
 			if sim:
-				_net.send_fauna(p.id, Fauna.pack(_tick, p.game.place if p.away else 0, sim.near(p.motor.global_position, Protocol.FAUNA_RADIUS)))
+				_net.send_fauna(p.id, Fauna.pack(_tick, match_.place if p.away else 0, sim.near(_eyes(p).motor.global_position, Protocol.FAUNA_RADIUS)))
 
 
 ## Red de seguridad para quien se cae fuera del mapa.
@@ -359,19 +367,27 @@ func _step_fauna(humans: Array[ServerPlayer]) -> void:
 	_fauna.step(list)
 
 
+## Desde donde ve el mundo: el mismo o, si esta mirando una partida, a quien sigue.
+static func _eyes(p: ServerPlayer) -> ServerPlayer:
+	return p.follows if p.follows else p
+
+
 func _send_snapshots(humans: Array[ServerPlayer]) -> void:
 	const R2 := Protocol.INTEREST_RADIUS * Protocol.INTEREST_RADIUS
 	var everyone := humans + _bots
 	# Todos contra todos: perfecto para decenas de jugadores. Para cientos, reparte el mapa en celdas.
 	for p in humans:
-		var here := p.motor.global_position
+		var here := _eyes(p).motor.global_position
+		var in_match := p.at_match()
 		var snap := Snapshot.new()
 		snap.tick = _tick
 		snap.ack_seq = p.last_processed
 		snap.me = p.motor.capture()
 		for o: ServerPlayer in everyone:
 			var m := o.motor
-			if o == p or m.global_position.distance_squared_to(here) > R2 and not (o.game and o.game == p.game and o.game.always_seen(o)):
+			if o == p or o.traveling or o.watched: # quien viaja o mira no esta en ningun sitio
+				continue
+			if m.global_position.distance_squared_to(here) > R2 and not (o.game and o.game == in_match and o.game.always_seen(o)):
 				continue
 			var r := Snapshot.Remote.new()
 			r.id = o.id
@@ -380,7 +396,7 @@ func _send_snapshots(humans: Array[ServerPlayer]) -> void:
 			r.pitch = m.pitch
 			r.anim = m.anim
 			snap.others.append(r)
-		snap.traps = p.game.traps_for(p) if p.game else _practice.traps_for(p)
+		snap.traps = in_match.traps_for(_eyes(p)) if p.game or p.follows else _practice.traps_for(p)
 		_net.send_snapshot(p.id, snap.pack())
 
 

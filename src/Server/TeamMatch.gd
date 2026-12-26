@@ -56,7 +56,7 @@ func _on_added(p: ServerPlayer) -> void:
 		s.swept_at = 0
 	else:
 		s = _new_seat()
-		s.team = 1 if _count(1) < _count(2) or _count(1) == _count(2) and _people_in(1) <= _people_in(2) else 2
+		s.team = cup.team_of(p) if cup else 1 if _count(1) < _count(2) or _count(1) == _count(2) and _people_in(1) <= _people_in(2) else 2
 	_seats[p.id] = s
 
 
@@ -90,6 +90,41 @@ func _on_removed(p: ServerPlayer) -> void:
 		_enter(bot, bot.motor.clock + (left() if state == State.COUNTDOWN else 1))
 	if state != State.WAITING and state != State.CLOSED:
 		_tell()
+
+
+## Sigue desde su base, con el mismo equipo y lo que llevaba hecho.
+func _on_swapped(old: ServerPlayer, new: ServerPlayer) -> void:
+	_drop_from(old)
+	_combat.leave(old)
+	_seats[new.id] = _seats[old.id]
+	_seats.erase(old.id)
+	_seats[new.id].loading = false
+	if state == State.WAITING:
+		_to_base(new, MotorState.FOREVER, 0)
+	else:
+		_enter(new, new.motor.clock + (left() if state == State.COUNTDOWN else Protocol.TICK_RATE))
+	_tell()
+
+
+## Primero el equipo que gana. Con empate, el que mas haya hecho entre todos y, si no, el de quien mas haya hecho.
+func ranking() -> Array[ServerPlayer]:
+	var order := _order()
+	var first := winner()
+	if first == 0:
+		var sum := [0, 0, 0]
+		for p in order:
+			sum[_seats[p.id].team] += _worth(_seats[p.id])
+		first = _seats[order[0].id].team if sum[1] == sum[2] else 1 if sum[1] > sum[2] else 2
+	var side := func(p: ServerPlayer) -> bool: return _seats[p.id].team == first
+	return order.filter(side) + order.filter(func(p: ServerPlayer) -> bool: return not side.call(p))
+
+
+func stand() -> Transform3D:
+	return _spot(1, 0)
+
+
+func show_to(p: ServerPlayer) -> void:
+	_tell_one(p, _now())
 
 
 ## Se le ha cortado la conexion: su sitio le espera mientras dure la partida.
@@ -175,7 +210,8 @@ func _even_up() -> void:
 # ---------- Partida ----------
 
 func _on_countdown() -> void:
-	_even_up()
+	if not cup: # los suyos ya vienen repartidos
+		_even_up()
 	_kept.clear()
 	extra = false
 	_combat.forget()
@@ -320,9 +356,9 @@ func _in_sight() -> Dictionary:
 
 # ---------- Avisos ----------
 
-## Las personas que ya estan en el mapa.
+## Las personas que ya estan en el mapa, jugando o mirando.
 func _audience() -> Array[ServerPlayer]:
-	return people().filter(func(p: ServerPlayer) -> bool: return _seats.has(p.id) and not _seats[p.id].loading)
+	return audience().filter(func(p: ServerPlayer) -> bool: return p.watched or _seats.has(p.id) and not _seats[p.id].loading)
 
 
 func _tell() -> void:
@@ -350,7 +386,9 @@ func _order() -> Array[ServerPlayer]:
 	order.sort_custom(func(a: ServerPlayer, b: ServerPlayer) -> bool:
 		var x := _worth(_seats[a.id])
 		var y := _worth(_seats[b.id])
-		return x > y if x != y else a.id > b.id)
+		if x != y:
+			return x > y
+		return cup.seed_of(a) < cup.seed_of(b) if cup else a.id > b.id)
 	return order
 
 
@@ -363,7 +401,7 @@ func call_out(p: ServerPlayer, what: int) -> void:
 	s.call_at = _tick
 	_assign()
 	for o in _audience():
-		if _seats[o.id].team == s.team:
+		if o.game and _seats[o.id].team == s.team:
 			_net.send_call(o.id, p.id, what)
 
 
@@ -401,6 +439,3 @@ func _worth(_s: TeamSeat) -> int: return 0
 
 ## Todo el estado, a una persona. what es un FlagField.State o su igual.
 func _tell_one(_p: ServerPlayer, _what: int) -> void: pass
-
-## Ya no juega: que su pantalla lo olvide.
-func _send_free(_peer: int) -> void: pass

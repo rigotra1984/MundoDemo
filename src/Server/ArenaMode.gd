@@ -68,9 +68,65 @@ func _on_removed(p: ServerPlayer) -> void:
 	_fighters.erase(p.id)
 	_combat.leave(p)
 	if not p.is_bot():
-		_net.send_arena(p.id, Arena.State.FREE, 0, "", [], 0, -1)
+		_send_free(p.id)
 		if state == State.PLAYING or state == State.RESULT:
 			_tell_again()
+
+
+func _send_free(peer: int) -> void:
+	_net.send_arena(peer, Arena.State.FREE, 0, "", [], 0, -1)
+
+
+## Sigue donde estaba el otro, o en la grada si ya habia caido.
+func _on_swapped(old: ServerPlayer, new: ServerPlayer) -> void:
+	var f := _fighters[old.id]
+	_fighters.erase(old.id)
+	_fighters[new.id] = f
+	_combat.leave(old)
+	if _winner == str(old.id):
+		_winner = str(new.id)
+	f.heard_at = _tick
+	f.heard = new.last_processed
+	f.last_strike = 0
+	f.last_used = 0
+	var clock := new.motor.clock
+	if f.out:
+		f.seated = true
+		new.place(arena.seat(players.find(new)), MotorState.FOREVER)
+	elif state == State.WAITING:
+		new.place(arena.spot(players.find(new), players.size()), MotorState.FOREVER)
+	else: # el suelo se hunde segun hold: tiene que ser el principio de la ronda
+		var at := Transform3D(Basis(Vector3.UP, old.motor.yaw), old.motor.global_position)
+		new.place(at, clock + left() if state == State.COUNTDOWN else clock - (_tick - _started), _bout)
+	if new.is_bot():
+		(new.brain as FightBrain).start(arena, level, new.id, _side(new))
+	else:
+		_net.send_turned(new.id, new.motor.yaw)
+	_tell(_now())
+
+
+func _now() -> Arena.State:
+	match state:
+		State.WAITING: return Arena.State.WAITING
+		State.COUNTDOWN: return Arena.State.COUNTDOWN
+		State.RESULT: return Arena.State.RESULT
+	return Arena.State.OVER if _over_at > 0 else Arena.State.FIGHT
+
+
+func ranking() -> Array[ServerPlayer]:
+	return _order()
+
+
+func stand() -> Transform3D:
+	return arena.seat(0)
+
+
+func show_to(p: ServerPlayer) -> void:
+	_tell_one(p, _now())
+
+
+func can_follow(p: ServerPlayer) -> bool:
+	return not _fighters[p.id].out
 
 
 func arrival(p: ServerPlayer) -> Transform3D:
@@ -317,7 +373,9 @@ func _order() -> Array[ServerPlayer]:
 			return x.wins > y.wins
 		if x.team != y.team:
 			return x.team < y.team
-		return x.knocks > y.knocks if x.knocks != y.knocks else a.id > b.id)
+		if x.knocks != y.knocks:
+			return x.knocks > y.knocks
+		return cup.seed_of(a) < cup.seed_of(b) if cup else a.id > b.id)
 	return order
 
 
@@ -354,12 +412,12 @@ func rescue(p: ServerPlayer) -> void:
 # ---------- Avisos ----------
 
 func _tell(what: Arena.State) -> void:
-	for p in people():
+	for p in audience():
 		_tell_one(p, what)
 
 
 func _tell_again() -> void:
-	_tell(Arena.State.RESULT if state == State.RESULT else Arena.State.OVER if _over_at > 0 else Arena.State.FIGHT)
+	_tell(_now())
 
 
 func _tell_one(p: ServerPlayer, what: Arena.State) -> void:
@@ -368,4 +426,4 @@ func _tell_one(p: ServerPlayer, what: Arena.State) -> void:
 		var f := _fighters[o.id]
 		rows.append([o.id, o.character.name, f.team, f.wins, f.knocks, f.out])
 	var winner := "" if _winner == "" or what < Arena.State.OVER else _name_of(_winner)
-	_net.send_arena(p.id, what, _bout, winner, rows, left(), _best if alone else -1)
+	_net.send_arena(p.id, what, _bout, winner, rows, _tick - _started if what == Arena.State.FIGHT else left(), _best if alone else -1)

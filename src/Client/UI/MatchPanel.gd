@@ -17,6 +17,7 @@ const TEXTS := {
 	"banderas": ["", "Partida con bots", "Partida con más gente"],
 	"gallinero": ["", "Partida con bots", "Partida con más gente"],
 	"dominio": ["", "Partida con bots", "Partida con más gente"],
+	"copa": ["", "Copa con bots", "Copa con más gente"],
 	"arena": ["Supervivencia: oleadas de bots", "Combate con bots", "Combate con más gente"],
 }
 
@@ -64,7 +65,7 @@ func _ready() -> void:
 		box.add_child(Ui.slider(door.sizes()[0] / 2, door.most() / 2, 1, _side, func(v: float) -> void:
 			_side = int(v)
 			_refresh()))
-	else:
+	elif not door.is_cup():
 		box.add_child(Ui.slider(1, door.most() - 1, 1, mini(_bots, door.most() - 1), func(v: float) -> void:
 			_bots = int(v)
 			_refresh()))
@@ -91,7 +92,7 @@ func _choose(kind: NetApi.Join) -> void:
 
 
 func _refresh() -> void:
-	_bots_text.text = "Equipos: %d contra %d" % [_side, _side] if door.always_teams() else "Bots: %d" % mini(_bots, door.most() - 1)
+	_bots_text.text = "%d participantes, con bots en los huecos" % CupPlan.SIZE if door.is_cup() else "Equipos: %d contra %d" % [_side, _side] if door.always_teams() else "Bots: %d" % mini(_bots, door.most() - 1)
 	if _teams_button:
 		_teams_button.text = "Equipos: 2 contra 2 o 3 contra 3" if _teams else "Equipos: no, todos contra todos"
 	_level_button.text = "Nivel de los bots: %s" % RaceBrain.LEVELS[_level].name

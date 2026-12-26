@@ -264,7 +264,7 @@ func _show_all() -> void:
 ## team: de quien es (o era) la zona, o a quien le falta poco. Que hay disputa solo lo oyen sus dueños.
 func _announce(what: DominionField.News, zone: int, team: int, who: ServerPlayer) -> void:
 	for p in _audience():
-		if what != N.CONTESTED or _seats[p.id].team == team:
+		if what != N.CONTESTED or p.game and _seats[p.id].team == team:
 			_net.send_zone_news(p.id, what, zone, team, who.character.name if who else "")
 
 
