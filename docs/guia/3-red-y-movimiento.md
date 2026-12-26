@@ -163,7 +163,7 @@ flowchart LR
     X(["se dibuja aquí:<br/>50 ms"]) -.-> B
 ```
 
-Los animales usan la misma técnica (`AnimalVisual`) con 200 ms, porque sus fotos llegan cada 100 ms.
+Los animales usan la misma técnica (`AnimalVisual`) con 200 ms, porque sus fotos llegan cada 100 ms. Las arañas de la cueva profunda atacan, así que las suyas van más seguidas: con cada foto de los jugadores.
 
 ## Los mensajes
 
@@ -171,7 +171,7 @@ Todos están en `src/Shared/NetApi.gd`. Hay dos clases:
 
 | Clase | Para qué | Mensajes |
 |---|---|---|
-| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores, carrera (estado, punto, puesto, resultado, tabla, cartel; volver), partidas (puerta, espera, aviso, viaje, quién falta, portales, arena, empujón acertado; apuntarse, aceptar, mapa cargado, revancha, salir), banderas (estado, noticias y avisos al equipo), gallinero (estado y noticias), dominio (estado y noticias), copa (tabla, a quién miras, qué modos has terminado; apostar y mirar a otro) |
+| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores, carrera (estado, punto, puesto, resultado, tabla, cartel; volver), partidas (puerta, espera, aviso, viaje, quién falta, portales, arena, empujón acertado; apuntarse, aceptar, mapa cargado, revancha, salir), banderas (estado, noticias y avisos al equipo), gallinero (estado y noticias), dominio (estado y noticias), cueva (estado, noticias y marcas en el suelo), premios (los tuyos y lo que llevas hecho; cambiar de aspecto), copa (tabla, a quién miras, qué modos has terminado; apostar y mirar a otro) |
 | **Sin garantía** (`unreliable`) | Lo que se repite: si uno se pierde, ya viene otro | Inputs (60/s), fotos (20/s), animales (10/s), ping (1/s) |
 
 La entrada al mundo:
@@ -234,9 +234,10 @@ Por viajar como bytes, `pack`/`unpack` y `write`/`read` deben coincidir campo a 
 
 - El cliente no manda posiciones: no puede teletransportarse.
 - Cada tick da permiso para **un** movimiento, acumulable hasta 20 (`credits`). Mandar inputs más rápido no te hace correr más, y un tirón de red se puede recuperar.
-- En una partida, el cliente solo puede pedir: apuntarse (y solo si está en la puerta), aceptar, revancha, volver al punto y salir. Los puntos y el tiempo los decide `RaceMode` con los ticks del servidor; los golpes y las caídas, `ArenaMode`; las banderas, `FlagMode`; las gallinas, `HenMode`; las zonas, `DominionMode`. Los avisos al equipo van con un tope de uno por segundo y solo llegan a los tuyos.
+- En una partida, el cliente solo puede pedir: apuntarse (y solo si está en la puerta), aceptar, revancha, volver al punto y salir. Los puntos y el tiempo los decide `RaceMode` con los ticks del servidor; los golpes y las caídas, `ArenaMode`; las banderas, `FlagMode`; las gallinas, `HenMode`; las zonas, `DominionMode`; las arañas y los caídos, `CaveMode`. Los avisos al equipo van con un tope de uno por segundo y solo llegan a los tuyos.
 - Quien mira una partida no puede hacer nada en ella: el servidor no lo tiene como jugador. Solo se le hace caso a cambiar de persona, a apostar entre rondas (y solo si ya ha caído) y a salir.
 - Un portal cerrado lo comprueba el servidor al apuntarse. En un grupo entra quien lo tenga abierto.
+- Cada personaje lleva solo lo que su cuenta ha ganado: al crearlo o cambiarlo, el servidor quita lo que no sea suyo (`Awards.strip`). Un gesto que no tiene, pedido a mano, no se hace.
 - Las recargas del empujón y de la habilidad van dentro de `simulate`: pedirlo 60 veces por segundo da uno por segundo.
 - Todo lo que llega se valida: `PlayerInput.unpack`, `CharacterData.from_dict` y `validate_name`.
 

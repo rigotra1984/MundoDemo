@@ -44,35 +44,36 @@ Cada empujón al pozo termina una fase. Las columnas vuelven a salir si se acaba
 
 ### 9.1 La cueva en bruto
 
-- [ ] `escenas/mapas/CuevaProfunda.tscn` con salas de suelo llano, pasillos y vacío. Las piezas, del mismo paquete que ya se usa (KayKit Dungeon Remastered) o hechas por código
-- [ ] Tramo de trampas con los obstáculos que ya hay: troncos, mazos y balsas
-- [ ] Se recorre entera sin enemigos y con bots *(y jugada en bruto, tú)*
-- [ ] Portal, imagen, objetivo y consejos de la pantalla de carga
+- [x] `escenas/mapas/CuevaProfunda.tscn` con salas de suelo llano, pasillos y vacío. Las piezas, del mismo paquete que ya se usa (KayKit Dungeon Remastered) o hechas por código
+- [x] Tramo de trampas con los obstáculos que ya hay: troncos, mazos y balsas
+- [x] Se recorre entera sin enemigos y con bots
+- [ ] Jugada en bruto *(tú)*
+- [x] Portal, imagen, objetivo y consejos de la pantalla de carga
 
 ### 9.2 Enemigos
 
 Los animales de hoy no tocan a nadie, y `Combat` solo conoce a `ServerPlayer`.
 
-- [ ] `src/Server/EnemySim.gd`: aparecer, elegir a quién, perseguir, **avisar**, atacar, quedar aturdido y volver
-- [ ] `Combat` admite objetivos que no son jugadores. La arena da los mismos resultados que antes (`torneo.sh`)
-- [ ] Todo ataque se anuncia al menos medio segundo antes, y con `LAG=150` sigue dando tiempo a esquivar
-- [ ] Viajan como la fauna, con posición relativa al mapa (etapa 6), más a menudo y con sus ataques
-- [ ] Al jugador golpeado le sube `pushes`, para que no cuente como corrección
-- [ ] Araña pequeña y después tejedora. El modelo ya trae ataque, salto y muerte
-- [ ] No se quedan atascadas en puertas ni caen solas al vacío
+- [x] `src/Server/EnemySim.gd`: aparecer, elegir a quién, perseguir, **avisar**, atacar, quedar aturdido y volver
+- [x] `Combat` admite objetivos que no son jugadores. La arena da los mismos resultados que antes (`torneo.sh`)
+- [x] Todo ataque se anuncia al menos medio segundo antes, y con `LAG=150` sigue dando tiempo a esquivar
+- [x] Viajan como la fauna, con posición relativa al mapa (etapa 6), más a menudo y con sus ataques
+- [x] Al jugador golpeado le sube `pushes`, para que no cuente como corrección
+- [x] Araña pequeña y después tejedora. El modelo ya trae ataque, salto y muerte
+- [x] No se quedan atascadas en puertas ni caen solas al vacío
 
 ### 9.3 El modo
 
-- [ ] `src/Server/CaveMode.gd` sobre `Match`: tramos, puntos de control, caídos y repetición
-- [ ] Recuperar a un compañero, con aviso de dónde está
-- [ ] Cuántas arañas salen depende de cuántos sois
-- [ ] Final provisional: una última oleada en la sala del jefe
-- [ ] Bots que siguen al grupo, pelean y recuperan, pero no van por delante de las personas
+- [x] `src/Server/CaveMode.gd` sobre `Match`: tramos, puntos de control, caídos y repetición
+- [x] Recuperar a un compañero, con aviso de dónde está
+- [x] Cuántas arañas salen depende de cuántos sois
+- [x] Final provisional: una última oleada en la sala del jefe
+- [x] Bots que siguen al grupo, pelean y recuperan, pero no van por delante de las personas
 
 ### 9.4 Prueba de la entrega A
 
-- [ ] Cuatro bots la terminan, con y sin `LAG=150`; correcciones en 0
-- [ ] Casos: caen todos en el mismo tick, se desconecta quien estaba recuperando a otro, y se va todo el mundo
+- [x] Cuatro bots la terminan, con y sin `LAG=150`; correcciones en 0
+- [x] Casos: caen todos en el mismo tick, se desconecta quien estaba recuperando a otro, y se va todo el mundo
 
 ## Entrega B: la araña grande
 
@@ -83,20 +84,34 @@ Los animales de hoy no tocan a nadie, y `Combat` solo conoce a `ServerPlayer`.
 
 ### 9.6 El jefe entero
 
-- [ ] Fases en el servidor, con el reloj de la partida. Quien vuelve a mitad ve la fase correcta
-- [ ] Trozos del suelo con el `Slab` de la arena
-- [ ] Avisos claros: postura, sonido y marca en el suelo. Que no dependa solo del color
-- [ ] Entrada del jefe, cambio de fase y final con cofre
-- [ ] Bots que esquivan, se colocan delante de una columna y empujan
+- [x] Fases en el servidor, con el reloj de la partida. Quien vuelve a mitad ve la fase correcta
+- [x] Trozos del suelo con el `Slab` de la arena
+- [x] Avisos claros: postura, sonido y marca en el suelo. Que no dependa solo del color
+- [x] Entrada del jefe, cambio de fase y final con cofre
+- [x] Bots que esquivan, se colocan delante de una columna y empujan
 
 ### 9.7 Prueba de la entrega B
 
-- [ ] Bots con 1, 2, 3 y 4 jugadores: el jefe siempre acaba vencido o venciendo, nunca parado
-- [ ] Porcentaje de victorias de los bots en cada caso, para ajustar la dificultad
+- [x] Bots con 1, 2, 3 y 4 jugadores: el jefe siempre acaba vencido o venciendo, nunca parado
+- [x] Porcentaje de victorias de los bots en cada caso, para ajustar la dificultad
+
+## Cómo quedó
+
+- Las piezas nuevas están en la guía: [quién hace qué](../guia/2-arquitectura.md#partidas), [el mapa](../guia/4-mundo-y-animales.md#la-cueva-profunda), [lo que se ve](../guia/5-cliente.md#el-asalto-a-la-cueva) y [cómo cambiarla](../guia/6-recetas.md#cambiar-el-asalto-a-la-cueva).
+- **Las dos entregas se hicieron seguidas**, sin parar a jugar entre una y otra. Por eso el jefe no se probó antes con una caja: se hizo ya con la araña, y falta tu opinión de si la primera fase divierte.
+- **Dura menos de lo previsto:** entre 2 y 5 minutos con bots, y no 8. Los bots no exploran ni se equivocan como una persona, pero si se queda corta lo más fácil es subir el número de arañas en los nidos.
+- **Los bots ganan casi siempre.** En solitario, 40 de 40, y 36 sin repetir ningún tramo; con 2, 3 y 4, todas las jugadas (6 de cada). Puede ser fácil: se ajusta arriba en `EnemySim.gd`.
+- **El portal** está en un rincón nuevo de la cueva del valle, detrás del cofre.
+- **La araña grande** es más roja que las demás y le brillan los ojos: con su color de siempre no se la veía en la oscuridad.
+- **Dos fallos que cazó la prueba**, corregidos y con su comprobación: al volver a mitad, el servidor contaba la partida a quien aún cargaba el mapa; y la araña grande no veía a quien se apoyaba en el mismo filo de la sala, así que la partida se paraba.
+- **La arena sigue igual:** `torneo.sh` da lo mismo antes y después, con diferencias propias del azar. El Caballero ya estaba cerca del límite del 60 % (58,6 % antes, 59,9 % ahora).
+- **Prueba:** `probar.sh` juega una cueva entera con tres bots, sus casos raros y partidas con 1, 2, 3 y 4. Online, dos personas simuladas, y una se va y recupera su sitio.
+
+**Falta por mirar o decidir** *(tú)*: si divierte, la dificultad y la duración, si se entiende por qué caes, los sonidos (hechos por código), el mando y los FPS en la PS4.
 
 ## Lista cuando
 
-- [ ] Se puede terminar solo y con 4
+- [x] Se puede terminar solo y con 4
 - [ ] Cuando pierdes, sabes por qué *(tú)*
 - [ ] El jefe no baja de los FPS acordados en la etapa 0 *(tú)*
 - [ ] [Lista de cierre](README.md#lista-de-cierre-igual-para-todas), en cada entrega

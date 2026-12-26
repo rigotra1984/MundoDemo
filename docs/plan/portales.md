@@ -16,7 +16,7 @@ Las posiciones son aproximadas; el sitio exacto se decide en el editor.
 | Gran Gallinero | Afueras de la aldea, junto a un corral | -58, 20 | A un paso de la aldea | Verde claro | 6 |
 | Dominio | Ruinas en el bosque del noreste | 55, -58 | Rodeando el lago | Blanco | 7 |
 | Copa del Valle | Junto a la capilla de la aldea | -42, -11 | Se ve al empezar, **cerrado** hasta completar los modos que la forman | Violeta | 8 |
-| Asalto a la Cueva | Fondo de la cueva, en la sala de la laguna, tras el cofre | -42, -65 | Atravesando toda la cueva | Morado oscuro | 9 |
+| Asalto a la Cueva | Fondo de la cueva, en la sala de la laguna, tras el cofre | -46, -64 | Atravesando toda la cueva | Morado oscuro | 9 |
 
 **Sitios libres para modos futuros:** el fondo del lago (solo buceando), el bosque del oeste y el extremo este. Un portal solo aparece cuando su modo existe; mientras tanto puede verse el arco en ruinas, apagado.
 

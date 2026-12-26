@@ -30,6 +30,7 @@ flowchart LR
 | `ConnectScreen` | Primera pantalla: offline u online |
 | `SelectScreen` | Tus personajes |
 | `CreateScreen` | El creador |
+| `WardrobeScreen` | El vestuario: cambiar de aspecto y ver los premios |
 | `Hud` | Lo que ves jugando, el cronómetro y el resultado de la carrera, y el menú de Esc |
 | `ActionWheel` | La rueda de acciones |
 | `MatchPanel` | Lo que sale al cruzar una puerta: solo, con bots o con más gente |
@@ -69,6 +70,8 @@ flowchart TD
 ```
 
 - **Colores:** los modelos pintan con una paleta de 8 × 4 celdas. El shader cambia las celdas de piel, pelo y ropa que indica `CharacterOptions`.
+- **Capa:** tiene material propio, `capa.gdshader`, con los dibujos de `CharacterOptions.CAPES`. Por equipos se pinta del color del equipo, lleves la que lleves.
+- **Título:** va debajo del nombre.
 - **Animación:** el motor decide *qué haces* (`PlayerMotor.Anim`) y `CLIPS` lo traduce a un clip.
 - **Gestos por código:** cada función dice, para un instante `t`, hacia dónde apuntan los brazos (`f.point`) y cuánto giran cabeza o tronco (`f.turn`). Con eso se construye un clip normal.
 - **Gestos espontáneos:** si estás quieto, elige uno de `FIDGETS`. Cada cliente los elige por su cuenta.
@@ -136,6 +139,22 @@ En contrarreloj, `Ghost` graba tu vuelta 10 veces por segundo y la guarda si es 
 - **Cada equipo la ve desde su lado:** "Nuestra", "Centro" y "Suya" (`DominionField.seen_by`).
 - **Marcador y resumen:** `Hud.refresh_dominion` y `Hud.show_dominion_result`.
 - **Rueda de acciones:** como en las banderas, las tres primeras son avisos al equipo: `DominionField.CALL_NAMES`.
+
+## El Asalto a la Cueva
+
+`CaveView` guarda lo que dice el servidor y dibuja los cristales de los caídos, las columnas rotas y las marcas en el suelo de cada ataque. Las arañas son de `AnimalVisual`.
+
+- **Cada ataque se anuncia de tres formas:** la postura de la araña, un sonido y una marca que se llena hasta el golpe. No depende solo del color: la tela es un círculo y la embestida, una franja.
+- **`CaveCompass`** señala el cristal de cada compañero caído, con la distancia, aunque no se vea.
+- **Marcador y resumen:** en `Hud`, como los demás modos.
+- **`Ambience.deep`** oscurece esta cueva, que está fuera del valle.
+
+## El vestuario y los premios
+
+`WardrobeScreen` se abre desde la pantalla de personajes. Deja **probarse** lo bloqueado y dice cómo se gana, pero no guardarlo; el servidor lo comprueba otra vez.
+
+- **`GameClient._on_awards`** recibe tus premios. Lo nuevo se enseña con `Hud.show_award`, al acabar la partida.
+- **La rueda** lleva los 8 gestos que elijas en el vestuario (`CharacterData.emotes`).
 
 ## La Copa
 

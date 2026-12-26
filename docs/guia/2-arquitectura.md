@@ -11,7 +11,7 @@ flowchart TB
         GC["GameClient<br/>coordina"] --> LP["LocalPlayer"]
         GC --> RP["RemotePlayer"]
         GC --> AV["AnimalVisual"]
-        GC --> RV["RaceView, Ghost, ArenaView, FlagView, HenView, DominionView y CupView"]
+        GC --> RV["RaceView, Ghost, ArenaView, FlagView, HenView, DominionView, CaveView y CupView"]
         GC --> JO["Journey<br/>viaje y pantalla de carga"]
         GC --> UI["UI: pantallas"]
         LP --> CV["CharacterVisual"]
@@ -20,6 +20,7 @@ flowchart TB
     subgraph Server["src/Server: lo que se decide"]
         GS["GameServer<br/>coordina"] --> FS["FaunaSim"]
         GS --> CS["CharacterStore"]
+        GS --> AD["AwardDesk<br/>concede los premios"] --> CS
         GS --> MM["MatchMaker<br/>puertas, esperas, bots, mapas"]
         MM --> CU["Cup<br/>la Copa: varias partidas seguidas"] --> MA["Match<br/>una partida"]
         MA --> RM["RaceMode<br/>carrera"]
@@ -28,14 +29,16 @@ flowchart TB
         TM --> FM["FlagMode<br/>banderas"]
         TM --> HM["HenMode<br/>gallinero"] --> HF["HenFlock<br/>sus gallinas"]
         TM --> DM["DominionMode<br/>dominio"]
+        MA --> CM["CaveMode<br/>la cueva, todos juntos"] --> ES["EnemySim<br/>sus arañas"]
         GS --> PR["Practice<br/>zona de la aldea"]
     end
     subgraph Shared["src/Shared: las reglas comunes"]
         NA["NetApi<br/>mensajes"]
         PM["PlayerMotor<br/>física"]
-        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack, Arena, FlagField, HenYard, DominionField, ControlZone, PracticeZone, Podium, Portal, Door: mapa"]
-        BO["BotBrain, RaceBrain, FightBrain, FlagBrain, HenBrain, DominionBrain<br/>lo que pulsa un bot"]
+        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack, Arena, FlagField, HenYard, DominionField, ControlZone, CaveField, PracticeZone, Podium, Portal, Door: mapa"]
+        BO["BotBrain, RaceBrain, FightBrain, FlagBrain, HenBrain, DominionBrain, CaveBrain<br/>lo que pulsa un bot"]
         DA["PlayerInput, Snapshot, Fauna, CharacterData<br/>datos que viajan"]
+        AW["Awards<br/>la tabla de premios"]
     end
     Main --> GC
     Main --> GS
@@ -125,8 +128,9 @@ stateDiagram-v2
 | `FlagMode` | Extiende `TeamMatch`: banderas, capturas y el papel de cada bot |
 | `HenMode` | Extiende `TeamMatch`: quién coge qué gallina, los corrales y el papel de cada bot. Tiene su propia simulación de animales, `HenFlock`, que nace y muere con la partida |
 | `DominionMode` | Extiende `TeamMatch`: de quién es cada zona, los puntos y a qué zona va cada bot. Lo decide el equipo entero, contando con dónde están las personas y lo que han dicho |
+| `CaveMode` | Extiende `Match`: tramos, puntos de control, caídos, cristales y repetición. Aquí no hay equipos: todos van juntos. Las arañas son de `EnemySim`, que nace y muere con la partida |
 | `Cup` | La Copa del Valle: encadena partidas normales. De cada una solo lee su clasificación (`Match.ranking`), así que **no sabe de gallinas ni de circuitos**. Las rondas son la tabla de `CupPlan` |
-| `Combat` | A quién alcanza cada empujón y cada habilidad, y dónde hay trampas. No sabe de rondas: también lo usa `Practice`, que no es una partida |
+| `Combat` | A quién alcanza cada empujón y cada habilidad, también si es una araña, y dónde hay trampas. No sabe de rondas: también lo usa `Practice`, que no es una partida |
 | `ServerPlayer` | Alguien en el mundo, persona o bot. La conexión es aparte: `GameServer.Session` |
 
 Un modo nuevo extiende `Match`, rellena las funciones `_on_...` y se apunta en `MatchMaker.MODES`. Si es por equipos, extiende `TeamMatch` y rellena las del final de ese archivo. Si no caben 8 o admite equipos, dilo en `Door.most`, `has_teams`, `always_teams` y `sizes`; los textos de su panel van en `MatchPanel.TEXTS`. Las personas por partida de los modos por equipos están en `Door.TEAM_SIZES`.
@@ -174,16 +178,33 @@ flowchart TD
 | A quién alcanza un empujón o una habilidad, dónde hay trampas, quién ha caído y quién gana | El servidor (`Combat`, `ArenaMode`) | Tu cliente predice tu golpe, tu esquiva y tu habilidad, no el resultado |
 | Dónde está cada bandera, quién la lleva y cuándo puntúa | El servidor (`FlagMode`) | El cliente la dibuja; soltarla queriendo sí se predice |
 | De quién es cada zona, cuánto le falta y los puntos | El servidor (`DominionMode`) | El cliente recibe los cambios y anima lo de en medio |
+| Qué hace cada araña, quién ha caído en la cueva, en qué tramo se está y si se ha conquistado | El servidor (`CaveMode`, `EnemySim`) | El cliente dibuja las arañas, los cristales y las marcas de los ataques |
+| Qué premios tiene una cuenta y si puede llevar algo | El servidor (`AwardDesk`, `Awards.strip`) | El cliente enseña lo bloqueado y deja probárselo, sin guardarlo |
 | Quién pasa de ronda en la Copa, quién mira a quién y quién acertó | El servidor (`Cup`) | El cliente recibe la tabla y pide apostar o mirar a otro |
 | Si un portal está cerrado para ti | El servidor (`MatchMaker`), según `CharacterData.finished` | El cliente lo apaga y dice qué falta |
 | Si has cruzado un portal y cuándo empieza la partida | El servidor (`MatchMaker`) | El cliente abre el panel y pide |
-| Lo que hace un bot | El servidor (`RaceBrain`, `FightBrain`, `FlagBrain`, `HenBrain`, `DominionBrain`) | Lo ven como a cualquier jugador |
+| Lo que hace un bot | El servidor (`RaceBrain`, `FightBrain`, `FlagBrain`, `HenBrain`, `DominionBrain`, `CaveBrain`) | Lo ven como a cualquier jugador |
 | Tu fantasma | Cada cliente, en su equipo (`Ghost`) | Nadie más se entera |
 | Personajes guardados | El servidor (`CharacterStore`) | El cliente recibe la lista |
 | Cámara, aves, sonido, gestos espontáneos | Cada cliente | Nadie más se entera |
 
 ## Guardado
 
-`CharacterStore` guarda un JSON: cuenta → lista de personajes. Se escribe al crear o borrar un personaje, cuando alguien sale, al batir un récord y cada 10 segundos si hay gente jugando. Escribe en un archivo temporal y lo renombra, para no dejarlo a medias. Con el personaje van también sus récords, de tiempo y de oleadas, y los portales que ha descubierto.
+`CharacterStore` guarda un JSON con tres cosas por cada cuenta: sus personajes (`Characters`), sus premios (`Awards`) y lo que lleva hecho (`Counts`). Se escribe al crear, cambiar o borrar un personaje, cuando alguien sale, al batir un récord, al ganar un premio y cada 10 segundos si hay gente jugando. Escribe en un archivo temporal y lo renombra, para no dejarlo a medias. Con el personaje van también sus récords, de tiempo y de oleadas, y los portales que ha descubierto.
+
+- **Un archivo anterior a los premios** se convierte al abrirlo, y antes se guarda una copia que acaba en `.antes-de-premios`.
+- **Un archivo dañado** no se pisa: se aparta con el nombre acabado en `.roto` y se empieza otro. Si solo está mal una parte, se conserva el resto.
+
+## Premios
+
+Los modos **no saben qué premios hay**. Al acabar, cada uno cuenta lo que ha hecho cada persona, y un solo sitio decide:
+
+```mermaid
+flowchart LR
+    M["El modo: _deeds<br/>«robó 3 gallinas»"] --> A["AwardDesk.report<br/>suma y mira la tabla Awards"] --> S["CharacterStore<br/>guarda en el momento"]
+    A --> T["AwardDesk.tell<br/>aviso, nunca en plena partida"] --> C["Hud y vestuario"]
+```
+
+Son de la cuenta, no del personaje. Al entrar se dan también los que ya merezcan los récords guardados. Lo ganado offline y lo ganado online van en archivos distintos, y no se mezclan.
 
 La cuenta es una clave aleatoria de `cliente.cfg`; el servidor solo guarda su huella. No hay contraseña ni cifrado: vale para casa, **no para internet**.
