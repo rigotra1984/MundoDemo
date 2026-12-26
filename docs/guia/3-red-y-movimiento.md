@@ -118,6 +118,12 @@ Siguen la misma división que el empujón. La clase llega al motor al crearlo (`
 - **No afecta al movimiento**, así que no va en `MotorState` ni puede dar correcciones.
 - **Los puntos viajan en ticks de zona**, no en puntos enteros: quien llega tarde o se reconecta sigue la cuenta donde iba.
 
+### Mirar a otro y viajar entre rondas
+
+- **Quien mira recibe lo que rodea al seguido**, no a sí mismo: el alcance es de 90 m y el gran circuito mide más. `GameServer._eyes` dice desde dónde.
+- **Su cuerpo no está en el mapa.** Se queda en el valle, delante del portal violeta, quieto (`MotorState.hold`) y sin que nadie lo vea. Por eso su cliente no tiene nada que predecir ni que corregir, y al salir ya está donde debe.
+- **Lo mismo pasa con quien está cargando** el mapa siguiente: su cuerpo espera ahí hasta que llega su `Loaded`.
+
 ### El rumbo, redondeado
 
 El rumbo viaja con 32 bits y GDScript calcula con 64. `LocalPlayer` llama a `PlayerInput.round_as_sent()` antes de simular, para usar el mismo número que recibirá el servidor. Sin eso salía una corrección suelta de vez en cuando, al rozar una pared o al empezar a nadar.
@@ -165,7 +171,7 @@ Todos están en `src/Shared/NetApi.gd`. Hay dos clases:
 
 | Clase | Para qué | Mensajes |
 |---|---|---|
-| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores, carrera (estado, punto, puesto, resultado, tabla, cartel; volver), partidas (puerta, espera, aviso, viaje, quién falta, portales, arena, empujón acertado; apuntarse, aceptar, mapa cargado, revancha, salir), banderas (estado, noticias y avisos al equipo), gallinero (estado y noticias), dominio (estado y noticias) |
+| **Con garantía** | Lo que ocurre una vez y no se puede perder | Login, crear, borrar, entrar, salir, errores, lista de personajes, llegadas y salidas de jugadores, carrera (estado, punto, puesto, resultado, tabla, cartel; volver), partidas (puerta, espera, aviso, viaje, quién falta, portales, arena, empujón acertado; apuntarse, aceptar, mapa cargado, revancha, salir), banderas (estado, noticias y avisos al equipo), gallinero (estado y noticias), dominio (estado y noticias), copa (tabla, a quién miras, qué modos has terminado; apostar y mirar a otro) |
 | **Sin garantía** (`unreliable`) | Lo que se repite: si uno se pierde, ya viene otro | Inputs (60/s), fotos (20/s), animales (10/s), ping (1/s) |
 
 La entrada al mundo:
@@ -216,6 +222,8 @@ sequenceDiagram
     S-->>C: Travel vacío: al valle
 ```
 
+En la Copa se repite lo de en medio: tras cada ronda llega otro `Travel` sin pasar por el valle, y con él `Cup`, la tabla que se enseña mientras carga. Quien no ha cargado en 40 s cede su sitio a un bot. A quien ha caído le llega `Watch`, con el nombre de a quién sigue.
+
 Los datos frecuentes viajan como bytes para ocupar poco. Los animales, además, viajan en centímetros con 16 bits, que solo llegan a ±327 m. Por eso `Fauna.pack` los manda respecto al origen de su sitio (`Protocol.origin_of`: 0 es el valle, y del 1 en adelante, los mapas aparte) y dice de qué sitio son. El cliente tira los que no son del suyo: pueden llegar tarde, justo después de un viaje.
 
 Por viajar como bytes, `pack`/`unpack` y `write`/`read` deben coincidir campo a campo y en el mismo orden.
@@ -227,6 +235,8 @@ Por viajar como bytes, `pack`/`unpack` y `write`/`read` deben coincidir campo a 
 - El cliente no manda posiciones: no puede teletransportarse.
 - Cada tick da permiso para **un** movimiento, acumulable hasta 20 (`credits`). Mandar inputs más rápido no te hace correr más, y un tirón de red se puede recuperar.
 - En una partida, el cliente solo puede pedir: apuntarse (y solo si está en la puerta), aceptar, revancha, volver al punto y salir. Los puntos y el tiempo los decide `RaceMode` con los ticks del servidor; los golpes y las caídas, `ArenaMode`; las banderas, `FlagMode`; las gallinas, `HenMode`; las zonas, `DominionMode`. Los avisos al equipo van con un tope de uno por segundo y solo llegan a los tuyos.
+- Quien mira una partida no puede hacer nada en ella: el servidor no lo tiene como jugador. Solo se le hace caso a cambiar de persona, a apostar entre rondas (y solo si ya ha caído) y a salir.
+- Un portal cerrado lo comprueba el servidor al apuntarse. En un grupo entra quien lo tenga abierto.
 - Las recargas del empujón y de la habilidad van dentro de `simulate`: pedirlo 60 veces por segundo da uno por segundo.
 - Todo lo que llega se valida: `PlayerInput.unpack`, `CharacterData.from_dict` y `validate_name`.
 

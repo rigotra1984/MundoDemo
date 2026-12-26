@@ -131,9 +131,10 @@ Pruébalo offline contra bots difíciles. Si uno se queda siempre en el mismo si
 
 1. Arrastra `escenas/props/Portal.tscn` al nodo `Portales` de `Mundo.tscn`. El frente, -Z, tiene que dar a un sitio llano: por ahí se vuelve.
 2. Rellena en el inspector `id` (no lo cambies después: con él se guarda como descubierto), `title`, `color`, `map` y el grupo *Pantalla de carga*.
-3. `mode` es el tipo de partida. `carrera`, `arena`, `banderas`, `gallinero` y `dominio` ya existen; uno nuevo es una clase que extiende `Match` (o `TeamMatch`, si es por equipos), apuntada en `MatchMaker.MODES`.
-4. Pon algún `Poste.tscn` en los cruces, del mismo color. Fuera de la salida de la carrera: tiene colisión, y los bots que salgan detrás se quedan ahí.
-5. Sube `Protocol.VERSION` y reinicia el servidor.
+3. `mode` es el tipo de partida. `carrera`, `arena`, `banderas`, `gallinero`, `dominio` y `copa` ya existen; uno nuevo es una clase que extiende `Match` (o `TeamMatch`, si es por equipos), apuntada en `MatchMaker.MODES`.
+4. Si no debe abrirse desde el principio, pon en `needs` los `id` de los portales que hay que terminar antes. Para probarlo sin jugarlos, `--abierto`.
+5. Pon algún `Poste.tscn` en los cruces, del mismo color. Fuera de la salida de la carrera: tiene colisión, y los bots que salgan detrás se quedan ahí.
+6. Sube `Protocol.VERSION` y reinicia el servidor.
 
 ## Cambiar la guerra de banderas
 
@@ -164,6 +165,15 @@ Después ejecuta `godot --headless --path . -- --pruebas-gallinero --data=<carpe
 - **El terreno:** mira [las ruinas](4-mundo-y-animales.md#las-ruinas-de-dominio).
 
 Después ejecuta `godot --headless --path . -- --pruebas-dominio --data=<carpeta temporal>`: ninguna línea debe decir `MAL`. Y `./scripts/dominio.sh`, que juega 100 partidas y avisa si un lado gana de más.
+
+## Cambiar la Copa
+
+- **Rondas:** la tabla `ROUNDS` de `CupPlan.gd`: la puerta en la que se juega cada una, cuántos pasan y, si es por equipos, qué puestos van de azul. Sube `Protocol.VERSION`.
+- **Otro modo en una ronda:** tiene que saber dar su clasificación. Rellena `ranking()`, `swap` (con `_on_swapped`) y los avisos para quien mira (`show_to`), como hacen `RaceMode`, `ArenaMode` y `TeamMatch`.
+- **Descansos, podio y plazo de la revancha:** arriba en `Cup.gd`.
+- **Qué hay que terminar para que se abra:** `needs`, en el nodo `PortalCopa` de `Mundo.tscn`.
+
+Después ejecuta `godot --headless --path . -- --pruebas-copa --data=<carpeta temporal>`: ninguna línea debe decir `MAL`. Para jugarla sin haber abierto el portal, arranca el juego con `-- --abierto --minutos=1` y entra offline.
 
 ## Hacer una pantalla de carga
 
