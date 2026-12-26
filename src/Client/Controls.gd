@@ -22,7 +22,7 @@ static func register() -> void:
 	_keys("dodge", [KEY_R])
 	_keys("ability", [KEY_G]) # con el mando, R1 y Cuadrado a la vez: lo mira LocalPlayer
 	_keys("enter_match", [KEY_G]) # la misma, en el valle y solo cuando hay una partida lista
-	for i in Emotes.ALL.size():
+	for i in Emotes.CARRIED:
 		_keys("emote_%d" % (i + 1), [KEY_1 + i])
 
 	_pad("jump", JOY_BUTTON_A)

@@ -29,6 +29,7 @@ var _underwater := ColorRect.new()
 var _menu: Control
 var _resume: Button
 var _wheel: ActionWheel
+var _prizes: Array[Dictionary] = [] # los que faltan por enseñar
 var _compass := FlagCompass.new()
 var _zones := ZoneIcons.new()
 var _fallen := CaveCompass.new()
@@ -183,11 +184,11 @@ func _build_race() -> void:
 
 
 ## Lo que hay en la rueda y en los atajos: primero los avisos al equipo, si el modo los tiene.
-static func _actions(calls: Array) -> Array[String]:
+func _actions(calls: Array) -> Array[String]:
 	var names: Array[String] = []
 	names.assign(calls)
-	for e in Emotes.ALL.slice(0, Emotes.ALL.size() - names.size()):
-		names.append(e[0])
+	for e in _me.emotes.slice(0, Emotes.CARRIED - names.size()):
+		names.append(Emotes.ALL[e][0])
 	return names
 
 
@@ -767,6 +768,36 @@ func invite_open() -> bool:
 func notify_player(text: String) -> void:
 	_notice.text = text
 	_notice_until = Time.get_ticks_msec() + 4500
+
+
+## Un premio recien ganado. Si son varios, uno detras de otro.
+func show_award(a: Dictionary) -> void:
+	_prizes.append(a)
+	if _prizes.size() == 1:
+		_next_award()
+
+
+func _next_award() -> void:
+	if _prizes.is_empty():
+		return
+	var a: Dictionary = _prizes[0]
+	Sfx.play_ui("premio", -5)
+	var box := Ui.panel(self, PRESET_CENTER_LEFT, 280)
+	box.add_child(Ui.label("¡Premio!", 24, Ui.GOLD, true))
+	box.add_child(Ui.paragraph("%s: %s" % [Awards.TYPE_NAMES[a.type], a.name], 19, Ui.TEXT))
+	box.add_child(Ui.paragraph(a.goal + ".", 15, Ui.MUTED))
+	box.add_child(Ui.paragraph("Póntelo en el vestuario, en la pantalla de personajes.", 14, Ui.MUTED))
+	var panel: Control = box.get_parent()
+	panel.mouse_filter = MOUSE_FILTER_IGNORE
+	panel.modulate.a = 0
+	var t := panel.create_tween()
+	t.tween_property(panel, "modulate:a", 1.0, 0.25)
+	t.tween_interval(4.5)
+	t.tween_property(panel, "modulate:a", 0.0, 0.4)
+	t.tween_callback(func() -> void:
+		panel.queue_free()
+		_prizes.pop_front()
+		_next_award())
 
 
 func show_error(text: String) -> void:

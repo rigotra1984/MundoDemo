@@ -20,6 +20,10 @@ var _world: Node3D
 var _camera := FollowCamera.new()
 var _preview := CharacterVisual.new()
 var _preview_placed := false
+var _preview_rest := 0 # cuando deja el muñeco el gesto que se le ha pedido
+var _awards: Array = []     # ids de los premios de la cuenta
+var _counts := {}           # y lo que lleva hecho
+var _news: Array = []       # los que ha ganado y aun no ha visto
 var _ambience: Ambience
 var _race: RaceView
 var _arena := ArenaView.new()
@@ -159,6 +163,7 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	net.cup_received.connect(_on_cup)
 	net.watch_received.connect(_on_watch)
 	net.finished_received.connect(_on_finished)
+	net.awards_received.connect(_on_awards)
 	net.push_landed.connect(func(power: float) -> void:
 		_landed += 1
 		Gamepad.rumble(0.5, 0.2 + 0.5 * power, 0.12))
@@ -355,7 +360,10 @@ func _show_select() -> void:
 	for c in _characters:
 		if c.id == _last_character:
 			current = c
-	var s := SelectScreen.new(_characters.duplicate(), current)
+	var names := PackedStringArray(_news.map(func(id: String) -> String: return Awards.find(id).get("name", "")))
+	_news.clear()
+	var s := SelectScreen.new(_characters.duplicate(), current, _awards.filter(func(id: String) -> bool: return not Awards.find(id).is_empty()).size(), names)
+	s.wardrobe.connect(_show_wardrobe)
 	s.selected.connect(func(c: CharacterData) -> void:
 		_last_character = c.id
 		_show_preview(c))
@@ -375,9 +383,47 @@ func _show_create() -> void:
 	_set_screen(s)
 
 
-func _show_preview(c: CharacterData) -> void:
+func _show_wardrobe(c: CharacterData) -> void:
+	var s := WardrobeScreen.new(c, _awards, _counts)
+	s.changed.connect(_show_preview.bind(true))
+	s.gesture.connect(func(anim: int) -> void:
+		_preview.play(PlayerMotor.Anim.IDLE) # por si es el mismo otra vez
+		_preview.play(anim)
+		var seconds: float = Emotes.ALL[Emotes.index_of(anim)][2]
+		_preview_rest = Time.get_ticks_msec() + int(1000 * (seconds if seconds > 0 else 4.0)))
+	s.turned.connect(_turn_preview)
+	s.tree_exited.connect(_turn_preview.bind(false))
+	s.save.connect(_net.send_restyle) # el servidor contesta con la lista de personajes
+	s.back.connect(_show_select)
+	_set_screen(s)
+
+
+func _turn_preview(back: bool) -> void:
+	if not is_inside_tree():
+		return
+	var yaw: float = _world.get_node("EscenarioDePersonaje").rotation.y + (2.5 if back else 0.0)
+	_preview.create_tween().tween_property(_preview, "rotation:y", _preview.rotation.y + angle_difference(_preview.rotation.y, yaw), 0.35).set_ease(Tween.EASE_OUT)
+
+
+## Los premios de la cuenta, y los nuevos si los hay.
+func _on_awards(owned: Array, counts: Dictionary, fresh: Array) -> void:
+	_awards = owned
+	_counts = counts
+	for id: String in fresh:
+		if _bot:
+			print("[premio] recibe %s, y tiene %d" % [id, owned.size()])
+		var a := Awards.find(id)
+		if a.is_empty():
+			continue
+		if _screen is Hud:
+			_screen.show_award(a)
+		else:
+			_news.append(id)
+
+
+func _show_preview(c: CharacterData, named := false) -> void:
 	_preview.visible = true
-	_preview.apply(c)
+	_preview.apply(c, named)
 
 
 func _on_error(message: String) -> void:
@@ -454,7 +500,7 @@ func _emote(index: int) -> void:
 		return
 	index -= calls
 	if _local:
-		_local.emote(index)
+		_local.emote(_entering.emotes[index])
 
 
 func _on_wheel_toggled(open: bool) -> void:
@@ -1365,7 +1411,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if _camera.enabled:
 		var extra := 4 if e is InputEventJoypadButton and Input.is_action_pressed("pad_more_emotes") else 0
-		for i in Emotes.ALL.size():
+		for i in Emotes.CARRIED:
 			if e.is_action_pressed("emote_%d" % (i + 1)):
 				_emote(i + extra)
 		if _screen is Hud and e.is_action_pressed("wheel"):
@@ -1421,6 +1467,9 @@ func _process(delta: float) -> void:
 		_menu_camera()
 		_preview.rotate_y(Controls.look_stick().x * 3 * delta)
 		_preview.animate(delta)
+		if _preview_rest > 0 and Time.get_ticks_msec() > _preview_rest:
+			_preview_rest = 0
+			_preview.play(PlayerMotor.Anim.IDLE)
 		return
 
 	_clock += delta

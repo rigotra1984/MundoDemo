@@ -6,6 +6,7 @@ signal selected(c: CharacterData)
 signal enter(c: CharacterData)
 signal delete(c: CharacterData)
 signal create
+signal wardrobe(c: CharacterData)
 signal back
 
 var _list: Array[CharacterData]
@@ -14,10 +15,15 @@ var _confirm_delete := false
 var _enter: Button
 var _delete: Button
 var _ability := Ui.paragraph("", 15, Ui.TEXT)
+var _awards: int
+var _news: PackedStringArray
 var _error := Ui.label("", 16, Ui.DANGER)
 
 
-func _init(list: Array[CharacterData], current: CharacterData) -> void:
+## awards: cuantos premios tiene la cuenta; news, los nombres de los que aun no habia visto.
+func _init(list: Array[CharacterData], current: CharacterData, awards: int, news: PackedStringArray) -> void:
+	_awards = awards
+	_news = news
 	_list = list
 	_current = current
 
@@ -39,6 +45,11 @@ func _ready() -> void:
 		b.button_pressed = c == _current
 		box.add_child(b)
 	box.add_child(HSeparator.new())
+	box.add_child(Ui.button("Vestuario  ·  %d de %d premios" % [_awards, Awards.ALL.size()], func() -> void: wardrobe.emit(_current)))
+	if not _news.is_empty():
+		var fresh := Ui.paragraph("¡Nuevo! " + ", ".join(_news), 15, Ui.GOLD)
+		fresh.custom_minimum_size = Vector2(260, 0)
+		box.add_child(fresh)
 	var new_one := Ui.button("Crear personaje", create.emit)
 	new_one.disabled = _list.size() >= Protocol.MAX_CHARACTERS_PER_ACCOUNT
 	box.add_child(new_one)

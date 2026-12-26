@@ -39,6 +39,8 @@ static func prepare(player: AnimationPlayer, sk: Skeleton3D, clip: String) -> vo
 		"impaciente": a = _build(sk, path, idle, 3.6, _tap_foot)
 		"reverencia": a = _build(sk, path, idle, 2.4, _bow)
 		"aplaudir": a = _build(sk, path, idle, 2.4, _clap)
+		"musculo": a = _build(sk, path, idle, 2.8, _flex)
+		"gallina": a = _build(sk, path, idle, 3.2, _chicken)
 		"bailar": a = _build(sk, path, idle, 4 * DANCE_BEAT, _dance, true)
 		"pasito": a = _build(sk, path, idle, 4 * DANCE_BEAT, _dance)
 		"remar_der": a = _build(sk, path, idle, Ferryman.STROKE, _row.bind(-1.0), true)
@@ -131,6 +133,31 @@ static func _clap(t: float, f: Frame) -> void:
 		f.point["lowerarm." + s[0]] = Vector3(-s[1] * (0.5 - 0.6 * open), 0.45, 0.8)
 	f.turn["head"] = _nod(-0.08 + 0.05 * open)
 	f.hips = Vector3(0, -0.015 * open, 0)
+
+
+# Los dos brazos doblados hacia arriba, y los aprieta tres veces.
+static func _flex(t: float, f: Frame) -> void:
+	var squeeze := 0.5 + 0.5 * sin(t * 7 - 1.2)
+	for s: Array in SIDES:
+		f.point["upperarm." + s[0]] = Vector3(s[1], -0.05 + 0.2 * squeeze, 0.1)
+		f.point["lowerarm." + s[0]] = Vector3(s[1] * (0.55 - 0.45 * squeeze), 1, 0.1)
+	f.turn["chest"] = _nod(-0.1 - 0.08 * squeeze)
+	f.turn["head"] = _nod(-0.05) * _spin(0.4 * sin(t * 2.2))
+	f.hips = Vector3(0, -0.03 * squeeze, 0)
+
+
+# Aletea con los dos brazos y picotea el suelo a mitad.
+static func _chicken(t: float, f: Frame) -> void:
+	var flap := sin(t * 15)
+	var peck := smoothstep(1.2, 1.5, t) * (1 - smoothstep(2.2, 2.5, t)) * (0.7 + 0.3 * sin(t * 14))
+	for s: Array in SIDES:
+		f.point["upperarm." + s[0]] = Vector3(s[1], 0.6 * flap, -0.2)
+		f.point["lowerarm." + s[0]] = Vector3(s[1] * 0.7, -0.5 + 0.6 * flap, -0.1)
+		f.foot[s[0]] = Vector3(0, 0.09 * maxf(0, sin(t * 7.5) * s[1]) * (1 - peck), 0)
+	f.turn["spine"] = _nod(0.12 + 0.3 * peck)
+	f.turn["chest"] = _nod(0.3 * peck)
+	f.turn["head"] = _nod(0.16 * sin(t * 15 + 1) + 0.25 * peck)
+	f.hips = Vector3(0, -0.05 - 0.05 * peck, -0.05 * peck)
 
 
 # De pie, con el remo por un costado: side es 1 a la izquierda y -1 a la derecha. La mano de fuera va abajo.

@@ -105,6 +105,33 @@ static func slider(from: float, to: float, step: float, value: float, on_change:
 	return s
 
 
+## Una fila de colores para elegir uno; el elegido lleva borde. on_pick recibe su posicion.
+static func swatches(title: String, colors: Array[Color], current: int, on_pick: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	for i in colors.size():
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(30, 30)
+		b.tooltip_text = "%s %d" % [title, i + 1]
+		var style := StyleBoxFlat.new()
+		style.bg_color = colors[i]
+		style.border_color = Color.WHITE
+		style.set_corner_radius_all(4)
+		for state: String in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(state, style)
+		b.pressed.connect(func() -> void:
+			mark_swatch(row, i)
+			on_pick.call(i))
+		row.add_child(b)
+	mark_swatch(row, current)
+	return row
+
+
+static func mark_swatch(row: HBoxContainer, current: int) -> void:
+	for b: Button in row.get_children():
+		(b.get_theme_stylebox("normal") as StyleBoxFlat).set_border_width_all(3 if b.get_index() == current else 0)
+
+
 ## Panel con una columna dentro, anclado a un lado de la pantalla.
 static func panel(parent: Control, anchor: Control.LayoutPreset, width: float, margin := 28) -> VBoxContainer:
 	var p := PanelContainer.new()
