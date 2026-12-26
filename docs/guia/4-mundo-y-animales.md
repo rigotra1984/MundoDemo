@@ -85,6 +85,7 @@ Hay dos: el nodo `Carrera` del valle y `escenas/mapas/CircuitoGrande.tscn`, en s
 | `Reaparecer`, dentro de un punto | Dónde se vuelve si no puede ser en el propio punto, como en la balsa |
 | `Cartel` | Dónde va el cartel de récords |
 | `Balsa`, `Tronco`, `Mazo` | `Obstacle`, con recorrido, periodo y desfase |
+| `Fuego`, `Chorro`, `Laser`, `Canon`, `Pez` | `Hazard`: trampas que hacen tropezar. El camino va por su eje X y `kind` dice cuál es |
 | `Plataforma`, `Pasarela`, `Rampa...` | `Deck`: tarimas de tablas. Sus patas son solo un dibujo |
 
 | `Ruta` | Por dónde van los bots: una lista de `RouteStep` en orden |
@@ -144,7 +145,7 @@ Con lo que hay se tarda unos 7 segundos en llegar a tu zona, 9 al centro y 16 a 
 | Nodo | Qué es |
 |---|---|
 | `Salida`, `Control1`, `Control2` | Donde se aparece en cada tramo |
-| `Trampas` | Un `RaceTrack` con su tronco, su balsa y sus mazos. Los bots lo cruzan por su `Ruta` |
+| `Trampas` | Un `RaceTrack` con su tronco, su columpio, sus mazos, un fuego y un rayo. El columpio es una balsa con `hang`: los metros de cuerda hasta el techo. Los bots lo cruzan por su `Ruta` |
 | `Nido1`, `Nido2` | Salas con arañas. Hasta que no se vacían, no se puede seguir |
 | `Centro`, `Sala1` a `Sala4` | La sala de la araña grande: el pozo, el anillo y las columnas, hechos por código |
 | `Peligro...` | Suelo normal en el que no se deja ningún cristal: habría que quedarse ahí tres segundos |
@@ -152,13 +153,17 @@ Con lo que hay se tarda unos 7 segundos en llegar a tu zona, 9 al centro y 16 a 
 
 En la última fase, los trozos del suelo son los `Slab` de la arena. `--pruebas-cueva` comprueba las reglas y juega partidas de bots: ejecútalo si tocas el mapa.
 
+## El fondo del agua
+
+`SeaRocks` pone rocas con colisión en el fondo de una zona. Salen de una semilla, así que son las mismas en el cliente y en el servidor. Las algas, los guijarros y los peces de adorno son solo del cliente: [capítulo 5](5-cliente.md#hierba-algas-y-peces).
+
 ## La zona de práctica
 
 El nodo `Practica` de `Mundo.tscn` es una `PracticeZone`: un círculo de radio `radius` donde se puede pelear sin apuntarse. Su hijo `Muneco` dice dónde va el bot quieto y hacia dónde mira. Si lo sacan de su sitio, vuelve en segundo y medio. De los golpes se ocupa `Practice`, en el servidor. Como el movimiento la consulta, moverla obliga a subir `Protocol.VERSION`.
 
 ## Los portales
 
-`escenas/props/Portal.tscn` es un arco con una membrana. El arco choca; la membrana no. En el inspector se rellenan el modo, el título, el color, el mapa y lo que sale en la pantalla de carga. Su frente es **-Z**: por ahí se vuelve.
+`escenas/props/Portal.tscn` es un arco con una membrana. El arco choca; la membrana no. En el inspector se rellenan el modo, el título, el color, el mapa y lo que sale en la pantalla de carga. Su frente es **-Z**: por ahí se sale de un salto al volver, así que deja libres unos 5 m delante.
 
 - El servidor decide si lo has cruzado, por tu posición. Para que vuelva a abrirse hay que apartarse 3,5 m.
 - A menos de 9 m queda descubierto y se apunta en tu personaje.

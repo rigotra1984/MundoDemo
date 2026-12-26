@@ -55,7 +55,7 @@ var _still := 0
 var _away := 0
 
 
-## mode es lo que va tras --race=: nada (contrarreloj), viajera, tronco, bots, gente, grande, grande-gente,
+## mode es lo que va tras --race=: nada (contrarreloj), viajera, tronco, trampa, bots, gente, grande, grande-gente,
 ## viajes (entra y sale del mapa aparte sin parar), arena, arena-gente, arena-equipos, arena-oleadas,
 ## arena-tramposo (pide empujar y la habilidad en todos los ticks), arena-vuelve (se va en plena pelea y entra otra
 ## vez), banderas, banderas-gente, banderas-vuelve (se va a mitad y recupera su sitio), lo mismo con gallinero y con dominio, o practica (se pega con el bot quieto de la aldea),
@@ -100,6 +100,7 @@ func _init(view: RaceView, arena: ArenaView, flags: FlagView, hens: HenView, dom
 		"bots": kind = NetApi.Join.BOTS
 		"viajera": runner.stay = Obstacle.Type.TRAVELER
 		"tronco": runner.stay = Obstacle.Type.SPINNER
+		"trampa": runner.stay = Obstacle.Type.HAZARD
 
 
 ## Empieza una ronda.
@@ -184,6 +185,8 @@ func _raid(m: PlayerMotor) -> PlayerInput:
 
 
 func think(m: PlayerMotor) -> PlayerInput:
+	for b: BotBrain in [runner, fighter, captain, herder, ruler, explorer]:
+		b.crowd = crowd
 	if watching:
 		var idle := PlayerInput.new()
 		idle.yaw = m.yaw
@@ -219,7 +222,7 @@ func think(m: PlayerMotor) -> PlayerInput:
 	var input := PlayerInput.new()
 	input.yaw = _yaw
 	var here := m.global_position
-	if trips and _leg >= WAYS[door].size() and here.distance_to(Vector3(-21, 14, -54.3)) < 0.8: # recien devuelto
+	if trips and _leg >= WAYS[door].size() and absf(here.x + 21) < 3 and here.z > -54.6 and m.grounded: # recien devuelto: ha salido del portal de un salto
 		_away = 60
 		_leg = WAYS[door].size() - 1
 	if _away > 0: # se aparta para que la puerta vuelva a abrirse

@@ -5,8 +5,8 @@ extends StaticBody3D
 ## servidor coinciden, y el cliente puede repetir inputs. Nunca AnimatableBody3D: no se deja recolocar en el acto.
 ## Solo la viajera tiene colision. El tronco y el mazo golpean por formula, asi que no pueden aplastar a nadie.
 
-## SLAB es un trozo de la arena: ver Slab.
-enum Type { TRAVELER, SPINNER, PENDULUM, SLAB }
+## SLAB es un trozo de la arena: ver Slab. HAZARD, lo que hace tropezar: ver Hazard.
+enum Type { TRAVELER, SPINNER, PENDULUM, SLAB, HAZARD }
 
 const NEAR := 25.0        # mas lejos no puede tocarte: ni se recoloca
 const BAR_HEIGHT := 0.3   # tronco: altura del eje sobre el suelo
@@ -30,6 +30,9 @@ static var _all: Array[Obstacle] = []
 @export var travel := Vector3(4, 0, 0)
 ## Viajera: tamaño de la balsa. El origen del nodo es la superficie que se pisa.
 @export var size := Vector3(2.6, 0.55, 3.2)
+## Viajera: si no es 0, es un columpio que cuelga del techo con cuerdas asi de largas, y no una balsa. Los extremos quedan
+## a la altura del nodo y en medio baja un poco.
+@export var hang := 0.0
 ## Tronco: largo de cada brazo. Mazo: largo del mango; oscila a lo largo de su eje X.
 @export var reach := 2.7
 
@@ -38,6 +41,7 @@ var _placed := -1
 var _drawn := 0.0
 ## El dibujo, o null en el servidor. Va aparte de la colision: se interpola entre ticks.
 var _view: Node3D
+var _ropes: Array[Node3D] = []
 
 
 func _enter_tree() -> void:
@@ -146,7 +150,18 @@ func _phase(clock: float) -> float:
 
 
 func _offset(clock: float) -> Vector3:
-	return travel * (0.5 - 0.5 * cos(_phase(clock) * TAU))
+	var swing := cos(_phase(clock) * TAU)
+	var at := travel * (0.5 - 0.5 * swing)
+	if hang > 0: # un arco de circulo, como cualquier cosa que cuelga
+		var half := travel.length() / 2
+		at.y -= sqrt(hang * hang - half * half * swing * swing) - sqrt(hang * hang - half * half)
+	return at
+
+
+## De donde cuelga el columpio, en el mundo.
+func _hook() -> Vector3:
+	var half := travel.length() / 2
+	return _home.origin + travel / 2 + Vector3.UP * sqrt(hang * hang - half * half)
 
 
 func _bar_angle(clock: float) -> float:
@@ -171,9 +186,9 @@ static func draw_all(clock: float, bout := 0, elapsed := 0.0) -> void:
 			o._draw_at(clock, bout, elapsed)
 
 
-## Todas las viajeras que se ven, para que el cliente les ponga barquero.
+## Todas las balsas que se ven, para que el cliente les ponga barquero. Un columpio no lo lleva.
 static func boats() -> Array[Obstacle]:
-	return _all.filter(func(o: Obstacle) -> bool: return o._view and o.type == Type.TRAVELER)
+	return _all.filter(func(o: Obstacle) -> bool: return o._view and o.type == Type.TRAVELER and o.hang == 0)
 
 
 ## Monta algo encima del dibujo, y se mueve con el.
@@ -189,7 +204,11 @@ func drawn_phase() -> float:
 func _draw_at(clock: float, _bout := 0, _elapsed := 0.0) -> void:
 	_drawn = clock
 	match type:
-		Type.TRAVELER: _view.global_position = _home.origin + _offset(clock)
+		Type.TRAVELER:
+			_view.global_position = _home.origin + _offset(clock)
+			var up := (_hook() - _view.global_position).normalized() if hang > 0 else Vector3.UP
+			for rope in _ropes: # las cuatro, paralelas: por eso el asiento no se inclina
+				rope.global_basis = Basis(Quaternion(Vector3.UP, up))
 		Type.SPINNER: _view.rotation = Vector3(0, _bar_angle(clock), 0)
 		Type.PENDULUM: _view.rotation = Vector3(0, 0, _head_angle(clock))
 
@@ -201,7 +220,10 @@ func _build_view() -> void:
 		Type.TRAVELER:
 			_view.top_level = true
 			_view.global_transform = _home
-			_build_raft()
+			if hang > 0:
+				_build_swing()
+			else:
+				_build_raft()
 		Type.SPINNER:
 			_add_cylinder(_view, BAR_RADIUS, reach * 2, WOOD, Vector3.UP * BAR_HEIGHT, true)
 			for side: float in [-1, 1]:
@@ -230,6 +252,31 @@ func _build_raft() -> void:
 		_add_cylinder(_view, LOG, length, Deck.LIGHT if i % 3 else Deck.DARK, Vector3(0, -LOG, z), true)
 	for x: float in [-0.85, 0.85]:
 		_add_cylinder(_view, 0.06, size.z + 0.1, WOOD, Vector3(x * size.x / 2, 0, 0)).rotation.x = PI / 2
+
+
+## Un asiento de tablas, cuatro cuerdas y, arriba, una viga encajada en la roca. La viga no se mueve.
+func _build_swing() -> void:
+	const ROPE := Color("b39a6b")
+	_view.add_child(Deck.planks(size))
+	var frame := Node3D.new()
+	add_child(frame)
+	frame.top_level = true
+	frame.global_transform = Transform3D(_home.basis, _hook())
+	for x: float in [-1, 1]:
+		_add_cylinder(_view, 0.09, size.z + 0.3, WOOD, Vector3(x * (size.x / 2 - 0.12), -size.y - 0.05, 0)).rotation.x = PI / 2
+		_add_cylinder(frame, 0.16, size.z + 1.6, WOOD, Vector3(x * (size.x / 2 - 0.12), 0, 0)).rotation.x = PI / 2
+		for z: float in [-1, 1]:
+			var rope := Node3D.new()
+			rope.position = Vector3(x * (size.x / 2 - 0.12), 0, z * (size.z / 2 - 0.12))
+			_view.add_child(rope)
+			_ropes.append(rope)
+			_add_cylinder(rope, 0.045, hang, ROPE, Vector3.UP * hang / 2)
+			_add_cylinder(rope, 0.1, 0.22, ROPE, Vector3.UP * 0.1) # el nudo
+			_add_cylinder(frame, 0.1, 0.3, ROPE, Vector3(x * (size.x / 2 - 0.12), 0, z * (size.z / 2 - 0.12)))
+	for z: float in [-1, 1]: # dos estalactitas gruesas que sujetan la viga y se pierden en el techo
+		var rock := _add_cylinder(frame, 0.5, 15, Color("5d5668"), Vector3(0, 7.3, z * (size.z / 2 + 0.3)))
+		(rock.mesh as CylinderMesh).top_radius = 2.2
+		_add_cylinder(frame, 0.14, size.x + 0.5, WOOD, Vector3(0, -0.12, z * (size.z / 2 + 0.3)), true)
 
 
 ## Un cilindro de pie, o tumbado a lo largo de X.

@@ -198,6 +198,8 @@ func _travel(input: PlayerInput, m: PlayerMotor, goal: Vector3) -> void:
 		var step := Basis(Vector3.UP, _yaw) * Vector3.FORWARD
 		if _trap_ahead(here, step):
 			input.move_x = 1 if (_ticks / 40) % 2 else -1
+		if _hazard_ahead(m, step):
+			input.move_z = 0
 	# Atascado contra algo: salta y se aparta.
 	_still = _still + 1 if input.move_z != 0 and m.velocity.length() < 1.2 and m.stun == 0 else 0
 	if _still > STUCK:

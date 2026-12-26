@@ -34,11 +34,11 @@ func _run() -> void:
 	match Platform.arg("parte"): # cada una por su lado, para que quien las lance las ponga a la vez
 		"casos": _cases()
 		"rutas": _routes()
-		"partidas": _whole_matches()
+		"partidas": await _whole_matches()
 		_:
 			_cases()
 			_routes()
-			_whole_matches()
+			await _whole_matches()
 	print("[prueba] fin")
 	get_tree().quit()
 
@@ -377,6 +377,7 @@ func _whole_matches() -> void:
 	var ended := true
 	for i in games:
 		_new_game(1, bots)
+		await get_tree().physics_frame # suelta el mapa de la anterior: si no, cada una va mas lenta. De fisica: move_and_slide usa su delta
 		var me := _mode.people()[0]
 		me.brain = DominionBrain.new()
 		me.character.kind = randi() % CharacterOptions.CLASSES.size()

@@ -54,6 +54,8 @@
 [ext_resource type="PackedScene" path="res://escenas/props/Poste.tscn" id="poste"]
 [ext_resource type="Script" path="res://src/Shared/Fence.gd" id="valla"]
 [ext_resource type="Script" path="res://src/Shared/Block.gd" id="bloque"]
+[ext_resource type="Script" path="res://src/Shared/Hazard.gd" id="trampa"]
+[ext_resource type="Script" path="res://src/Shared/SeaRocks.gd" id="hundidas"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kg17h"]
 albedo_color = Color(0.5411765, 0.38431373, 0.21960784, 1)
@@ -1772,6 +1774,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 1.03, 9.3)
 [node name="BanderaPlataforma" parent="Carrera" instance=ExtResource("14_tvc13")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.8, 1.03, 4.95)
 
+[node name="PezDelMuelle" type="StaticBody3D" parent="Carrera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 1.03, 8.5)
+script = ExtResource("trampa")
+kind = 4
+area = Vector2(1, 6)
+above_water = 1
+type = 4
+period = 3.2
+
 [node name="Ruta" type="Node3D" parent="Carrera"]
 
 [node name="Paso1" type="Marker3D" parent="Carrera/Ruta"]
@@ -1820,6 +1831,7 @@ script = ExtResource("paso")
 [node name="Paso10" type="Marker3D" parent="Carrera/Ruta"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 1.03, 8.6)
 script = ExtResource("paso")
+move = 3
 
 [node name="Paso11" type="Marker3D" parent="Carrera/Ruta"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.4, 1.03, 8)
@@ -1856,7 +1868,7 @@ title = "Gran circuito"
 map = "res://escenas/mapas/CircuitoGrande.tscn"
 image = "res://assets/cargas/circuito.webp"
 goal = "Cruza ocho tramos sobre el agua y sube al podio antes que nadie."
-tips = PackedStringArray("Hay dos atajos. Son más cortos porque son peores.", "El tronco se salta; el mazo se espera.", "Si caes, busca una rampa o vuelve al punto de control desde el menú.", "En el aire casi no puedes girar: apunta antes de saltar.", "Sobre una balsa, ve al centro y salta cuando casi toque la otra orilla.")
+tips = PackedStringArray("Hay dos atajos. Son más cortos porque son peores.", "Fuego, rayos, cañones y peces avisan antes: espera, salta por encima o esquiva.", "El tronco se salta; el mazo se espera.", "Si caes, busca una rampa o vuelve al punto de control desde el menú.", "En el aire casi no puedes girar: apunta antes de saltar.", "Sobre una balsa, ve al centro y salta cuando casi toque la otra orilla.")
 
 [node name="Poste1" parent="Portales" instance=ExtResource("poste")]
 transform = Transform3D(0.995, 0, 0.099833, 0, 1, 0, -0.099833, 0, 0.995, -34.6, 2.4, 4)
@@ -1892,7 +1904,7 @@ second_color = Color(0.3, 0.58, 1, 1)
 map = "res://escenas/mapas/Banderas.tscn"
 image = "res://assets/cargas/banderas.webp"
 goal = "Lleva la bandera rival a tu base. Gana el equipo que capture 3."
-tips = PackedStringArray("Bajo el agua casi nadie mira, y nadie puede empujarte.", "Solo puntúas si tu bandera está en casa.", "Con la bandera corres menos y no puedes usar tu habilidad: que te acompañen.", "Un toque no basta: carga el empujón para que suelte la bandera.", "Toca tu bandera en el suelo y volverá a casa en el acto.", "El puente es el camino más corto, y el que más se vigila.", "En la rueda de acciones puedes avisar a tu equipo: Ataco, Defiendo o ¡Ayuda!", "Quien cae al río de un golpe vuelve a su base; quien salta, no.")
+tips = PackedStringArray("Bajo el agua casi nadie mira, y nadie puede empujarte.", "En el puente salta un pez, y en la cueva hay un rayo que sube y baja: mira antes de cruzar.", "Solo puntúas si tu bandera está en casa.", "Con la bandera corres menos y no puedes usar tu habilidad: que te acompañen.", "Un toque no basta: carga el empujón para que suelte la bandera.", "Toca tu bandera en el suelo y volverá a casa en el acto.", "El puente es el camino más corto, y el que más se vigila.", "En la rueda de acciones puedes avisar a tu equipo: Ataco, Defiendo o ¡Ayuda!", "Quien cae al río de un golpe vuelve a su base; quien salta, no.")
 
 [node name="Poste5" parent="Portales" instance=ExtResource("poste")]
 transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, -15.5, 2.4, 21.5)
@@ -1911,7 +1923,7 @@ color = Color(0.62, 0.92, 0.42, 1)
 map = "res://escenas/mapas/Gallinero.tscn"
 image = "res://assets/cargas/gallinero.webp"
 goal = "Mete gallinas en tu corral. Al acabar el tiempo, cada una vale 1 y el gallo, 3."
-tips = PackedStringArray("Solo cuenta lo que haya en los corrales al final: el último minuto decide.", "Las gallinas huyen de ti: ponte detrás y llévalas hacia tu corral.", "Despacio, te dejan acercarte mucho más.", "Un toque de empujar coge la gallina que tengas delante. Si hay un rival, lo empujas a él.", "El gallo vale por tres, pero se te escapa de los brazos a los 6 segundos.", "Un empujón a quien lleva una gallina, y se le escapa.", "Una gallina en brazos no cuenta: suéltala dentro antes de que acabe.", "Las vallas se saltan. También con una gallina en brazos.")
+tips = PackedStringArray("Solo cuenta lo que haya en los corrales al final: el último minuto decide.", "Los aspersores del centro te tiran al suelo: rodéalos o espera a que paren.", "Las gallinas huyen de ti: ponte detrás y llévalas hacia tu corral.", "Despacio, te dejan acercarte mucho más.", "Un toque de empujar coge la gallina que tengas delante. Si hay un rival, lo empujas a él.", "El gallo vale por tres, pero se te escapa de los brazos a los 6 segundos.", "Un empujón a quien lleva una gallina, y se le escapa.", "Una gallina en brazos no cuenta: suéltala dentro antes de que acabe.", "Las vallas se saltan. También con una gallina en brazos.")
 
 [node name="Poste7" parent="Portales" instance=ExtResource("poste")]
 transform = Transform3D(0.35, 0, 0.9367, 0, 1, 0, -0.9367, 0, 0.35, -45.5, 2.4, 23)
@@ -1926,7 +1938,7 @@ color = Color(0.93, 0.95, 1, 1)
 map = "res://escenas/mapas/Ruinas.tscn"
 image = "res://assets/cargas/dominio.webp"
 goal = "Controla las tres zonas. Cada una da un punto por segundo: gana quien llegue a 200."
-tips = PackedStringArray("Quédate dentro del aro 5 segundos y la zona será de tu equipo.", "Uno captura tan deprisa como cinco: repartíos.", "Quitar una zona al rival cuesta el doble: primero queda neutral.", "Con gente de los dos equipos dentro, no avanza: échalos.", "Las zonas tienen el borde cerca. Ponte en el centro y empuja hacia fuera.", "Una zona tuya sigue dando puntos aunque no haya nadie dentro.", "En la rueda de acciones puedes decir a qué zona vas.", "Si te tiran al vacío, vuelves a tu base a los 5 segundos.")
+tips = PackedStringArray("Quédate dentro del aro 5 segundos y la zona será de tu equipo.", "Entre las ruinas hay fuego y rayos: espera a que se apaguen o esquívalos.", "Uno captura tan deprisa como cinco: repartíos.", "Quitar una zona al rival cuesta el doble: primero queda neutral.", "Con gente de los dos equipos dentro, no avanza: échalos.", "Las zonas tienen el borde cerca. Ponte en el centro y empuja hacia fuera.", "Una zona tuya sigue dando puntos aunque no haya nadie dentro.", "En la rueda de acciones puedes decir a qué zona vas.", "Si te tiran al vacío, vuelves a tu base a los 5 segundos.")
 
 [node name="Poste8" parent="Portales" instance=ExtResource("poste")]
 transform = Transform3D(0.6, 0, -0.8, 0, 1, 0, 0.8, 0, 0.6, -19.2, 2.3, 9.6)
@@ -1963,7 +1975,7 @@ color = Color(0.46, 0.13, 0.6, 1)
 map = "res://escenas/mapas/CuevaProfunda.tscn"
 image = "res://assets/cargas/cueva.webp"
 goal = "De una a cuatro personas, todas en el mismo bando. Cruzad las trampas, limpiad los nidos y tirad al pozo a la araña grande."
-tips = PackedStringArray("Quien cae deja un cristal: quédate tres segundos en él y volverá.", "Si caéis todos, se repite el tramo. Los puntos de control no se pierden.", "Una araña pequeña patas arriba no se agarra a nada: otro empujón y fuera.", "La tejedora huye, pero corre menos que tú. Apártate del círculo antes de que caiga la tela.", "La araña grande corre en línea recta: ponte detrás de una columna y deja que choque.", "Aturdida, empujadla entre todos hacia el pozo.", "Al final el suelo se hunde: lo que tiembla está a punto de caer.", "Solo, tienes tres recuperaciones en toda la partida.", "El escudo del Caballero para hasta la embestida de la araña grande.")
+tips = PackedStringArray("Quien cae deja un cristal: quédate tres segundos en él y volverá.", "Si caéis todos, se repite el tramo. Los puntos de control no se pierden.", "Una araña pequeña patas arriba no se agarra a nada: otro empujón y fuera.", "La tejedora huye, pero corre menos que tú. Apártate del círculo antes de que caiga la tela.", "La araña grande corre en línea recta: ponte detrás de una columna y deja que choque.", "Cuando la araña grande se levante, prepárate para saltar la onda del pisotón.", "Aturdida, empujadla entre todos hacia el pozo.", "Al final el suelo se hunde: lo que tiembla está a punto de caer.", "Solo, tienes tres recuperaciones en toda la partida.", "El escudo del Caballero para hasta la embestida de la araña grande.")
 
 [node name="Poste12" parent="Portales" instance=ExtResource("poste")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.2, 3.3, -33)
@@ -2150,3 +2162,10 @@ shadow_bias = 0.06
 shadow_normal_bias = 2.5
 directional_shadow_mode = 1
 directional_shadow_max_distance = 90.0
+
+[node name="FondoDeRocas" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, 4)
+script = ExtResource("hundidas")
+area = Vector2(70, 70)
+count = 34
+variant = 1

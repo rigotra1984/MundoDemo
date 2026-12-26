@@ -33,6 +33,8 @@ dominio_capturada, dominio_perdida, dominio_disputa, dominio_final
 copa_victoria             Hecho por codigo para este juego
 arana_aviso, arana_grande, tela, embestida, columna, cristal, recuperado, premio
                           Hechos por codigo para este juego
+llamarada, canonazo, laser, chorro, pisoton
+                          Hechos por codigo para este juego
 arana                     qubodup           CC0  OGA insect-or-alien-scream-short
 cacareo, cacareo_susto, gallo
                           alys              Dominio publico, Wikimedia Commons:

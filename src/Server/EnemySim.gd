@@ -8,7 +8,7 @@ const Kind := Fauna.Kind
 const Act := Fauna.Act
 const DT := Protocol.DT
 
-enum Mood { SLEEP, DROP, CHASE, WARN, ATTACK, REST, FLIPPED, DAZED, FALL, GONE }
+enum Mood { SLEEP, DROP, CHASE, WARN, ATTACK, REST, FLIPPED, DAZED, FALL, GONE, STOMP }
 ## Lo que ha pasado en este tick y a CaveMode le importa. Ver happened.
 enum Event { MARK, SHOVED, NEST_CLEAR, QUEEN_LANDS, PHASE, COLUMN, COLUMNS_BACK, QUEEN_DEAD }
 
@@ -30,15 +30,25 @@ const WEAVER_REST := Vector2i(130, 210)
 const WEB_RADIUS := CaveField.WEB_RADIUS
 # Araña grande
 const QUEEN_RADIUS := CaveField.QUEEN_RADIUS
-const QUEEN_SPEED := 2.6
-const QUEEN_WARN := 60
-const QUEEN_CHARGE := 14.0
+const QUEEN_FEET := CaveField.QUEEN_FEET
+# Lo que cambia con la fase: 1, 2 y 3. Nunca avisa menos de medio segundo.
+const QUEEN_SPEED := [3.0, 3.5, 4.0]
+const QUEEN_WARN := [60, 50, 42]
+const QUEEN_CHARGE := [14.5, 16.0, 17.5]
+const QUEEN_DAZED := [420, 380, 340]
+const QUEEN_REST := [75, 60, 45]
+const QUEEN_WAIT := [Vector2i(60, 120), Vector2i(50, 95), Vector2i(40, 80)] # entre un ataque y otro
 const QUEEN_POWER := 0.75
-const QUEEN_DAZED := 440
-const QUEEN_REST := 80
+const AGAIN_WARN := 36         # la segunda embestida seguida, en la ultima fase
+const STOMP_NEAR := 7.5        # con alguien asi de cerca, puede dar un pisoton
+const STOMP_WARN := 48
+const STOMP_ODDS := [0.4, 0.5, 0.55]
+const WAVE_POWER := 0.25
+const RAIN_WARN := 60
+const RAIN_EVERY := [0, 420, 330] # desde la segunda fase, telas del techo encima de cada uno
 const QUEEN_GONE := 200        # de caer al pozo a volver a salir
 const COLUMNS_BACK := 300
-const YOUNG_EVERY := 840
+const YOUNG_EVERY := 780
 const SAFE_HIT := 14           # un mismo golpe no cuenta dos veces
 
 const SPIN := 7.0              # radianes por segundo
@@ -57,6 +67,8 @@ class Enemy extends Combat.Foe:
 	var aim: Vector3           # donde cae la tela
 	var hit := {}              # a quien ha dado ya en este ataque
 	var safe_until := 0
+	var again := false         # ya va por la segunda embestida seguida
+	var stomped := false       # lo ultimo que ha hecho es un pisoton
 	var sim: EnemySim
 
 	func can_be_hit() -> bool:
@@ -81,12 +93,17 @@ var happened := []
 
 var _field: CaveField
 var _enemies: Array[Enemy] = []
+var _standing := 1      # y cuantos de ellos siguen en pie
 var _crowd := 1         # cuantos juegan
 var _tick := 0
 var _next_id := 1
 var _nests_done := [false, false]
 var _columns_at := 0
 var _young_at := 0
+var _rain_at := 0
+var _first_phase := 1
+var _webs := []          # telas que caen del techo: [donde, tick]
+var _waves := []         # ondas de pisoton: [centro, tick en que salieron, a quien han dado]
 # Para las pruebas.
 var moods := {}
 
@@ -97,9 +114,12 @@ func _init(field: CaveField) -> void:
 	broken.fill(false)
 
 
-## El tramo desde el principio.
-func reset(stage: CaveField.Stage, crowd: int) -> void:
+## El tramo desde el principio. from: con que fase sale la araña grande.
+func reset(stage: CaveField.Stage, crowd: int, from := 1) -> void:
+	_first_phase = maxi(1, from)
 	_enemies.clear()
+	_webs.clear()
+	_waves.clear()
 	_crowd = clampi(crowd, 1, CaveField.MAX_PLAYERS)
 	phase = 0
 	bout = CaveField.NORMAL_BOUT
@@ -177,7 +197,7 @@ func wake_queen() -> void:
 	if queen():
 		return
 	var e := _add(Kind.QUEEN, 2)
-	phase = 1
+	phase = _first_phase
 	e.home = _field.center + Vector3(0, 0, -7)
 	_drop_in(e, e.home, 100)
 
@@ -204,6 +224,7 @@ func _call_young() -> void:
 ## up: los que siguen en pie.
 func step(tick: int, up: Array[ServerPlayer]) -> void:
 	_tick = tick
+	_standing = clampi(up.size(), 1, CaveField.MAX_PLAYERS)
 	happened.clear()
 	for e: Enemy in _enemies.duplicate():
 		if e.mood == Mood.FALL:
@@ -220,6 +241,8 @@ func step(tick: int, up: Array[ServerPlayer]) -> void:
 			_enter(e, Mood.FALL, 90)
 			e.act = Act.FALL
 	_keep_apart()
+	_move_waves(up)
+	_drop_webs(up)
 	for room: int in [0, 1]:
 		if not _nests_done[room] and not _enemies.any(func(e: Enemy) -> bool: return e.room == room and e.mood != Mood.FALL):
 			_nests_done[room] = true
@@ -248,6 +271,7 @@ func _drop(e: Enemy) -> void:
 	_enter(e, Mood.REST, 40)
 	if e.kind == Kind.QUEEN:
 		_young_at = _tick + YOUNG_EVERY / 3
+		_rain_at = _tick + 240
 		happened.append([Event.QUEEN_LANDS, phase])
 
 
@@ -264,6 +288,7 @@ func _fall(e: Enemy) -> void:
 		happened.append([Event.QUEEN_DEAD])
 		return
 	phase += 1
+	_webs.clear()
 	broken.fill(false)
 	_columns_at = 0
 	_enter(e, Mood.GONE, QUEEN_GONE)
@@ -340,7 +365,7 @@ func _bump(e: Enemy, up: Array[ServerPlayer], reach: float, power: float) -> voi
 		if p.motor.using(Abilities.Type.GUARD) and Combat.facing(p.motor.yaw).dot(_flat(way)) < 0:
 			p.motor.parried()
 			if e.kind == Kind.QUEEN:
-				_enter(e, Mood.REST, QUEEN_REST)
+				_enter(e, Mood.REST, _now(QUEEN_REST))
 				e.act = Act.IDLE
 			else:
 				_flip(e, -e.way * 8)
@@ -387,10 +412,7 @@ func _weaver(e: Enemy, up: Array[ServerPlayer]) -> void:
 			_stop(e)
 			_face(e, e.aim)
 			if _tick >= e.until:
-				for p in up:
-					if p.motor.can_be_trapped() and _flat(p.motor.global_position - e.aim).length() < WEB_RADIUS:
-						p.motor.trap()
-						happened.append([Event.SHOVED, p, e.kind])
+				_web_lands(e.aim, up, e.kind)
 				_enter(e, Mood.ATTACK, 20)
 				e.act = Act.ATTACK
 		Mood.ATTACK:
@@ -413,7 +435,15 @@ func _escape(e: Enemy, away: Vector3) -> Vector3:
 
 # ---------- Araña grande ----------
 
+## El valor de esta fase.
+func _now(by_phase: Array) -> Variant:
+	return by_phase[clampi(phase, 1, CaveField.PHASES) - 1]
+
+
 func _queen(e: Enemy, up: Array[ServerPlayer]) -> void:
+	if phase >= 2 and e.mood != Mood.GONE and e.mood != Mood.DAZED and _tick >= _rain_at:
+		_rain_at = _tick + _now(RAIN_EVERY)
+		_call_rain(up)
 	if phase >= 2 and e.mood != Mood.GONE and _tick >= _young_at:
 		_young_at = _tick + YOUNG_EVERY - _crowd * 60
 		_call_young()
@@ -426,7 +456,8 @@ func _queen(e: Enemy, up: Array[ServerPlayer]) -> void:
 			e.act = Act.IDLE
 			if _tick >= e.until:
 				e.target = _choose(e, up)
-				_enter(e, Mood.CHASE, randi_range(70, 130))
+				var wait: Vector2i = _now(QUEEN_WAIT)
+				_enter(e, Mood.CHASE, randi_range(wait.x, wait.y))
 		Mood.CHASE:
 			if not e.target or not up.has(e.target):
 				e.target = _choose(e, up)
@@ -436,16 +467,21 @@ func _queen(e: Enemy, up: Array[ServerPlayer]) -> void:
 				return
 			var at := e.target.motor.global_position
 			var far := _flat(at - e.position).length()
-			var turned := _face(e, _field.around(e.position, at, QUEEN_RADIUS + 0.4) if _blocked(e, at) else at)
+			var turned := _face(e, _field.around(e.position, at, QUEEN_FEET + 0.4) if _blocked(e, at) else at)
+			if _tick >= e.until and not e.stomped and up.any(func(p: ServerPlayer) -> bool: return _flat(p.motor.global_position - e.position).length() < STOMP_NEAR):
+				e.stomped = true # y a la siguiente embiste
+				if randf() < _now(STOMP_ODDS):
+					_stop(e)
+					_enter(e, Mood.STOMP, STOMP_WARN)
+					e.act = Act.STOMP
+					happened.append([Event.MARK, CaveField.Mark.STOMP, e.position, 0.0, STOMP_WARN])
+					return
 			if _tick >= e.until and turned and not _blocked(e, at):
-				e.way = _flat(at - e.position).normalized()
-				e.yaw = atan2(-e.way.x, -e.way.z)
-				_stop(e)
-				_enter(e, Mood.WARN, QUEEN_WARN)
-				e.act = Act.WARN
-				happened.append([Event.MARK, CaveField.Mark.CHARGE, e.position, e.yaw, QUEEN_WARN])
+				e.again = false
+				e.stomped = false
+				_aim_charge(e, at, _now(QUEEN_WARN))
 			elif _blocked(e, at) or far > 6:
-				_walk(e, at, QUEEN_SPEED)
+				_walk(e, at, _now(QUEEN_SPEED))
 			else:
 				_stop(e)
 				e.act = Act.IDLE
@@ -455,12 +491,71 @@ func _queen(e: Enemy, up: Array[ServerPlayer]) -> void:
 				e.hit.clear()
 				_enter(e, Mood.ATTACK, 180)
 				e.act = Act.ATTACK
+		Mood.STOMP:
+			_stop(e)
+			if _tick >= e.until:
+				_waves.append([e.position, _tick, {}])
+				_enter(e, Mood.REST, _now(QUEEN_REST))
+				e.act = Act.IDLE
 		Mood.ATTACK:
 			_charge(e, up)
 		Mood.DAZED:
 			_slide(e)
 			if _tick >= e.until:
 				_enter(e, Mood.REST, 30)
+
+
+## Se planta y enseña por donde va a pasar.
+func _aim_charge(e: Enemy, at: Vector3, warn: int) -> void:
+	e.way = _flat(at - e.position).normalized()
+	e.yaw = atan2(-e.way.x, -e.way.z)
+	_stop(e)
+	_enter(e, Mood.WARN, warn)
+	e.act = Act.WARN
+	happened.append([Event.MARK, CaveField.Mark.CHARGE, e.position, e.yaw, warn])
+
+
+## La onda de cada pisoton tira a quien pille con los pies en el suelo: se salta o se esquiva.
+func _move_waves(up: Array[ServerPlayer]) -> void:
+	for w: Array in _waves.duplicate():
+		var reach: float = (_tick - w[1]) * DT * CaveField.WAVE_SPEED
+		if reach > CaveField.WAVE_REACH:
+			_waves.erase(w)
+			continue
+		for p in up:
+			var way := _flat(p.motor.global_position - w[0])
+			if w[2].has(p.id) or absf(way.length() - reach) > 0.35:
+				continue
+			if p.motor.global_position.y - _field.global_position.y > CaveField.WAVE_HEIGHT or not p.motor.grounded or not p.motor.can_be_shoved():
+				continue
+			w[2][p.id] = true
+			p.motor.shove(way.normalized() if way.length() > 0.1 else Vector3.BACK, WAVE_POWER)
+			happened.append([Event.SHOVED, p, Kind.QUEEN])
+
+
+## Una tela encima de cada uno: nadie se queda detras de la misma columna.
+func _call_rain(up: Array[ServerPlayer]) -> void:
+	var room := _field.queen_room()
+	for p in up:
+		var at := p.motor.global_position + _flat(p.motor.velocity) * 0.3
+		at.y = _field.global_position.y
+		if room.has_point(Vector2(at.x, at.z)) and _has_floor(at):
+			_webs.append([at, _tick + RAIN_WARN])
+			happened.append([Event.MARK, CaveField.Mark.WEB, at, 0.0, RAIN_WARN])
+
+
+func _drop_webs(up: Array[ServerPlayer]) -> void:
+	for w: Array in _webs.duplicate():
+		if _tick >= w[1]:
+			_webs.erase(w)
+			_web_lands(w[0], up, Kind.QUEEN)
+
+
+func _web_lands(at: Vector3, up: Array[ServerPlayer], from: int) -> void:
+	for p in up:
+		if p.motor.can_be_trapped() and _flat(p.motor.global_position - at).length() < WEB_RADIUS:
+			p.motor.trap()
+			happened.append([Event.SHOVED, p, from])
 
 
 ## Si entre los dos esta el pozo: por ahi no embiste, da la vuelta.
@@ -470,20 +565,28 @@ func _blocked(e: Enemy, at: Vector3) -> bool:
 
 ## En linea recta, hasta una columna o hasta donde se acaba el suelo. Ella sola no se cae.
 func _charge(e: Enemy, up: Array[ServerPlayer]) -> void:
-	var next := e.position + e.way * QUEEN_CHARGE * DT
+	var next: Vector3 = e.position + e.way * _now(QUEEN_CHARGE) * DT
 	for i in _field.columns.size():
-		if _field.column_stands(i, bout, _tick - sunk_from) and _flat(_field.columns[i].at - next).length() < QUEEN_RADIUS + CaveField.COLUMN_RADIUS:
+		var off := _flat(_field.columns[i].at - next)
+		var side := (off - e.way * off.dot(e.way)).length() # con las patas la roza; para chocar tiene que darle de lleno
+		if _field.column_stands(i, bout, _tick - sunk_from) and off.dot(e.way) > 0 and side < QUEEN_FEET + CaveField.COLUMN_RADIUS and off.length() < QUEEN_RADIUS + CaveField.COLUMN_RADIUS:
 			if broken[i]: # solo queda la base: se para, pero no se hace daño
-				_enter(e, Mood.REST, QUEEN_REST)
+				_enter(e, Mood.REST, _now(QUEEN_REST))
 				return
 			broken[i] = true
 			happened.append([Event.COLUMN, i])
-			_enter(e, Mood.DAZED, QUEEN_DAZED)
+			_enter(e, Mood.DAZED, _now(QUEEN_DAZED))
 			e.act = Act.DAZED
 			e.velocity = -e.way * 3
 			return
-	if not _has_floor(next + e.way * (QUEEN_RADIUS * 0.7), 60) or _tick >= e.until:
-		_enter(e, Mood.REST, QUEEN_REST)
+	if not _has_floor(next + e.way * (QUEEN_FEET * 0.7), 60) or _tick >= e.until:
+		if phase == CaveField.PHASES and not e.again: # en la ultima, se da la vuelta y embiste otra vez
+			e.target = _choose(e, up)
+			if e.target and not _blocked(e, e.target.motor.global_position):
+				e.again = true
+				_aim_charge(e, e.target.motor.global_position, AGAIN_WARN)
+				return
+		_enter(e, Mood.REST, _now(QUEEN_REST))
 		return
 	e.position = next
 	_bump(e, up, QUEEN_RADIUS + 0.5, QUEEN_POWER)
@@ -524,8 +627,8 @@ func _choose(e: Enemy, up: Array[ServerPlayer]) -> ServerPlayer:
 func _struck(e: Enemy, blow: Combat.Blow, direction: Vector3, power: float) -> void:
 	e.safe_until = _tick + SAFE_HIT
 	if e.kind == Kind.QUEEN:
-		# Cuantos mas sois, menos la mueve cada uno: entre todos cuesta lo mismo.
-		e.velocity = direction * lerpf(4.0, 8.6, power) * [1.0, 0.8, 0.7, 0.64][_crowd - 1]
+		# Cuantos mas seguis en pie, menos la mueve cada uno: entre todos cuesta lo mismo.
+		e.velocity = direction * lerpf(4.0, 8.6, power) * [1.0, 0.85, 0.72, 0.62][_standing - 1]
 		return
 	if e.mood == Mood.FLIPPED or e.kind == Kind.WEAVER: # patas arriba no se agarra a nada
 		_enter(e, Mood.FALL, 70)
@@ -590,10 +693,15 @@ func _stop(e: Enemy) -> void:
 	e.velocity = Vector3.ZERO
 
 
+## Lo que necesita para andar.
+static func _feet(e: Enemy) -> float:
+	return QUEEN_FEET if e.kind == Kind.QUEEN else e.radius
+
+
 ## Un paso hacia alli, rodeando el pozo y las columnas y sin salirse de su sala.
 func _walk(e: Enemy, to: Vector3, speed: float) -> void:
 	if e.room == 2:
-		to = _field.around(e.position, to, e.radius + 0.5)
+		to = _field.around(e.position, to, _feet(e) + 0.5)
 	var way := _flat(to - e.position)
 	if way.length() < 0.15:
 		_stop(e)
@@ -604,7 +712,7 @@ func _walk(e: Enemy, to: Vector3, speed: float) -> void:
 	for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:
 		var d := way.rotated(Vector3.UP, turn)
 		var next := e.position + d * speed * DT
-		if _in_room(e, next + d * (e.radius + 0.15)) and not _in_column(next, e.radius):
+		if _in_room(e, next + d * (_feet(e) + 0.15)) and not _in_column(next, _feet(e)):
 			e.velocity = d * speed
 			e.position = next
 			e.act = Act.RUN if speed > 3 else Act.WALK
@@ -636,7 +744,7 @@ func _face(e: Enemy, at: Vector3, now := false) -> bool:
 ## Resbala por un golpe. Aqui si puede salirse del suelo.
 func _slide(e: Enemy) -> void:
 	var next := e.position + e.velocity * DT
-	if _in_column(next, e.radius * 0.6):
+	if _in_column(next, _feet(e) * 0.6):
 		e.velocity = Vector3.ZERO
 		return
 	e.position = next

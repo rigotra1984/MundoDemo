@@ -8,7 +8,7 @@ paths:
 
 # Red y simulación
 
-- En `PlayerMotor.simulate()` no hay azar, reloj, cámara, otros jugadores ni `delta`: el tiempo es `Protocol.DT`. Se llama solo desde `_physics_process`.
+- En `PlayerMotor.simulate()` no hay azar, reloj, cámara ni `delta`: el tiempo es `Protocol.DT`. Los otros jugadores solo entran por `PlayerInput.crowd`, que `Crowd` rellena igual en los dos lados. Se llama solo desde `_physics_process`.
 - Un dato nuevo que cambie el movimiento y se recuerde entre ticks va en `MotorState` (`write`, `read`, `SIZE`) y en `capture`/`restore`.
 - `pack`/`unpack` y `write`/`read` van en el mismo orden y tamaño. Si cambian, ajusta su `SIZE` si lo tiene.
 - Mensaje nuevo: señal, `@rpc` y función `send_*` en `NetApi`, enviando con `_send` (nunca `rpc_id` directo: rompería el modo offline).

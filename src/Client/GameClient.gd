@@ -37,6 +37,8 @@ var _journey: Journey
 var _ghost: Ghost # null si no hay donde guardarlo
 var _doors: Dictionary[String, Door] = {}
 var _portals: Dictionary[String, PortalView] = {}
+var _leaving := ""   # el ultimo portal del que ha salido
+var _leaping := false # aun dentro de el, a la espera del salto
 var _known_portals: Array = []
 var _finished: Array = [] # puertas en las que has terminado una partida
 var _birds := Birds.new()
@@ -98,6 +100,10 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	_world.add_child(_cave)
 	_world.add_child(_cup)
 	_add_ferrymen(_world)
+	_add_hazard_sounds(_world)
+	Greenery.dress(_world, "Mundo")
+	Shoals.dress(_world, "Mundo")
+	Shoals.dress(_world, "Laguna", _world.get_node("Cueva/Laguna").global_position)
 	_doors = Door.all_in(_world)
 	for d: Door in _doors.values():
 		if d.portal and Platform.draws:
@@ -114,7 +120,10 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 		_cave.add_map(map)
 		_ambience.deep = _cave.field != null
 		_cup.add_map(map)
-		_add_ferrymen(map))
+		_add_ferrymen(map)
+		_add_hazard_sounds(map)
+		Greenery.dress(map)
+		Shoals.dress(map))
 	_journey.map_removed.connect(_race.remove_map)
 	_journey.map_removed.connect(_arena.remove_map)
 	_journey.map_removed.connect(_flags.remove_map)
@@ -125,7 +134,9 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	_journey.map_removed.connect(_cup.remove_map)
 	_journey.covered.connect(func() -> void:
 		if _local:
-			_local.still_camera = false)
+			_local.still_camera = false
+			if _place == 0: # de vuelta: que se le vea salir del portal
+				_camera.swing())
 	_journey.loaded.connect(_on_map_loaded)
 	_journey.failed.connect(_on_map_failed)
 	if not _bot or Platform.arg("data") != "":
@@ -517,6 +528,14 @@ static func _add_ferrymen(map: Node3D) -> void:
 			boat.ride(Ferryman.new(boat))
 
 
+## Que suenen las trampas del mapa.
+static func _add_hazard_sounds(map: Node3D) -> void:
+	const SOUNDS := {Hazard.Kind.FIRE: "llamarada", Hazard.Kind.JET: "chorro", Hazard.Kind.LASER: "laser", Hazard.Kind.CANNON: "canonazo", Hazard.Kind.FISH: "chapuzon"}
+	for h in map.find_children("*", "StaticBody3D", true, false):
+		if h is Hazard:
+			h.fired.connect(func() -> void: Sfx.play(SOUNDS[h.kind], h.global_position, -7, 1.0, 22))
+
+
 func _title_of(door: String) -> String:
 	return _doors[door].title if _doors.has(door) else ""
 
@@ -583,11 +602,14 @@ func _on_travel(door: String, at: Vector3) -> void:
 	_local.still_camera = true
 	Sfx.play_ui("portal_cruzar", -6)
 	_place = Protocol.place_at(at)
+	_leaping = false
 	_forget_animals()
 	if door == "":
 		await _journey.go_home()
 		if _local and not _journey.busy():
-			_camera.enabled = true
+			_leaving = _nearest_portal(_local.motor.global_position)
+			_leaping = true
+			_net.send_loaded() # y el servidor nos hace salir del portal de un salto
 	elif _doors.has(door):
 		if _cup.on():
 			_board = CupBoard.new()
@@ -596,6 +618,27 @@ func _on_travel(door: String, at: Vector3) -> void:
 			_board.refresh(_cup, _my_id)
 		else:
 			_journey.go(_doors[door], at)
+
+
+## El portal en el que cabe ese punto, o "".
+func _nearest_portal(at: Vector3) -> String:
+	for d: Door in _doors.values():
+		if d.portal and d.portal.global_position.distance_to(at) < 1.6:
+			return d.id
+	return ""
+
+
+## Ya en el valle, dentro del portal, a la espera del salto.
+func _watch_leap() -> void:
+	if not _leaping or _local.motor.held():
+		return
+	_leaping = false
+	if _screen is Hud and not _screen.menu_open():
+		_camera.enabled = true
+	_camera.release_swing()
+	if _portals.has(_leaving):
+		_portals[_leaving].burst()
+		Gamepad.rumble(0.4, 0.6, 0.18)
 
 
 func _on_map_loaded() -> void:
@@ -1305,6 +1348,7 @@ func _clear_world() -> void:
 		r.queue_free()
 	_remotes.clear()
 	_place = 0
+	_leaping = false
 	_forget_animals()
 	_show_traps([])
 
@@ -1475,9 +1519,15 @@ func _process(delta: float) -> void:
 	_clock += delta
 	_local.seen = maxi(0, int(_clock * Protocol.TICK_RATE))
 	_watch()
+	_watch_leap()
 	for r: RemotePlayer in _remotes.values():
 		r.arm(_arena.state != Arena.State.FREE or _flags.on() or _hens.on() or _dominion.on() or _cave.on() or PracticeZone.contains(r.global_position))
+		var was_there := r.visible
 		r.render(_clock, _last_tick / float(Protocol.TICK_RATE), delta)
+		if r.visible and not was_there and _place == 0: # vuelve de una partida
+			var portal := _nearest_portal(r.global_position)
+			if _portals.has(portal):
+				_portals[portal].burst()
 	if _ghost:
 		_ghost.draw(_race.run_clock(_local.drawn_clock()), delta)
 	for a: AnimalVisual in _animals.values():

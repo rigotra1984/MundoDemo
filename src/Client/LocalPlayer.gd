@@ -27,6 +27,7 @@ var still_camera := false
 var brain: BotBrain
 
 var _net: NetApi
+var _others := Crowd.new() # donde se ha visto a los demas: se choca con ellos
 var _camera: FollowCamera
 var _pending: Array[PlayerInput] = []
 var _predicted: Array[MotorState] = [] # estado tras cada input pendiente
@@ -91,12 +92,21 @@ func ignore_held_buttons() -> void:
 
 func receive(s: Snapshot) -> void:
 	_snapshot = s
+	_others.record(s.tick, s.others)
 
 
 func _physics_process(_delta: float) -> void:
 	_reconcile()
 
-	var input := brain.think(motor) if brain else _read_controls()
+	var sight := _others.pick(seen)
+	var input: PlayerInput
+	if brain:
+		brain.crowd = _others.around(sight, motor.global_position)
+		input = brain.think(motor)
+		brain.steer_clear(input, motor)
+	else:
+		input = _read_controls()
+	input.sight = sight
 	_seq += 1
 	input.seq = _seq
 	input.round_as_sent()
@@ -109,7 +119,7 @@ func _physics_process(_delta: float) -> void:
 	_yaw = input.yaw
 
 	_previous = motor.global_position
-	motor.simulate(input)
+	_simulate(input)
 	if motor.used:
 		abilities += 1
 	if motor.cast == Abilities.Type.BLINK:
@@ -122,6 +132,13 @@ func _physics_process(_delta: float) -> void:
 
 	_net.send_input(PlayerInput.pack(_pending, INPUTS_PER_PACKET, seen))
 	stepped.emit()
+
+
+## Tambien al repetir: segun donde este el, los que tiene cerca son otros.
+func _simulate(input: PlayerInput) -> void:
+	if input.sight > 0:
+		input.crowd = _others.around(input.sight, motor.global_position)
+	motor.simulate(input)
 
 
 func _reconcile() -> void:
@@ -156,7 +173,7 @@ func _reconcile() -> void:
 	var before := motor.global_position
 	motor.restore(s.me)
 	for i in _pending.size():
-		motor.simulate(_pending[i])
+		_simulate(_pending[i])
 		_predicted[i] = motor.capture()
 	# El salto se reparte en unas decimas de segundo para que no se note.
 	_smooth_error += before - motor.global_position

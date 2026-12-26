@@ -26,7 +26,7 @@ const LOOKS := {
 	Kind.SMALL_SPIDER: {model = "Arana", scale = 0.09, walk = 0.5, run = 1.1},
 	Kind.CAVE_SPIDER: {model = "Arana", scale = 0.2, walk = 1.2, run = 2.6, pitch = 1.35, loudness = -6.0, tint = Color(0.62, 0.36, 0.34)},
 	Kind.WEAVER: {model = "Arana", scale = 0.23, walk = 1.2, run = 2.6, pitch = 1.1, loudness = -6.0, tint = Color(0.86, 0.84, 0.95)},
-	Kind.QUEEN: {model = "Arana", scale = 0.8, walk = 2.6, run = 7.0, pitch = 0.55, loudness = 0.0, tint = Color(0.72, 0.26, 0.5), glow = 0.45},
+	Kind.QUEEN: {model = "Arana", scale = 1.15, walk = 2.6, run = 7.0, pitch = 0.55, loudness = 0.0, tint = Color(0.72, 0.26, 0.5), glow = 0.45},
 	Kind.BAT: {model = "Murcielago", scale = 0.16, walk = 2.0, run = 5.0, voice = "murcielago", fright = "murcielago", pitch = 1.1, loudness = -14.0},
 	Kind.RAT: {model = "Rata", scale = 0.11, walk = 0.7, run = 3.0, fright = "murcielago", pitch = 1.8, loudness = -24.0},
 }
@@ -44,6 +44,7 @@ const CLIPS := {
 	Act.FLIPPED: ["Spider_Walk"],
 	Act.DAZED: ["Spider_Idle"],
 	Act.FALL: ["Spider_Walk"],
+	Act.STOMP: ["Spider_Idle"],
 	Act.ALERT: ["Spider_Attack", "Frog_Idle", "Idle_2"],
 }
 
@@ -115,11 +116,16 @@ static func make_model(kind: int) -> Node3D:
 	return model
 
 
+## Van colgados del hueso de la cabeza, para que la sigan al andar y al encabritarse. En el hueso, +Y es hacia delante, -Z
+## hacia arriba, y todo mide cien veces menos.
 static func _add_eyes(model: Node3D) -> void:
+	var head := BoneAttachment3D.new()
+	head.bone_name = "Head"
+	model.find_children("*", "Skeleton3D", true, false)[0].add_child(head)
 	var shine := StandardMaterial3D.new()
 	shine.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	shine.albedo_color = Color("ff4a36")
-	for eye: Array in [[0.18, 1.1, 2.2, 0.08], [0.46, 1.17, 2.15, 0.055], [0.14, 1.34, 2.15, 0.045]]:
+	for eye: Array in [[0.0019, 0.0128, -0.0038, 0.001], [0.0045, 0.0108, -0.0036, 0.0007], [0.0014, 0.0106, -0.0048, 0.0006]]:
 		for side: float in [-1, 1]:
 			var ball := SphereMesh.new()
 			ball.radius = eye[3]
@@ -130,7 +136,7 @@ static func _add_eyes(model: Node3D) -> void:
 			var n := MeshInstance3D.new()
 			n.mesh = ball
 			n.position = Vector3(side * eye[0], eye[1], eye[2])
-			model.add_child(n)
+			head.add_child(n)
 
 
 ## Ya no esta suelto: lo lleva alguien. Cuando vuelva a verse, sera en otro sitio.
@@ -207,7 +213,7 @@ func _set_act(act: int) -> void:
 	_player.get_animation(clip).loop_mode = Animation.LOOP_NONE if leap else Animation.LOOP_LINEAR
 	_player.speed_scale = 1.5 if leap else 1.0
 	if act >= Act.WARN:
-		_player.speed_scale = {Act.WARN: 3.0, Act.ATTACK: 1.4, Act.FLIPPED: 2.6, Act.DAZED: 0.4, Act.FALL: 3.5}[act]
+		_player.speed_scale = {Act.WARN: 3.0, Act.ATTACK: 1.4, Act.FLIPPED: 2.6, Act.DAZED: 0.4, Act.FALL: 3.5, Act.STOMP: 2.0}[act]
 		_menace_sound(act)
 	if _player.current_animation != clip:
 		_player.play(clip, 0.12 if act == Act.RUN or act == Act.JUMP else 0.3)
@@ -233,6 +239,9 @@ func _menace(delta: float) -> void:
 	var lift := 0.0
 	match _act:
 		Act.WARN: to = Vector3(0.45, 0.06 * sin(t * 55), 0) # levanta las patas de delante
+		Act.STOMP: # se encabrita, y al caer golpea
+			to = Vector3(0.75, 0, 0.04 * sin(t * 40))
+			lift = 0.7
 		Act.ATTACK: to = Vector3(-0.2, 0, 0)
 		Act.FLIPPED:
 			to = Vector3(0, 0, PI)
@@ -245,7 +254,7 @@ func _menace(delta: float) -> void:
 	if _act == Act.DAZED and not _stars:
 		_stars = AbilityFx.stars(1.3)
 		add_child(_stars)
-		_stars.position.y = 3.2
+		_stars.position.y = 4.4
 	if _stars:
 		_stars.visible = _act == Act.DAZED
 		_stars.rotation.y = t * 4

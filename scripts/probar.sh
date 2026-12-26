@@ -13,6 +13,7 @@
 # vez) y otros dos clientes en el servidor, uno de los cuales se va y vuelve. Y con Dominio (DominionTrial), igual.
 # El Asalto a la Cueva, igual: una cueva entera sin conexion con tres bots, sus casos raros y partidas de bots con uno,
 # dos, tres y cuatro (CaveTrial), y dos clientes juntos en el servidor, uno de los cuales se va y vuelve.
+# Uno mas se queda bajo una trampa del valle, para tropezar sin parar, y otro entra y sale de un portal una y otra vez.
 # Los premios y el guardado, con archivos de antes y dañados, los comprueba AwardTrial; y quien termina el circuito tiene
 # que recibir el suyo y encontrarlo en el archivo.
 # De la Copa del Valle se juegan dos enteras sin conexion, con la ronda del gallinero de un minuto: en una se corre y en
@@ -70,6 +71,7 @@ for n in $arenas; do
 done
 lanza reglas --pruebas-banderas --data="$tmp/reglas"
 pid_reglas=$!
+rapido trampa # se queda debajo de una trampa del mapa, para tropezar una y otra vez
 for parte in casos arrear partidas; do
 	lanza corral-$parte --pruebas-gallinero --parte=$parte --data="$tmp/corral-$parte"
 	eval "pid_corral_$parte=$!"
@@ -90,10 +92,10 @@ for n in uno dos tres cuatro; do
 done
 for ((i = 0; i < 300; i++)); do # hasta 150 s, por si algo se cuelga; lo normal son unos 80
 	quedan=0
-	for n in $combates arena-vuelve practica $reglas; do
+	for n in $combates arena-vuelve practica trampa $reglas; do
 		pid="pid_${n//-/_}"
 		fin='^\[arena\] RESULT'; [ $n = arena-vuelve ] && fin='^\[bot\] entra en .*46\.'
-		[ $n = practica ] && fin='^\[bot\] 60 s'
+		[[ $n = practica || $n = trampa ]] && fin='^\[bot\] 60 s'
 		[[ " $reglas " = *" $n "* ]] && fin='^\[prueba\] fin'
 		if ! kill -0 "${!pid}" 2>/dev/null; then continue; fi
 		if grep -q "$fin" "$tmp/$n.log" 2>/dev/null; then kill "${!pid}" 2>/dev/null || true; wait "${!pid}" 2>/dev/null || true; else quedan=1; fi
@@ -119,6 +121,7 @@ lanza servidor --server --port="$puerto" --data="$tmp/servidor" --espera=6
 lanza offline --bot --offline --data="$tmp/offline"
 lanza corredor-offline --bot --race --offline --data="$tmp/corredor-offline"
 lanza viajero --bot --race=grande --offline --data="$tmp/viajero"
+lanza viajes --bot --race=viajes --offline --lag="$lag" --data="$tmp/viajes" # entra y sale del portal sin parar
 sleep 4
 lanza dominador --bot --race=dominio-gente --connect=127.0.0.1 --port="$puerto" --lag="$lag" # los primeros: es el portal mas lejano
 sleep 1.2
@@ -158,7 +161,7 @@ reglas="$reglas copa-casos"
 arenas="$arenas $copas"
 
 mal=0
-todos="bot1 bot2 offline corredor corredor-offline rival1 rival2 viajero abanderado banderas-vuelve granjero gallinero-vuelve dominador dominio-vuelve explorador cueva-vuelve"
+todos="viajes trampa bot1 bot2 offline corredor corredor-offline rival1 rival2 viajero abanderado banderas-vuelve granjero gallinero-vuelve dominador dominio-vuelve explorador cueva-vuelve"
 for n in importar servidor $todos $arenas $reglas; do
 	# Y los archivos dañados de AwardTrial lo estan a proposito.
 	# Las pruebas de reglas se cierran solas con el mundo a medias y Godot se queja de lo que no ha soltado: eso no cuenta.
@@ -183,6 +186,10 @@ tabla1="$(grep '^\[carrera\] clasificacion' "$tmp/rival1.log" | head -1 || true)
 tabla2="$(grep '^\[carrera\] clasificacion' "$tmp/rival2.log" | head -1 || true)"
 echo "rivales: ${tabla1:-sin clasificación}"
 if [ -z "$tabla1" ] || [ "$tabla1" != "$tabla2" ]; then echo "  ^ el otro recibió: ${tabla2:-nada}"; mal=1; fi
+viajes="$(grep -c '^\[viaje\]' "$tmp/viajes.log" || true)"
+echo "viajes: $viajes, saliendo del portal de un salto"
+[ "$viajes" -ge 2 ] || mal=1
+[[ "$(grep '^\[bot\]' "$tmp/trampa.log" | tail -1)" == *"(9.5,"* ]] || { echo "trampa: no llegó a la trampa"; mal=1; }
 punto="$(grep '^\[carrera\] punto' "$tmp/viajero.log" | tail -1 || true)"
 echo "viajero: ${punto:-no llegó a correr en el mapa aparte}"
 [ -n "$punto" ] || mal=1

@@ -9,7 +9,7 @@ const PUSH := 8   # mantener carga el empujon; soltar lo lanza
 const DODGE := 16
 const ABILITY := 32
 
-const SIZE := 16 # bytes de cada input en la red
+const SIZE := 20 # bytes de cada input en la red
 const HEADER := 5
 
 var seq := 0        # numero de orden, para saber cuales ya proceso el servidor
@@ -18,6 +18,10 @@ var move_z := 0     # +1 adelante, -1 atras
 var buttons := 0
 var yaw := 0.0      # giro horizontal, en radianes
 var pitch := 0.0    # inclinacion (solo importa al nadar)
+## Tick en el que se estaba viendo a los demas: contra esas posiciones se choca. 0 si aun no se ha visto a nadie.
+var sight := 0
+## Quien habia cerca entonces. No viaja: cada lado lo saca de sus fotos con sight (ver Crowd).
+var crowd: Array[Crowd.Body] = []
 var emote := 0      # gesto que se acaba de pedir: posicion en Emotes.ALL + 1, o 0
 
 
@@ -43,6 +47,7 @@ static func pack(list: Array[PlayerInput], most: int, seen: int) -> PackedByteAr
 		b.encode_float(at + 7, p.yaw)
 		b.encode_float(at + 11, p.pitch)
 		b[at + 15] = p.emote
+		b.encode_u32(at + 16, p.sight)
 		at += SIZE
 	return b
 
@@ -70,6 +75,7 @@ static func unpack(b: PackedByteArray) -> Array[PlayerInput]:
 		p.yaw = b.decode_float(at + 7)
 		p.pitch = b.decode_float(at + 11)
 		p.emote = b[at + 15]
+		p.sight = b.decode_u32(at + 16)
 		if not is_finite(p.yaw) or not is_finite(p.pitch):
 			continue
 		if p.emote > Emotes.ALL.size():

@@ -31,12 +31,17 @@ const SHOVE_FAR := Vector2(6.0, 13.0) # velocidad con la que sale el empujado: d
 const SHOVE_UP := Vector2(3.5, 5.5)
 const STUN_TICKS := Vector2(24, 42)
 const SHIELD_TICKS := 75       # desde el golpe, aturdimiento incluido
+const STUMBLE_SHIELD := 110    # tras tropezar con una trampa del mapa
 const STUN_FRICTION := 16.0    # lo que tarda en pararse quien resbala aturdido
 const DODGE_TICKS := 15
 const DODGE_SPEED := 16.0      # 4 m en total
 const DODGE_EVERY := 180
 const PUSH_POSE := 18          # ticks que se le ve golpear
 const LOADED_SPEED := 0.9      # con una bandera o una gallina encima, en tierra y en el agua
+# Chocar con los demas
+const BODIES_APART := BODY_RADIUS * 2
+const UNSTICK_SPEED := 2.0     # si dos aparecen en el mismo sitio, se separan a esta velocidad como mucho
+
 const LIFT_TICKS := 18         # lo que se tarda en coger algo en brazos...
 const LIFT_SPEED := 0.45       # ...y a que parte de tu velocidad te mueves mientras
 
@@ -111,7 +116,7 @@ func _ready() -> void:
 	body.position = Vector3.UP * (BODY_HEIGHT / 2)
 	add_child(body)
 	collision_layer = 2 # los jugadores estan en la capa 2...
-	collision_mask = 1  # ...y solo chocan con el mundo (capa 1), no entre ellos
+	collision_mask = 1  # ...y la fisica solo los choca con el mundo (capa 1): entre ellos, ver _bump_step
 	floor_max_angle = deg_to_rad(48)
 	floor_snap_length = 0 # el pegado al suelo lo hacemos nosotros, ver el final de simulate
 
@@ -271,6 +276,19 @@ func _interrupt() -> void:
 	pushes = (pushes + 1) & 0xFF
 
 
+## Le ha dado una trampa del mapa: al suelo. A diferencia de lo que hace otro jugador, esto se predice, asi que no toca
+## pushes. Queda a salvo un rato: el justo para levantarse y salir de ahi.
+func _stumble(hazard: Hazard) -> void:
+	velocity = hazard.knock(velocity)
+	grounded = false
+	stun = Abilities.DOWN_TICKS
+	fallen = true
+	shield = STUMBLE_SHIELD
+	charge = 0
+	ability = 0
+	lift = 0
+
+
 ## Avanza un tick. Llamar solo desde _physics_process.
 func simulate(input: PlayerInput) -> void:
 	yaw = input.yaw
@@ -310,10 +328,18 @@ func simulate(input: PlayerInput) -> void:
 		velocity += carried / Protocol.DT # al saltar conservas el impulso de la plataforma
 	if not swimming:
 		for o in obstacles:
+			if o is Hazard:
+				if shield == 0 and dodge == 0 and not held() and o.touches(global_position, clock):
+					_stumble(o as Hazard)
+					jumped = true
+				continue
 			var push := o.push(global_position, clock)
 			if push != Vector3.ZERO:
 				velocity = push
 				jumped = true # despega: nada de pegarlo al suelo mas abajo
+
+	if not held() and dodge == 0 and not using(Abilities.Type.TRIP): # una esquiva o una zancadilla se cuelan entre la gente
+		_bump_step(input.crowd)
 
 	var was_grounded := grounded
 	move_and_slide()
@@ -329,6 +355,28 @@ func simulate(input: PlayerInput) -> void:
 	anim = _fight_anim()
 	if anim == Anim.IDLE:
 		anim = _emote if _emote_ticks > 0 else _pick_anim(input)
+
+
+## Nadie pasa por dentro de nadie: quita de la velocidad lo que en este tick te meteria en otro, y deja lo de rodearlo.
+## Quien esta quieto no se mueve porque lo rocen. Las posiciones de los demas vienen con el input, y no de preguntar a la
+## fisica: asi, al repetir inputs, sale lo mismo.
+func _bump_step(crowd: Array[Crowd.Body]) -> void:
+	for again in 2: # entre dos a la vez, lo que arregla uno lo puede estropear el otro
+		for b in crowd:
+			var way := global_position - b.position
+			if absf(way.y) > BODY_HEIGHT - 0.1:
+				continue
+			way.y = 0
+			var far := way.length()
+			if far > BODIES_APART + 1:
+				continue
+			# Justo encima no hay lado por el que salir: el numero del otro da uno distinto a cada cual.
+			var out := way / far if far > 0.01 else Vector3.RIGHT.rotated(Vector3.UP, b.id * 2.4)
+			var room := far - BODIES_APART
+			var least := -room / Protocol.DT if room > 0 else minf(-room * 8, UNSTICK_SPEED)
+			var speed := velocity.dot(out)
+			if speed < least:
+				velocity += out * (least - speed)
 
 
 ## Lo mismo sin moverse: puede mirar alrededor y hacer gestos.

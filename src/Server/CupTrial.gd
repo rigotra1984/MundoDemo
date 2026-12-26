@@ -202,7 +202,10 @@ func _falls_in_each_round() -> void:
 		_tick(Cup.PODIUM_SECONDS * 60 + 2)
 		_check(cup.state == Cup.State.RESULT, "del podio a la tabla final")
 		_tick(Cup.RESULT_SECONDS * 60 + 2)
-		_check(p.cup == null and not p.away and p.motor.global_position.distance_to(_maker.doors["copa"].portal.front().origin) < 1, "y al acabar, delante del portal violeta")
+		_check(p.cup == null and not p.away and p.leaps_at > 0 and p.motor.held(), "y al acabar, espera dentro del portal violeta")
+		_maker._on_loaded(p.id)
+		_tick(120)
+		_check(p.leaps_at == 0 and p.motor.grounded and p.motor.global_position.distance_to(_maker.doors["copa"].portal.front().origin) < 6, "y sale de un salto en cuanto ve el valle")
 
 
 func _teams() -> void:

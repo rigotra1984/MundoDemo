@@ -216,9 +216,9 @@ func _knocked_out() -> void:
 	var a := _of(BLUE)
 	var b := _of(RED)
 	_steal(a)
-	_put(a, _mode.field.global_position + Vector3(0, 3.2, 1.8))
+	_put(a, _mode.field.global_position + Vector3(3, 3.2, 1.8))
 	a.motor.load_up(true)
-	_put(b, _mode.field.global_position + Vector3(0, 3.2, 0.6))
+	_put(b, _mode.field.global_position + Vector3(3, 3.2, 0.6))
 	_tick(5)
 	var input := PlayerInput.new()
 	input.yaw = PI

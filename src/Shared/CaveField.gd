@@ -11,7 +11,7 @@ enum Stage { TRAPS, NESTS, QUEEN }
 ## Para el rotulo y el sonido.
 enum News { CHECKPOINT, NEST_CLEAR, SPIDERS_LEFT, DOWN, BACK, REPEAT, QUEEN, PHASE, COLUMNS, WON, RETURN }
 ## Lo que se marca en el suelo antes de un ataque.
-enum Mark { WEB, CHARGE, DROP }
+enum Mark { WEB, CHARGE, DROP, STOMP }
 
 const MAX_PLAYERS := 4
 const MINUTES := 25
@@ -29,7 +29,12 @@ const PIT := 4.0
 const CORE := 10.0
 const RIM := 17.0
 const EDGE := 0.6 # apoyado en el mismo filo, el cuerpo sobresale
-const QUEEN_RADIUS := 1.5
+const QUEEN_RADIUS := 2.1   # lo que golpea y donde se la golpea; las patas pasan por encima del filo del pozo
+const QUEEN_FEET := 1.5     # y lo que necesita para andar
+# La onda del pisoton: un aro que crece desde ella y tira a quien tenga los pies en el suelo.
+const WAVE_SPEED := 9.0
+const WAVE_REACH := 13.0
+const WAVE_HEIGHT := 0.45
 const WEB_RADIUS := 1.7
 const COLUMN_RADIUS := 0.9
 const COLUMN_BASE := 2.0    # lo que queda en pie de una rota: sigue siendo un obstaculo
@@ -281,8 +286,8 @@ func _build_columns() -> void:
 			var base := StaticBody3D.new()
 			base.collision_layer = 1
 			base.collision_mask = 0
+			base.position = to_local(c.at) # antes de entrar: si no, por un instante estorba en el origen
 			add_child(base)
-			base.global_position = c.at
 			base.add_child(body)
 		if Platform.draws:
 			_draw_column(c, at)

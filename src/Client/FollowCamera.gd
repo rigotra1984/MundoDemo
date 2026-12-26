@@ -29,6 +29,8 @@ var _distance := 7.5
 var _shown := 7.5
 var _restore: Vector2
 var _wait_center := false # el stick que apuntaba en la rueda no debe girar la camara al cerrarla
+var _swing := 0.0     # cuanto se aparta de la espalda del personaje, para verlo llegar
+var _swing_held := false
 var _recenter := NAN  # rumbo al que esta volviendo la camara
 
 
@@ -108,6 +110,8 @@ func _release() -> void:
 
 
 func disable() -> void:
+	_swing = 0
+	_swing_held = false
 	enabled = false
 	look_blocked = false
 	steering = false
@@ -115,10 +119,24 @@ func disable() -> void:
 	_release()
 
 
+## Empieza de cara al personaje, para verlo salir de un portal. Con release_swing vuelve a su espalda dando la vuelta.
+func swing() -> void:
+	_swing = 2.65
+	_swing_held = true
+
+
+func release_swing() -> void:
+	_swing_held = false
+
+
 ## Coloca la camara detras del personaje, acercandola si hay una pared en medio.
 func follow(feet: Vector3, delta: float) -> void:
+	if not _swing_held:
+		_swing *= exp(-2.6 * delta)
+		if absf(_swing) < 0.005:
+			_swing = 0
 	var target := feet + Vector3.UP * 1.55
-	var back := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Vector3.BACK
+	var back := Basis(Vector3.UP, yaw + _swing) * Basis(Vector3.RIGHT, pitch) * Vector3.BACK
 	var query := PhysicsRayQueryParameters3D.create(target, target + back * (_distance + 0.3), 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var free := _distance if hit.is_empty() else maxf(0.6, target.distance_to(hit.position) - 0.3)

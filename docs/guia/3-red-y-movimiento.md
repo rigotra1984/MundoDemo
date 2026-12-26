@@ -67,6 +67,7 @@ Una plataforma móvil tiene que estar en el mismo sitio para el input 512 en el 
 - **Cambiar de sitio:** `MotorState.trips` suma uno cada vez que el servidor te mueve (punto de control, parrilla, viaje). Tu cliente lo ve cambiar, salta allí y no lo cuenta como corrección.
 - `Obstacle` es un `StaticBody3D` que se mueve por fórmula y llama a `force_update_transform()`. Con `AnimatableBody3D`, repetir inputs da otro resultado.
 - La balsa no arrastra sola: `carry` dice cuánto te lleva en ese tick. El tronco y el mazo no tienen colisión: `push` calcula el golpe, así que no pueden aplastarte.
+- Las trampas (`Hazard`: fuego, chorro, rayo, cañón y pez) son iguales: `touches` dice, con el reloj, si te dan en ese tick. Tropiezas, y después tienes casi dos segundos sin que otra trampa te vuelva a tirar.
 
 ### Empujar: lo que se predice y lo que no
 
@@ -118,6 +119,10 @@ Siguen la misma división que el empujón. La clase llega al motor al crearlo (`
 - **No afecta al movimiento**, así que no va en `MotorState` ni puede dar correcciones.
 - **Los puntos viajan en ticks de zona**, no en puntos enteros: quien llega tarde o se reconecta sigue la cuenta donde iba.
 
+### Volver por el portal
+
+Al acabar, el servidor te pone **dentro** del portal, quieto, y espera tu `Loaded`. Entonces `MatchMaker._leap_out` te lanza hacia fuera con velocidad normal de `MotorState`: el salto lo predice tu cliente como cualquier otro. Si te vas a mitad, se guarda el sitio de delante del portal, no el de dentro.
+
 ### Mirar a otro y viajar entre rondas
 
 - **Quien mira recibe lo que rodea al seguido**, no a sí mismo: el alcance es de 90 m y el gran circuito mide más. `GameServer._eyes` dice desde dónde.
@@ -151,7 +156,18 @@ flowchart LR
 
 Empiezas a nadar a 1,25 m de profundidad y dejas de hacerlo a 1,05 m. Son dos números distintos a propósito: con uno solo, en la orilla cambiarías de estado sin parar.
 
-Los jugadores están en la capa de colisión 2 y solo chocan con la 1, el mundo. Por eso se atraviesan entre ellos.
+Los jugadores están en la capa de colisión 2 y la física solo los hace chocar con la 1, el mundo. Entre ellos chocan por una cuenta aparte, que sí se puede predecir.
+
+### Chocar con los demás
+
+A los otros los ves con retraso, así que chocar con "donde están ahora" daría un resultado en tu equipo y otro en el servidor. Se choca con **donde los estabas viendo**:
+
+1. Cada input lleva `sight`: el tick de los demás que tenías en pantalla.
+2. `Crowd` guarda en los dos lados las mismas fotos: el cliente, las que recibe; el servidor, las que te ha mandado.
+3. Los dos ponen en `PlayerInput.crowd` las posiciones de ese tick, y `PlayerMotor._bump_step` te aparta de ellas.
+
+- **Nadie empuja a nadie andando:** te apartas tú. Para mover a otro hace falta un empujón, que decide el servidor.
+- **Quien acaba de aparecer no choca** durante segundo y medio (`ServerPlayer.soft_until`), ni quien ya ha llegado a la meta. Si no, varios que aparecen juntos se echarían unos a otros. Viaja en la foto, como `Remote.soft`.
 
 ## Cómo se ve a los demás
 

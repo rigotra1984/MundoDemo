@@ -182,6 +182,7 @@ func moved(p: ServerPlayer) -> void:
 
 func _arrive(p: ServerPlayer, r: Run) -> void:
 	r.ticks = maxi(1, _tick - _started)
+	p.soft_until = MotorState.FOREVER # celebra encima de la meta: que no la tape
 	if p.is_bot():
 		p.brain.celebrate()
 	else:

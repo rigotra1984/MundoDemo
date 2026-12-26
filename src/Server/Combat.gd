@@ -6,7 +6,7 @@ class_name Combat
 
 const REACH := 2.0
 const CONE := 0.7071  # coseno de medio cono: 90 grados en total
-const TOUCHING := 0.6 # los personajes se atraviesan: encima de alguien no hay angulo que valga
+const TOUCHING := 0.6 # una esquiva puede acabar dentro de otro: encima de alguien no hay angulo que valga
 const HEIGHT := 1.3   # diferencia de altura
 const REWIND := 18    # ticks, 300 ms: 100 de interpolacion y hasta 150 de red
 

@@ -480,8 +480,10 @@ func refresh_cave(view: CaveView, me: int, motor: PlayerMotor) -> void:
 		_hint.text = "Hay algo muy grande ahí delante"
 	elif view.queen_dazed():
 		_hint.text = "¡Está aturdida! Empujadla al pozo"
+	elif view.queen_stomps():
+		_hint.text = "¡Va a dar un pisotón! Salta la onda"
 	else:
-		_hint.text = "%s · Que choque con una columna" % ["Fase 1 de 3", "Fase 2 de 3: llama a sus crías", "Fase 3 de 3: el suelo se hunde"][view.phase - 1]
+		_hint.text = "%s · Que choque con una columna" % ["Fase 1 de 3", "Fase 2 de 3: crías y telas del techo", "Fase 3 de 3: embiste dos veces y el suelo se hunde"][view.phase - 1]
 
 
 func show_cave_result(view: CaveView, me: int, ticks_left: int, fresh: bool) -> void:

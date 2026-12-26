@@ -152,6 +152,8 @@ func _travel(input: PlayerInput, m: PlayerMotor) -> void:
 		input.move_z = 0 # aun esta girando, y ahi no hay suelo
 	elif input.move_z != 0 and _trap_ahead(here, step):
 		input.move_x = 1 if (_ticks / 40) % 2 else -1
+	if input.move_z != 0 and _hazard_ahead(m, step):
+		input.move_z = 0
 	# Atascado contra una columna: salta y se aparta.
 	_still = _still + 1 if input.move_z != 0 and _flat(m.velocity).length() < 1.2 and m.stun == 0 else maxi(0, _still - 1)
 	if _still > STUCK:
