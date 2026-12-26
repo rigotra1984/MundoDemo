@@ -19,6 +19,7 @@ const CLIPS := {
 	Anim.WAVE: ["gestos/saludar", 1.0], Anim.DANCE: ["gestos/bailar", 1.0], Anim.SCRATCH: ["gestos/rascarse", 1.0],
 	Anim.CHEER: ["Cheer", 1.0], Anim.SIT: ["Sit_Floor_Idle", 1.0], Anim.STRETCH: ["gestos/estirarse", 1.0],
 	Anim.BOW: ["gestos/reverencia", 1.0], Anim.CLAP: ["gestos/aplaudir", 1.0], Anim.GUARD: ["Blocking", 1.0],
+	Anim.FLEX: ["gestos/musculo", 1.0], Anim.CHICKEN: ["gestos/gallina", 1.0],
 }
 
 # Pelea: clip, segundo en el que empieza, segundo en el que acaba y en cuanto tiempo se hace. Al llegar al final
@@ -50,6 +51,10 @@ var _tilt := Node3D.new()
 var _model: Node3D
 var _player: AnimationPlayer
 var _label: Label3D
+var _title: Label3D # el titulo que ha ganado, debajo del nombre
+var _capes: Array[MeshInstance3D] = []
+var _cape_style := 0
+var _cloth: Material # el de todo el cuerpo
 var _name := ""
 var _team := 0
 var _ring: MeshInstance3D # el aro del equipo
@@ -89,32 +94,65 @@ func apply(c: CharacterData, show_name := false) -> void:
 	_weapons = info.weapons
 
 	var material := _make_material(c, info)
+	_cloth = material
+	_cape_style = c.cape_style
+	_capes.clear()
 	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		var hand := mesh.get_parent() as BoneAttachment3D
 		if hand and hand.bone_name.begins_with("handslot"):
 			mesh.visible = _armed and info.weapons.has(str(mesh.name))
 		elif mesh.name.ends_with("_Cape"):
 			mesh.visible = c.cape
+			_capes.append(mesh)
 		elif mesh.name.ends_with("_Hat") or mesh.name.ends_with("_Helmet"):
 			mesh.visible = c.head_gear
 		mesh.material_override = material
+	_dye_cape()
 
 	if _label:
 		_label.free()
 		_label = null
+	if _title:
+		_title.free()
+		_title = null
 	if not show_name:
 		return
-	_label = Label3D.new()
 	_name = c.name
-	_label.position = Vector3.UP * 2.45
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.pixel_size = 0.0045
-	_label.font_size = 56
-	_label.outline_size = 16
-	_label.modulate = Color("ffe9a8")
-	_label.outline_modulate = Color(0, 0, 0, 0.85)
-	add_child(_label)
+	var title := Awards.title_of(c.title)
+	_label = _write(_name, 2.45 if title == "" else 2.68, 56)
+	if title != "":
+		_title = _write(title, 2.42, 38)
+		_title.modulate = Color("d8d2c2") # no cambia con el equipo: para eso esta el nombre
 	mark(_team)
+
+
+func _write(text: String, height: float, size: int) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.position = Vector3.UP * height
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.pixel_size = 0.0045
+	l.font_size = size
+	l.outline_size = 16
+	l.modulate = Color("ffe9a8")
+	l.outline_modulate = Color(0, 0, 0, 0.85)
+	add_child(l)
+	return l
+
+
+## La capa de siempre va del color de la ropa y las ganadas llevan la suya. Por equipos, todas son del color del equipo:
+## nadie tiene que fijarse en si una capa azul es un premio.
+func _dye_cape() -> void:
+	var material := _cloth
+	if _team > 0 or _cape_style > 0:
+		var look: Dictionary = {base = Arena.TEAM_COLORS[_team], trim = Color.WHITE, pattern = 0} if _team > 0 else CharacterOptions.CAPES[_cape_style]
+		var dye := ShaderMaterial.new()
+		dye.shader = load("res://shaders/capa.gdshader")
+		for field: String in look:
+			dye.set_shader_parameter(field, look[field])
+		material = dye
+	for cape in _capes:
+		cape.material_override = material
 
 
 ## Saca o guarda las armas: solo se llevan donde se puede pelear.
@@ -132,7 +170,9 @@ func arm(armed: bool) -> void:
 
 ## Señala su equipo con el color, una letra en el nombre y un aro de forma distinta. 0 lo quita.
 func mark(team: int) -> void:
-	_team = team
+	if team != _team:
+		_team = team
+		_dye_cape()
 	if _label:
 		_label.text = Arena.TEAM_MARKS[team] + _name
 		_label.modulate = Arena.TEAM_COLORS[team]
@@ -215,6 +255,7 @@ func _set_model(scene: String) -> void:
 	_model.position = Vector3.DOWN * SWIM_PIVOT
 	_tilt.add_child(_model)
 	_player = _model.get_node("AnimationPlayer")
+	_capes.clear()
 	_skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
 	_feet[0] = _skeleton.find_bone("foot.l")
 	_feet[1] = _skeleton.find_bone("foot.r")
@@ -374,6 +415,9 @@ func _sound_of_change(before: int, now: int) -> void:
 		_ability_effect(before, now)
 		return
 	if now == Anim.CHARGE:
+		return
+	if now == Anim.CHICKEN:
+		Sfx.play("cacareo", global_position, -6, 0.8)
 		return
 	if _is_swim(now) and not _is_swim(before):
 		var dive := before == Anim.AIR

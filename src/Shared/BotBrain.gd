@@ -29,7 +29,7 @@ func think(m: PlayerMotor) -> PlayerInput:
 		_target = (_target + 1) % ROUTE.size()
 		if m.grounded and randf() < 0.4: # se para un momento y hace algun gesto
 			_pause = 240 + randi() % 360
-			input.emote = 1 + randi() % Emotes.ALL.size()
+			input.emote = 1 + randi() % Emotes.FREE
 		return input
 
 	_yaw = rotate_toward(_yaw, atan2(-to.x, -to.y), 4 * Protocol.DT)

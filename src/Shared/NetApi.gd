@@ -12,6 +12,7 @@ enum Join { SOLO, BOTS, SEEK }
 signal login_received(peer: int, version: int, token: String)
 signal create_received(peer: int, character: CharacterData)
 signal delete_received(peer: int, id: String)
+signal restyle_received(peer: int, character: CharacterData)
 signal enter_received(peer: int, id: String)
 signal leave_received(peer: int)
 signal input_received(peer: int, data: PackedByteArray)
@@ -31,6 +32,9 @@ signal follow_received(peer: int)
 	if _serves(): create_received.emit(_sender(), CharacterData.from_dict(character))
 @rpc("any_peer") func ToServerDelete(id: String) -> void:
 	if _serves(): delete_received.emit(_sender(), id)
+## Otro aspecto para un personaje que ya existe. El nombre y la clase no se miran.
+@rpc("any_peer") func ToServerRestyle(character: Dictionary) -> void:
+	if _serves(): restyle_received.emit(_sender(), CharacterData.from_dict(character))
 @rpc("any_peer") func ToServerEnter(id: String) -> void:
 	if _serves(): enter_received.emit(_sender(), id)
 @rpc("any_peer") func ToServerLeave() -> void:
@@ -69,6 +73,7 @@ signal follow_received(peer: int)
 func send_login(token: String) -> void: _send(1, ToServerLogin, [Protocol.VERSION, token])
 func send_create(c: CharacterData) -> void: _send(1, ToServerCreate, [c.to_dict()])
 func send_delete(id: String) -> void: _send(1, ToServerDelete, [id])
+func send_restyle(c: CharacterData) -> void: _send(1, ToServerRestyle, [c.to_dict()])
 func send_enter(id: String) -> void: _send(1, ToServerEnter, [id])
 func send_leave() -> void: _send(1, ToServerLeave, [])
 func send_call_out(what: int) -> void: _send(1, ToServerCall, [what])
@@ -85,6 +90,7 @@ func send_ping() -> void: _delayed(_send.bind(1, ToServerPing, [Time.get_ticks_m
 
 # ---------- Servidor -> Cliente ----------
 signal characters_received(list: Array)
+signal awards_received(owned: Array, counts: Dictionary, fresh: Array)
 signal error_received(message: String)
 signal entered_world(id: int, position: Vector3, yaw: float, tick: int)
 signal left_world
@@ -118,8 +124,12 @@ signal call_heard(id: int, what: int)
 signal finished_received(doors: Array)
 signal cup_received(state: int, number: int, rows: Array, ticks_left: int, bet: int, tips: Array, won: int)
 signal watch_received(id: int, who: String)
+signal cave_received(state: int, stage: int, info: Array, rows: Array, ticks: int)
+signal cave_news_received(what: int, who: String)
+signal cave_mark_received(kind: int, at: Vector3, yaw: float, ticks: int)
 
 @rpc func ToClientCharacters(list: Array) -> void: characters_received.emit(list)
+@rpc func ToClientAwards(owned: Array, counts: Dictionary, fresh: Array) -> void: awards_received.emit(owned, counts, fresh)
 @rpc func ToClientError(message: String) -> void: error_received.emit(message)
 @rpc func ToClientEntered(id: int, pos: Vector3, yaw: float, tick: int) -> void: entered_world.emit(id, pos, yaw, tick)
 @rpc func ToClientLeft() -> void: left_world.emit()
@@ -156,6 +166,9 @@ signal watch_received(id: int, who: String)
 @rpc func ToClientCup(state: int, number: int, rows: Array, ticks_left: int, bet: int, tips: Array, won: int) -> void:
 	cup_received.emit(state, number, rows, ticks_left, bet, tips, won)
 @rpc func ToClientWatch(id: int, who: String) -> void: watch_received.emit(id, who)
+@rpc func ToClientCave(state: int, stage: int, info: Array, rows: Array, ticks: int) -> void: cave_received.emit(state, stage, info, rows, ticks)
+@rpc func ToClientCaveNews(what: int, who: String) -> void: cave_news_received.emit(what, who)
+@rpc func ToClientCaveMark(kind: int, at: Vector3, yaw: float, ticks: int) -> void: cave_mark_received.emit(kind, at, yaw, ticks)
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientSnapshot(data: PackedByteArray) -> void:
 	_delayed(snapshot_received.emit.bind(data))
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientFauna(data: PackedByteArray) -> void:
@@ -164,6 +177,8 @@ signal watch_received(id: int, who: String)
 	_delayed(func() -> void: pong_received.emit(Time.get_ticks_msec() - sent_at))
 
 func send_characters(peer: int, list: Array[Dictionary]) -> void: _send(peer, ToClientCharacters, [list])
+## Los premios de tu cuenta: los ids que tienes; lo que llevas hecho, hecho -> [suma, lo mas de una vez]; y los nuevos.
+func send_awards(peer: int, owned: Array, counts: Dictionary, fresh: Array) -> void: _send(peer, ToClientAwards, [owned, counts, fresh])
 func send_error(peer: int, message: String) -> void: _send(peer, ToClientError, [message])
 func send_entered(peer: int, pos: Vector3, yaw: float, tick: int) -> void: _send(peer, ToClientEntered, [peer, pos, yaw, tick])
 func send_left(peer: int) -> void: _send(peer, ToClientLeft, [])
@@ -232,6 +247,17 @@ func send_cup(peer: int, state: int, number: int, rows: Array, ticks_left: int, 
 	_send(peer, ToClientCup, [state, number, rows, ticks_left, bet, tips, won])
 ## A quien estas mirando.
 func send_watch(peer: int, id: int, who: String) -> void: _send(peer, ToClientWatch, [id, who])
+## Todo el estado del Asalto a la Cueva, dos veces por segundo y cada vez que algo cambia. state es un CaveField.State;
+## stage, un CaveField.Stage; info, [fase de la araña grande, arañas que quedan en los nidos, columnas rotas (un bit por
+## cada una), recuperaciones que te quedan o -1 si vas acompañado, ticks que lleva hundiendose el suelo o -1, si se ha
+## conquistado, tu record o 0, si hay bots, cuantos sois]; rows, [id, nombre, ha caido, donde esta su cristal, cuanto
+## lleva recuperado de 0 a 100, a cuantos ha recuperado, caidas]; ticks, los que se llevan jugados.
+func send_cave(peer: int, state: int, stage: int, info: Array, rows: Array, ticks: int) -> void:
+	_send(peer, ToClientCave, [state, stage, info, rows, ticks])
+## Para el rotulo y el sonido. what es un CaveField.News; who, de quien se habla, o "".
+func send_cave_news(peer: int, what: int, who: String) -> void: _send(peer, ToClientCaveNews, [what, who])
+## Lo que se marca en el suelo antes de un ataque. kind es un CaveField.Mark; ticks, lo que falta para el golpe.
+func send_cave_mark(peer: int, kind: int, at: Vector3, yaw: float, ticks: int) -> void: _send(peer, ToClientCaveMark, [kind, at, yaw, ticks])
 func send_snapshot(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientSnapshot, [data])
 func send_fauna(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientFauna, [data])
 

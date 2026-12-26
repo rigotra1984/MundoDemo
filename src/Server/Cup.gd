@@ -229,6 +229,9 @@ func _crown() -> void:
 			_net.send_turned(p.id, p.motor.yaw)
 	_cheer()
 	_tell_all()
+	for p in people: # tambien quien cayo antes, si se ha quedado hasta el final
+		_maker.awards.report(p.account, {copa = 1, copa_ganada = int(_body_of(_standings()[0]) == p)})
+		_maker.awards.tell_news(p)
 
 
 func _cheer() -> void:

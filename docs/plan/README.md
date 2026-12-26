@@ -17,8 +17,8 @@ Se hace **una etapa cada vez**, y cada una deja algo que se puede jugar.
 | [6. Gran Gallinero](etapa-6-gallinero.md) | Robar gallinas por equipos | Mediano | 5 | **Hecha; falta que la juegues** |
 | [7. Dominio](etapa-7-dominio.md) | Tres zonas que controlar por equipos | Mediano | 5 | **Hecha; falta que la juegues** |
 | [8. Copa del Valle](etapa-8-copa.md) | Un torneo de tres rondas | Mediano | 2, 3 y 6 | **Hecha; falta que la juegues** |
-| [9. Asalto a la Cueva](etapa-9-cueva.md) | Una cueva cooperativa con jefe | Muy grande | 4 y 6 | Pendiente |
-| [10. Premios](etapa-10-premios.md) | Capas, colores, gestos y títulos que ganar | Mediano | 8 y 9 | Pendiente |
+| [9. Asalto a la Cueva](etapa-9-cueva.md) | Una cueva cooperativa con jefe | Muy grande | 4 y 6 | **Hecha; falta que la juegues** |
+| [10. Premios](etapa-10-premios.md) | Capas, colores, gestos y títulos que ganar | Mediano | 8 y 9 | **Hecha; falta que la juegues** |
 | [11. Internet](etapa-11-internet.md) | Lo mismo, fuera de casa | Grande | — | Pendiente |
 
 El porqué de este orden, y qué se puede mover, en [Después de la etapa 5](etapas-siguientes.md).

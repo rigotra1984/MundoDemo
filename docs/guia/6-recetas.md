@@ -25,6 +25,7 @@ flowchart LR
 | Colores y clases | `Shared/CharacterOptions.gd` | Sí |
 | Habilidades de clase | `Shared/Abilities.gd` | Sí |
 | Gestos | `Shared/Emotes.gd` y otros tres | Sí |
+| Premios | `Shared/Awards.gd` | Sí |
 | Animales | `Server/FaunaSim.gd` y `ValleyHabitat.gd` | Solo si cambias `Fauna.Kind` |
 | Objetos del mapa | `escenas/Mundo.tscn` | Sí, si tienen colisión |
 | Forma del terreno | `Shared/Terrain.gd` | Sí |
@@ -90,7 +91,9 @@ Actualiza también la ayuda en pantalla (`HELP_KEYS` y `HELP_PAD`, en `UI/Hud.gd
 
 ## Añadir un color
 
-En `src/Shared/CharacterOptions.gd`, añade `Color("rrggbb")` **al final** de `SKINS`, `HAIRS` o `CLOTHS`. El creador lo muestra solo.
+En `src/Shared/CharacterOptions.gd`, añade `Color("rrggbb")` **al final** de `SKINS`, `HAIRS` o `CLOTHS`. El creador y el vestuario lo muestran solos.
+
+**Los colores de ropa nuevos** son premios: del noveno en adelante (`FREE_CLOTHS`), el creador no los ofrece. Dale a cada uno su [premio](#añadir-un-premio): sin él, no sale en ningún sitio.
 
 Los personajes guardan el número de la lista, no el color. Si insertas uno en medio o cambias el orden, cambiarán de aspecto los ya creados. Con las clases (`CLASSES`) pasa lo mismo.
 
@@ -131,7 +134,7 @@ Pruébalo offline contra bots difíciles. Si uno se queda siempre en el mismo si
 
 1. Arrastra `escenas/props/Portal.tscn` al nodo `Portales` de `Mundo.tscn`. El frente, -Z, tiene que dar a un sitio llano: por ahí se vuelve.
 2. Rellena en el inspector `id` (no lo cambies después: con él se guarda como descubierto), `title`, `color`, `map` y el grupo *Pantalla de carga*.
-3. `mode` es el tipo de partida. `carrera`, `arena`, `banderas`, `gallinero`, `dominio` y `copa` ya existen; uno nuevo es una clase que extiende `Match` (o `TeamMatch`, si es por equipos), apuntada en `MatchMaker.MODES`.
+3. `mode` es el tipo de partida. `carrera`, `arena`, `banderas`, `gallinero`, `dominio`, `cueva` y `copa` ya existen; uno nuevo es una clase que extiende `Match` (o `TeamMatch`, si es por equipos), apuntada en `MatchMaker.MODES`.
 4. Si no debe abrirse desde el principio, pon en `needs` los `id` de los portales que hay que terminar antes. Para probarlo sin jugarlos, `--abierto`.
 5. Pon algún `Poste.tscn` en los cruces, del mismo color. Fuera de la salida de la carrera: tiene colisión, y los bots que salgan detrás se quedan ahí.
 6. Sube `Protocol.VERSION` y reinicia el servidor.
@@ -166,6 +169,15 @@ Después ejecuta `godot --headless --path . -- --pruebas-gallinero --data=<carpe
 
 Después ejecuta `godot --headless --path . -- --pruebas-dominio --data=<carpeta temporal>`: ninguna línea debe decir `MAL`. Y `./scripts/dominio.sh`, que juega 100 partidas y avisa si un lado gana de más.
 
+## Cambiar el Asalto a la Cueva
+
+- **Recuperaciones en solitario, segundos en el cristal y minutos:** arriba en `CaveField.gd`.
+- **Las arañas:** velocidad, avisos, fuerza y descansos, arriba en `EnemySim.gd`, en ticks (60 por segundo). Ningún aviso debe bajar de 30: con latencia no daría tiempo a esquivar.
+- **Los compañeros:** `CaveBrain.gd`.
+- **El terreno:** mira [la cueva profunda](4-mundo-y-animales.md#la-cueva-profunda).
+
+Después ejecuta `godot --headless --path . -- --pruebas-cueva --data=<carpeta temporal>`: ninguna línea debe decir `MAL`. Con `--parte=partidas --gente=1 --partidas=10` juega diez en solitario y dice cuántas ganan los bots.
+
 ## Cambiar la Copa
 
 - **Rondas:** la tabla `ROUNDS` de `CupPlan.gd`: la puerta en la que se juega cada una, cuántos pasan y, si es por equipos, qué puestos van de azul. Sube `Protocol.VERSION`.
@@ -189,17 +201,33 @@ Después ejecuta `godot --headless --path . -- --pruebas-copa --data=<carpeta te
 
 Anota la licencia en `LICENCIAS_sonidos.txt`.
 
+## Añadir un premio
+
+Si usa algo que ya se cuenta, es **una línea** al final de `ALL`, en `src/Shared/Awards.gd`:
+
+```gdscript
+{id = "veterano", type = Type.TITLE, name = "Veterano", fact = "carrera_ganada", amount = 10, goal = "Gana 10 carreras"},
+```
+
+- **`id`** se guarda en disco: no lo cambies nunca.
+- **`fact`** es uno de `FACTS`. Con `at_once = true`, `amount` tiene que hacerse en una sola partida.
+- **`look`** es la posición del color, la capa o el gesto en su lista (`CharacterOptions.CLOTHS`, `CAPES` o `Emotes.ALL`). Un título no lo lleva.
+- **Un hecho nuevo:** añádelo a `FACTS` y cuéntalo en `_deeds` del modo. El modo dice lo que ha pasado, no qué premio toca.
+- **Una capa nueva:** una entrada al final de `CAPES`. Con otro dibujo, además, su caso en `shaders/capa.gdshader`.
+
+No quites algo que ya era de todos para convertirlo en premio. Sube `Protocol.VERSION` y ejecuta `godot --headless --path . -- --pruebas-premios --data=<carpeta temporal>`.
+
 ## Añadir un gesto
 
-Ejemplo: asentir con la cabeza. Son cuatro archivos.
+Ejemplo: asentir con la cabeza. Son cuatro archivos y su premio.
 
 **1.** `src/Shared/PlayerMotor.gd`: añádelo **al final** del enum.
 
 ```gdscript
-GUARD, PARRY, SPIN_UP, SPIN, BLINK, TRIP, SET_TRAP, DOWN, TRAPPED, NOD }
+FLEX, CHICKEN, NOD }
 ```
 
-**2.** `src/Shared/Emotes.gd`: nombre, animación y segundos (0 = hasta que te muevas).
+**2.** `src/Shared/Emotes.gd`, al final de `ALL`: nombre, animación y segundos (0 = hasta que te muevas).
 
 ```gdscript
 ["Asentir", PlayerMotor.Anim.NOD, 1.8],
@@ -222,7 +250,7 @@ static func _yes(t: float, f: Frame) -> void:
 	f.turn["head"] = _nod(0.18 + 0.22 * sin(t * 10))
 ```
 
-Sube `Protocol.VERSION`. La rueda y la tecla **9** funcionan solas. Un décimo gesto ya no tendría tecla: `Controls.gd` usa `KEY_1 + i`, y después del 9 no viene otro número. Desde la rueda sí se podría hacer.
+Sube `Protocol.VERSION`. Los ocho primeros gestos son de todos y los demás se ganan: dale su [premio](#añadir-un-premio), o no se podrá elegir. En la rueda y en las teclas 1 a 8 van los ocho que cada uno elija en el vestuario.
 
 Si el modelo ya trae el clip, como `Cheer`, sáltate el paso 4 y pon su nombre en el 3.
 

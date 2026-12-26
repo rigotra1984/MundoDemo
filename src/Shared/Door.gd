@@ -47,6 +47,8 @@ func most() -> int:
 		return CupPlan.SIZE
 	if always_teams():
 		return sizes()[-1]
+	if mode == "cueva":
+		return CaveField.MAX_PLAYERS
 	return Arena.MAX_FIGHTERS if mode == "arena" else RaceTrack.MAX_RACERS
 
 

@@ -17,6 +17,7 @@ const N := HenYard.News
 class Seat extends TeamMatch.TeamSeat:
 	var brought := 0
 	var stolen := 0
+	var roosters := 0
 	var hen: HenFlock.Hen     # la que lleva
 	var slips_at := 0         # cuando se le escapa el gallo
 
@@ -234,6 +235,7 @@ func _watch_pens() -> void:
 			var helper := who if who and _seats[who.id].team == now else null
 			if helper:
 				_seats[helper.id].brought += 1
+				_seats[helper.id].roosters += int(rooster)
 			_announce(N.IN, now, helper, rooster)
 	if changed:
 		_tell()
@@ -255,6 +257,10 @@ func count() -> Array:
 ## Con empate a puntos, quien tenga el gallo. 0 si no lo tiene nadie.
 func winner() -> int:
 	return HenYard.winner_of(count())
+
+
+func _deeds(p: ServerPlayer) -> Dictionary:
+	return {gallo = _seats[p.id].roosters, robadas = _seats[p.id].stolen}
 
 
 func _on_result() -> void:

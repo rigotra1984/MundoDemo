@@ -6,8 +6,6 @@ signal changed(c: CharacterData)
 signal create(c: CharacterData)
 signal back
 
-const STATES := ["normal", "hover", "pressed"]
-
 var data := CharacterData.new()
 
 var _can_go_back: bool
@@ -16,7 +14,7 @@ var _error := Ui.label("", 16, Ui.DANGER)
 var _description := Ui.paragraph("", 14, Ui.MUTED)
 var _ability_name := Ui.label("", 17, Ui.GOLD)
 var _ability_text := Ui.paragraph("", 14, Ui.TEXT)
-var _swatches := {} # campo de CharacterData ("skin", "hair", "cloth") -> estilo de cada muestra
+var _swatches := {} # campo de CharacterData ("skin", "hair", "cloth") -> su fila de muestras
 var _gear := CheckButton.new()
 var _first_class: Button
 
@@ -64,7 +62,7 @@ func _ready() -> void:
 	right.add_child(Ui.label("Apariencia", 26, Ui.GOLD, true))
 	_add_swatches(right, "Piel", CharacterOptions.SKINS, "skin")
 	_add_swatches(right, "Pelo", CharacterOptions.HAIRS, "hair")
-	_add_swatches(right, "Ropa", CharacterOptions.CLOTHS, "cloth")
+	_add_swatches(right, "Ropa", CharacterOptions.CLOTHS.slice(0, CharacterOptions.FREE_CLOTHS), "cloth")
 	right.add_child(Ui.label("Altura", 15, Ui.MUTED))
 	right.add_child(Ui.slider(0.9, 1.1, 0.01, 1, _set_field.bind("height")))
 	var cape := CheckButton.new()
@@ -110,23 +108,8 @@ func _submit() -> void:
 
 func _add_swatches(parent: Container, title: String, colors: Array[Color], field: String) -> void:
 	parent.add_child(Ui.label(title, 15, Ui.MUTED))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 5)
-	_swatches[field] = []
-	for i in colors.size():
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(30, 30)
-		b.tooltip_text = "%s %d" % [title, i + 1]
-		var style := StyleBoxFlat.new()
-		style.bg_color = colors[i]
-		style.border_color = Color.WHITE
-		style.set_corner_radius_all(4)
-		for state: String in STATES:
-			b.add_theme_stylebox_override(state, style)
-		b.pressed.connect(_set_field.bind(i, field))
-		row.add_child(b)
-		_swatches[field].append(style)
-	parent.add_child(row)
+	_swatches[field] = Ui.swatches(title, colors, data.get(field), _set_field.bind(field))
+	parent.add_child(_swatches[field])
 
 
 func _refresh() -> void:
@@ -137,8 +120,7 @@ func _refresh() -> void:
 	_gear.visible = info.gear != ""
 	_gear.text = info.gear
 	for field: String in _swatches:
-		for i: int in _swatches[field].size():
-			_swatches[field][i].set_border_width_all(3 if data.get(field) == i else 0)
+		Ui.mark_swatch(_swatches[field], data.get(field))
 	changed.emit(data)
 
 

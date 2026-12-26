@@ -4,7 +4,12 @@ extends Node
 
 const CAVE_FOG := Color("191624")
 
+## En la cueva profunda, donde nunca llega el sol. Lo pone GameClient.
+var deep := false
+
 var _env: Environment
+var _sun: DirectionalLight3D
+var _sun_light: float
 var _ambient_light: float
 var _fog_density: float
 var _fog_color: Color
@@ -22,6 +27,8 @@ func _init(world: Node3D) -> void:
 	# Compatibility suma el sol ya en sRGB y lo quema todo; con esto queda con el brillo de Forward+.
 	if Platform.is_compatibility():
 		world.get_node("Sol").light_energy *= 0.45
+	_sun = world.get_node("Sol")
+	_sun_light = _sun.light_energy
 	_ambient_light = _env.ambient_light_energy
 	_fog_density = _env.fog_density
 	_fog_color = _env.fog_light_color
@@ -57,10 +64,12 @@ func _ready() -> void:
 
 func update(camera: Vector3, delta: float) -> void:
 	var under := WaterVolume.depth_at(camera) > 0
-	_dark = lerpf(_dark, Cave.depth_at(camera), 1 - exp(-3 * delta))
+	_dark = 1.0 if deep else lerpf(_dark, Cave.depth_at(camera), 1 - exp(-3 * delta))
 
 	# En la cueva se apaga la luz del cielo y mandan las antorchas.
-	_env.ambient_light_energy = lerpf(_ambient_light, 0.16, _dark)
+	_env.ambient_light_energy = lerpf(_ambient_light, 0.42 if deep else 0.16, _dark)
+	_sun.light_energy = 0.0 if deep else _sun_light
+	_sun.visible = not deep
 	_env.fog_light_color = _fog_color.lerp(CAVE_FOG, _dark)
 	_env.fog_density = lerpf(_fog_density, 0.012, _dark)
 

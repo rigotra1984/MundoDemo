@@ -11,12 +11,13 @@ const MOUTH_Z := -37.8
 const MOUTH_FLOOR := 3.4
 
 # Cada estacion: x, z, altura del suelo, media anchura y altura del techo.
-# Entrada, bajada, sala grande, paso estrecho y sala de la laguna.
+# Entrada, bajada, sala grande, paso estrecho, sala de la laguna y el rincon del portal.
 const STATIONS := [
 	[MOUTH_X, -36.4, MOUTH_FLOOR + 0.08, 2.0, 3.6], [-17.2, -40.0, 3.35, 2.2, 3.8], [-17.6, -44.0, 2.5, 2.5, 3.8],
 	[-19.0, -47.5, 1.6, 3.2, 4.2], [-21.0, -51.0, 1.0, 6.5, 6.5], [-23.5, -55.0, 0.8, 7.5, 7.5],
 	[-26.0, -58.5, 0.3, 4.5, 5.0], [-28.5, -61.0, -0.8, 2.4, 3.6], [-31.5, -63.0, -2.0, 3.0, 4.2],
 	[-35.0, -64.5, -2.6, 6.0, 5.5], [-39.0, -65.0, -2.6, 6.0, 5.3], [-43.0, -64.5, -2.4, 3.0, 3.2],
+	[-47.0, -63.9, -2.9, 3.6, 4.9], # tras el cofre: aqui esta el portal de la cueva profunda
 ]
 
 ## Superficie de la laguna. El nodo "Laguna" de Mundo.tscn debe estar a esta altura.

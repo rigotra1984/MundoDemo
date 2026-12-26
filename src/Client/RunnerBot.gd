@@ -12,6 +12,8 @@ const WAYS := {
 	"gallinero": [Vector2(-35, 18), Vector2(-42, 22.5), Vector2(-50, 23.5), Vector2(-55, 20), Vector2(-60, 20)],
 	"dominio": [Vector2(-24, 9), Vector2(-8, -5), Vector2(-4, -20), Vector2(4, -32), Vector2(15, -42), Vector2(28, -53), Vector2(40, -55), Vector2(49, -58), Vector2(56.5, -58)],
 	"copa": [Vector2(-33, 8), Vector2(-36.5, -8), Vector2(-38, -11), Vector2(-43, -11)],
+	"cueva": [Vector2(-24, 9), Vector2(-12, -5), Vector2(-12, -20), Vector2(-16.5, -33), Vector2(-17, -40), Vector2(-17.6, -44), Vector2(-19, -47.5), Vector2(-21, -51), Vector2(-23.5, -55),
+		Vector2(-26, -58.5), Vector2(-28.5, -61), Vector2(-31.5, -63), Vector2(-38, -64), Vector2(-43, -64.2), Vector2(-47, -64)],
 	"circuito": [Vector2(-33, 8), Vector2(-37, -8), Vector2(-31, -27), Vector2(-22.5, -45), Vector2(-21, -53), Vector2(-21, -57.5)],
 }
 
@@ -23,6 +25,7 @@ var fighter := FightBrain.new()
 var captain := FlagBrain.new()
 var herder := HenBrain.new()
 var ruler := DominionBrain.new()
+var explorer := CaveBrain.new()
 ## Devuelve los rivales que se ven. Lo pone GameClient.
 var show_rivals: Callable
 ## Todos los que se ven en una partida por equipos, tambien los del mismo equipo.
@@ -44,6 +47,7 @@ var _arena: ArenaView
 var _flags: FlagView
 var _hens: HenView
 var _dominion: DominionView
+var _cave: CaveView
 var _cheats := false
 var _was := RaceTrack.State.FREE
 var _leg := 0
@@ -55,13 +59,14 @@ var _away := 0
 ## viajes (entra y sale del mapa aparte sin parar), arena, arena-gente, arena-equipos, arena-oleadas,
 ## arena-tramposo (pide empujar y la habilidad en todos los ticks), arena-vuelve (se va en plena pelea y entra otra
 ## vez), banderas, banderas-gente, banderas-vuelve (se va a mitad y recupera su sitio), lo mismo con gallinero y con dominio, o practica (se pega con el bot quieto de la aldea),
-## copa, copa-gente, o copa-mala (no corre: cae en la primera ronda y se queda a mirar).
-func _init(view: RaceView, arena: ArenaView, flags: FlagView, hens: HenView, dominion: DominionView, mode: String) -> void:
+## cueva, cueva-solo, cueva-gente, cueva-vuelve (se va a mitad y recupera su sitio), copa, copa-gente, o copa-mala (no corre: cae en la primera ronda y se queda a mirar).
+func _init(view: RaceView, arena: ArenaView, flags: FlagView, hens: HenView, dominion: DominionView, cave: CaveView, mode: String) -> void:
 	_view = view
 	_arena = arena
 	_flags = flags
 	_hens = hens
 	_dominion = dominion
+	_cave = cave
 	if Door.TEAM_SIZES.has(mode.get_slice("-", 0)):
 		door = mode.get_slice("-", 0)
 		kind = NetApi.Join.BOTS
@@ -77,6 +82,10 @@ func _init(view: RaceView, arena: ArenaView, flags: FlagView, hens: HenView, dom
 		door = "copa"
 		kind = NetApi.Join.BOTS
 		lazy = mode.ends_with("mala")
+	if mode.begins_with("cueva"):
+		door = "cueva"
+		kind = NetApi.Join.SOLO if mode.ends_with("solo") else NetApi.Join.BOTS
+		leaves = mode.ends_with("vuelve")
 	trips = mode == "viajes"
 	if mode == "practica":
 		door = mode
@@ -85,7 +94,7 @@ func _init(view: RaceView, arena: ArenaView, flags: FlagView, hens: HenView, dom
 	if mode.begins_with("grande"):
 		door = "circuito"
 		kind = NetApi.Join.BOTS
-	if mode.ends_with("gente") or Door.TEAM_SIZES.has(door) and leaves:
+	if mode.ends_with("gente") or (Door.TEAM_SIZES.has(door) or door == "cueva") and leaves:
 		kind = NetApi.Join.SEEK
 	match mode:
 		"bots": kind = NetApi.Join.BOTS
@@ -112,6 +121,20 @@ func herd(me: int) -> void:
 ## Empieza una partida de Dominio, o vuelve a ella.
 func rule(me: int) -> void:
 	ruler.enlist(_dominion.field, RaceBrain.Level.MEDIUM, me, _dominion.team_of(me))
+
+
+## Empieza un Asalto a la Cueva, o vuelve a el.
+func explore(me: int) -> void:
+	explorer.begin(_cave.field, RaceBrain.Level.MEDIUM, me, true)
+
+
+func _raid_cave(m: PlayerMotor) -> PlayerInput:
+	var crystals := []
+	for r: Array in _cave.rows:
+		if r[2]:
+			crystals.append([r[0], r[3]])
+	explorer.see(_cave.stage, _cave.nest_left, _cave.seen, show_players.call(), crystals, _cave.broken)
+	return explorer.think(m)
 
 
 func _control(m: PlayerMotor) -> PlayerInput:
@@ -171,6 +194,8 @@ func think(m: PlayerMotor) -> PlayerInput:
 		return _farm(m)
 	if _dominion.playing() and _dominion.field:
 		return _control(m)
+	if _cave.playing() and _cave.field:
+		return _raid_cave(m)
 	if came_back:
 		return super(m)
 	if _arena.state != Arena.State.FREE:

@@ -27,13 +27,26 @@ class Trap:
 	var ready_at := 0
 	var until := 0
 
+## Algo que no es un jugador y a lo que tambien se le puede pegar. Que le pasa lo dice quien la extiende: ver EnemySim.
+class Foe:
+	var id := 0
+	var position: Vector3
+	var radius := 0.4
+
+	func can_be_hit() -> bool: return true
+	func struck(_by: ServerPlayer, _blow: Blow, _way: Vector3, _power: float) -> void: pass
+	func snared() -> void: pass
+
 class Trail:
 	var spots := PackedVector3Array()
 	var last := -1 # tick apuntado por ultima vez
 
 var traps: Array[Trap] = []
+## [quien, fuerza] de los golpes que han dado en algo que no es un jugador, en el ultimo step.
+var foe_hits := []
 
 var _trails: Dictionary[int, Trail] = {}
+var _foe_trails: Dictionary[int, Trail] = {}
 var _acts := [] # [quien, Blow, fuerza] desde el ultimo step
 var _next_trap := 1
 
@@ -41,6 +54,7 @@ var _next_trap := 1
 ## Ronda nueva: nada de lo anterior cuenta.
 func forget() -> void:
 	_trails.clear()
+	_foe_trails.clear()
 	_acts.clear()
 	traps.clear()
 
@@ -64,9 +78,13 @@ func add(p: ServerPlayer) -> void:
 
 ## Una vez por tick, con los que siguen en pie. side(jugador) dice su lado: los del mismo no se hacen nada.
 ## Primero se mira a quien alcanza cada uno y despues se aplica: si dos se empujan a la vez, salen los dos.
-func step(tick: int, up: Array[ServerPlayer], side: Callable) -> Array[Hit]:
+func step(tick: int, up: Array[ServerPlayer], side: Callable, foes: Array[Foe] = []) -> Array[Hit]:
 	_record(tick, up)
+	for foe in foes:
+		_note(_foe_trails.get_or_add(foe.id, Trail.new()), tick, foe.position)
+	foe_hits.clear()
 	var landed: Array[Hit] = []
+	var struck := [] # [Foe, quien, Blow, fuerza]
 	for act: Array in _acts:
 		var by: ServerPlayer = act[0]
 		if not up.has(by):
@@ -77,6 +95,9 @@ func step(tick: int, up: Array[ServerPlayer], side: Callable) -> Array[Hit]:
 		for to in up:
 			if side.call(to) != side.call(by) and _reaches(tick, by, to, act[1]):
 				landed.append(_hit(by, to, act[1], act[2]))
+		for foe in foes:
+			if foe.can_be_hit() and _reaches_foe(tick, by, foe, act[1]):
+				struck.append([foe, by, act[1], act[2]])
 	_acts.clear()
 
 	var done: Array[Hit] = []
@@ -84,7 +105,15 @@ func step(tick: int, up: Array[ServerPlayer], side: Callable) -> Array[Hit]:
 		var hit := _apply(h)
 		if hit:
 			done.append(hit)
+	for s: Array in struck:
+		var by: ServerPlayer = s[1]
+		var way: Vector3 = s[0].position - by.motor.global_position
+		way.y = 0
+		var out := way.normalized() if way.length() > 0.05 else facing(by.motor.yaw)
+		s[0].struck(by, s[2], facing(by.motor.yaw) if s[2] == Blow.PUSH else out, s[3])
+		foe_hits.append([by, s[3]])
 	done.append_array(_spring(tick, up, side))
+	_snare(tick, foes)
 	return done
 
 
@@ -99,13 +128,38 @@ static func _hit(by: ServerPlayer, to: ServerPlayer, blow: Blow, power: float) -
 
 func _record(tick: int, players: Array[ServerPlayer]) -> void:
 	for p in players:
-		var here := p.motor.global_position
-		var trail: Trail = _trails.get_or_add(p.id, Trail.new())
-		if trail.last != tick - 1: # nuevo, o ha estado fuera: lo apuntado ya no dice nada
-			trail.spots.resize(REWIND + 1)
-			trail.spots.fill(here)
-		trail.last = tick
-		trail.spots[tick % (REWIND + 1)] = here
+		_note(_trails.get_or_add(p.id, Trail.new()), tick, p.motor.global_position)
+
+
+static func _note(trail: Trail, tick: int, here: Vector3) -> void:
+	if trail.last != tick - 1: # nuevo, o ha estado fuera: lo apuntado ya no dice nada
+		trail.spots.resize(REWIND + 1)
+		trail.spots.fill(here)
+	trail.last = tick
+	trail.spots[tick % (REWIND + 1)] = here
+
+
+## Lo mismo que _reaches, contando lo gordo que es: se mide hasta su costado, no hasta su centro.
+func _reaches_foe(tick: int, by: ServerPlayer, foe: Foe, blow: Blow) -> bool:
+	var seen := tick if by.is_bot() else clampi(by.seen, tick - REWIND, tick)
+	var from := by.motor.global_position
+	var at := _foe_trails[foe.id].spots[seen % (REWIND + 1)]
+	var way := at - from
+	if absf(way.y) > HEIGHT:
+		return false
+	way.y = 0
+	var far := maxf(0, way.length() - foe.radius)
+	match blow:
+		Blow.PUSH:
+			if far > REACH or far > TOUCHING and facing(by.motor.yaw).dot(way.normalized()) < CONE:
+				return false
+		Blow.SPIN:
+			if far > Abilities.SPIN_REACH:
+				return false
+		Blow.TRIP:
+			if far > Abilities.TRIP_REACH:
+				return false
+	return not _wall_between(by.motor, at)
 
 
 func _reaches(tick: int, by: ServerPlayer, to: ServerPlayer, blow: Blow) -> bool:
@@ -204,6 +258,17 @@ func _spring(tick: int, up: Array[ServerPlayer], side: Callable) -> Array[Hit]:
 					hits.append(_hit(owner, p, Blow.TRAP, 0.2))
 			break
 	return hits
+
+
+func _snare(tick: int, foes: Array[Foe]) -> void:
+	for t: Trap in traps.duplicate():
+		if tick < t.ready_at:
+			continue
+		for foe in foes:
+			if foe.can_be_hit() and foe.position.distance_to(t.position) < Abilities.TRAP_REACH + foe.radius:
+				traps.erase(t)
+				foe.snared()
+				break
 
 
 ## Las que esa persona puede ver: las de su lado y las que tiene cerca.

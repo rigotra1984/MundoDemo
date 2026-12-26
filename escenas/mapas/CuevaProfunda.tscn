@@ -1,0 +1,369 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/CaveField.gd" id="cueva"]
+[ext_resource type="Script" path="res://src/Shared/Block.gd" id="bloque"]
+[ext_resource type="Script" path="res://src/Shared/Obstacle.gd" id="obstaculo"]
+[ext_resource type="Script" path="res://src/Shared/RaceTrack.gd" id="circuito"]
+[ext_resource type="Script" path="res://src/Shared/RaceZone.gd" id="zona"]
+[ext_resource type="Script" path="res://src/Shared/RouteStep.gd" id="paso"]
+[ext_resource type="PackedScene" path="res://escenas/props/Antorcha.tscn" id="antorcha"]
+[ext_resource type="PackedScene" path="res://escenas/props/CristalMorado.tscn" id="morado"]
+[ext_resource type="PackedScene" path="res://escenas/props/CristalAzul.tscn" id="azul"]
+[ext_resource type="PackedScene" path="res://escenas/props/Telarana.tscn" id="tela"]
+[ext_resource type="PackedScene" path="res://escenas/props/Escombros.tscn" id="escombros"]
+[ext_resource type="PackedScene" path="res://escenas/props/Barril.tscn" id="barril"]
+[ext_resource type="PackedScene" path="res://escenas/props/CajaA.tscn" id="caja"]
+[ext_resource type="PackedScene" path="res://escenas/props/Cofre.tscn" id="cofre"]
+
+[node name="CuevaProfunda" type="Node3D"]
+
+[node name="Cueva" type="Node3D" parent="."]
+script = ExtResource("cueva")
+
+[node name="Salida" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(10, 3, 14)
+
+[node name="Tronco1Antes" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -14)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(6, 3, 2)
+
+[node name="Peligro1" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -19)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(6, 3, 8)
+
+[node name="Tronco1Despues" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -24)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(6, 3, 2)
+
+[node name="Orilla" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -39.6)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(7, 3, 8.8)
+
+[node name="Peligro2" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -53)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(2.4, 3, 18)
+
+[node name="Control1" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -67)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(12, 3, 10)
+
+[node name="Puente1" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -76)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(4, 3, 8)
+
+[node name="Nido1" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -90)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(22, 3, 20)
+
+[node name="Puente2" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -104)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(4, 3, 8)
+
+[node name="Nido2" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -120)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(24, 3, 24)
+
+[node name="Puente3" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -136)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(4, 3, 8)
+
+[node name="Control2" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -146)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(12, 3, 12)
+
+[node name="Puente4" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -156)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(4, 3, 8)
+
+[node name="Sala1" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -170)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(20, 12, 6)
+
+[node name="Sala2" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -184)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(20, 12, 6)
+
+[node name="Sala3" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -177)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(6, 12, 8)
+
+[node name="Sala4" type="StaticBody3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -177)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(6, 12, 8)
+
+[node name="Grada" type="Marker3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 60)
+
+[node name="Suelo" type="StaticBody3D" parent="Cueva/Grada"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -0.05, 0)
+script = ExtResource("bloque")
+kind = 2
+size = Vector3(8, 1, 3)
+
+[node name="Centro" type="Marker3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -177)
+
+[node name="Cofre" type="Marker3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -184.5)
+
+[node name="Trampas" type="Node3D" parent="Cueva"]
+script = ExtResource("circuito")
+id = "cueva"
+title = "Las trampas"
+
+[node name="Salida" type="Marker3D" parent="Cueva/Trampas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("zona")
+radius = 5.0
+
+[node name="Meta" type="Marker3D" parent="Cueva/Trampas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -66)
+script = ExtResource("zona")
+radius = 4.0
+
+[node name="Tronco1" type="StaticBody3D" parent="Cueva/Trampas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -19)
+script = ExtResource("obstaculo")
+type = 1
+period = 4.4
+
+[node name="Balsa1" type="StaticBody3D" parent="Cueva/Trampas"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -27.3)
+script = ExtResource("obstaculo")
+travel = Vector3(0, 0, -6.4)
+period = 7.0
+
+[node name="Mazo1" type="StaticBody3D" parent="Cueva/Trampas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -47.4)
+script = ExtResource("obstaculo")
+type = 2
+period = 3.0
+shift = 0
+reach = 3.5
+
+[node name="Mazo2" type="StaticBody3D" parent="Cueva/Trampas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -53)
+script = ExtResource("obstaculo")
+type = 2
+period = 3.3
+shift = 1.1
+reach = 3.5
+
+[node name="Mazo3" type="StaticBody3D" parent="Cueva/Trampas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -58.6)
+script = ExtResource("obstaculo")
+type = 2
+period = 2.8
+shift = 2.0
+reach = 3.5
+
+[node name="Ruta" type="Node3D" parent="Cueva/Trampas"]
+
+[node name="Paso1" type="Marker3D" parent="Cueva/Trampas/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -9.3)
+script = ExtResource("paso")
+
+[node name="Paso2" type="Marker3D" parent="Cueva/Trampas/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -14)
+script = ExtResource("paso")
+move = 1
+
+[node name="Paso3" type="Marker3D" parent="Cueva/Trampas/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -24.3)
+script = ExtResource("paso")
+
+[node name="Paso4" type="Marker3D" parent="Cueva/Trampas/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -36.4)
+script = ExtResource("paso")
+move = 2
+
+[node name="Paso5" type="Marker3D" parent="Cueva/Trampas/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -44.6)
+script = ExtResource("paso")
+
+[node name="Paso6" type="Marker3D" parent="Cueva/Trampas/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -50.2)
+script = ExtResource("paso")
+move = 3
+
+[node name="Paso7" type="Marker3D" parent="Cueva/Trampas/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -55.8)
+script = ExtResource("paso")
+move = 3
+
+[node name="Paso8" type="Marker3D" parent="Cueva/Trampas/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -62.6)
+script = ExtResource("paso")
+move = 3
+
+[node name="Paso9" type="Marker3D" parent="Cueva/Trampas/Ruta"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -66)
+script = ExtResource("paso")
+
+[node name="Adornos" type="Node3D" parent="Cueva"]
+
+[node name="Antorcha1" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 0, 3.5)
+
+[node name="Antorcha2" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0, 3.5)
+
+[node name="Antorcha3" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 0, -9.6)
+
+[node name="Antorcha4" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0, -9.6)
+
+[node name="Antorcha5" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0, -35.7)
+
+[node name="Antorcha6" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, -43.6)
+
+[node name="Antorcha7" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0, -62.4)
+
+[node name="Antorcha8" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0, -62.4)
+
+[node name="Antorcha9" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0, -71.6)
+
+[node name="Antorcha10" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0, -71.6)
+
+[node name="Antorcha11" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6, 0, -80.4)
+
+[node name="Antorcha12" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.6, 0, -80.4)
+
+[node name="Antorcha13" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6, 0, -99.6)
+
+[node name="Antorcha14" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.6, 0, -99.6)
+
+[node name="Antorcha15" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.6, 0, -108.4)
+
+[node name="Antorcha16" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.6, 0, -108.4)
+
+[node name="Antorcha17" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.6, 0, -131.6)
+
+[node name="Antorcha18" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.6, 0, -131.6)
+
+[node name="Antorcha19" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0, -140.4)
+
+[node name="Antorcha20" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0, -140.4)
+
+[node name="Antorcha21" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0, -151.6)
+
+[node name="Antorcha22" parent="Cueva/Adornos" instance=ExtResource("antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0, -151.6)
+
+[node name="Cristal1" parent="Cueva/Adornos" instance=ExtResource("morado")]
+transform = Transform3D(0.9553, 0, 0.2955, 0, 1, 0, -0.2955, 0, 0.9553, -4.3, 0, 1)
+
+[node name="Cristal2" parent="Cueva/Adornos" instance=ExtResource("azul")]
+transform = Transform3D(0.2407, 0, 0.8672, 0, 0.9, 0, -0.8672, 0, 0.2407, 4.4, 0, -2)
+
+[node name="Cristal3" parent="Cueva/Adornos" instance=ExtResource("morado")]
+transform = Transform3D(-0.4578, 0, 1.0002, 0, 1.1, 0, -1.0002, 0, -0.4578, 5.4, 0, -67)
+
+[node name="Cristal4" parent="Cueva/Adornos" instance=ExtResource("morado")]
+transform = Transform3D(1.1974, 0, 0.5062, 0, 1.3, 0, -0.5062, 0, 1.1974, -10.4, 0, -90)
+
+[node name="Cristal5" parent="Cueva/Adornos" instance=ExtResource("azul")]
+transform = Transform3D(-0.3556, 0, 1.0409, 0, 1.1, 0, -1.0409, 0, -0.3556, 10.4, 0, -86)
+
+[node name="Cristal6" parent="Cueva/Adornos" instance=ExtResource("morado")]
+transform = Transform3D(0.6967, 0, 0.7174, 0, 1, 0, -0.7174, 0, 0.6967, 10.3, 0, -95)
+
+[node name="Cristal7" parent="Cueva/Adornos" instance=ExtResource("azul")]
+transform = Transform3D(0.5073, 0, 1.3049, 0, 1.4, 0, -1.3049, 0, 0.5073, -11.4, 0, -120)
+
+[node name="Cristal8" parent="Cueva/Adornos" instance=ExtResource("morado")]
+transform = Transform3D(1.0781, 0, 0.2185, 0, 1.1, 0, -0.2185, 0, 1.0781, 11.3, 0, -116)
+
+[node name="Cristal9" parent="Cueva/Adornos" instance=ExtResource("azul")]
+transform = Transform3D(-0.7651, 0, 1.051, 0, 1.3, 0, -1.051, 0, -0.7651, 11.4, 0, -126)
+
+[node name="Cristal10" parent="Cueva/Adornos" instance=ExtResource("azul")]
+transform = Transform3D(0.9904, 0, 0.6776, 0, 1.2, 0, -0.6776, 0, 0.9904, -5.4, 0, -146)
+
+[node name="Cristal11" parent="Cueva/Adornos" instance=ExtResource("morado")]
+transform = Transform3D(-0.8569, 0, 0.5155, 0, 1, 0, -0.5155, 0, -0.8569, 5.4, 0, -145)
+
+[node name="Telarana1" parent="Cueva/Adornos" instance=ExtResource("tela")]
+transform = Transform3D(0.9754, 0, 1.0043, 0, 1.4, 0, -1.0043, 0, 0.9754, -9.9, 1.2, -81)
+
+[node name="Telarana2" parent="Cueva/Adornos" instance=ExtResource("tela")]
+transform = Transform3D(-0.9328, 0, -1.044, 0, 1.4, 0, 1.044, 0, -0.9328, 9.9, 1.2, -99)
+
+[node name="Telarana3" parent="Cueva/Adornos" instance=ExtResource("tela")]
+transform = Transform3D(-1.066, 0, 1.1931, 0, 1.6, 0, -1.1931, 0, -1.066, -9.8, 1.3, -98.8)
+
+[node name="Telarana4" parent="Cueva/Adornos" instance=ExtResource("tela")]
+transform = Transform3D(1.1147, 0, -1.1478, 0, 1.6, 0, 1.1478, 0, 1.1147, 10.9, 1.3, -109)
+
+[node name="Telarana5" parent="Cueva/Adornos" instance=ExtResource("tela")]
+transform = Transform3D(-1.066, 0, 1.1931, 0, 1.6, 0, -1.1931, 0, -1.066, -10.9, 1.3, -131)
+
+[node name="Telarana6" parent="Cueva/Adornos" instance=ExtResource("tela")]
+transform = Transform3D(0.9057, 0, 0.9326, 0, 1.3, 0, -0.9326, 0, 0.9057, -10.9, 1.1, -109.4)
+
+[node name="Barril1" parent="Cueva/Adornos" instance=ExtResource("barril")]
+transform = Transform3D(0.9211, 0, 0.3894, 0, 1, 0, -0.3894, 0, 0.9211, -4, 0, -64)
+
+[node name="Barril2" parent="Cueva/Adornos" instance=ExtResource("barril")]
+transform = Transform3D(0.17, 0, 0.9854, 0, 1, 0, -0.9854, 0, 0.17, 4.4, 0, -141.5)
+
+[node name="Caja1" parent="Cueva/Adornos" instance=ExtResource("caja")]
+transform = Transform3D(0.9553, 0, 0.2955, 0, 1, 0, -0.2955, 0, 0.9553, -4.2, 0, -70.3)
+
+[node name="Escombros1" parent="Cueva/Adornos" instance=ExtResource("escombros")]
+transform = Transform3D(0.6967, 0, 0.7174, 0, 1, 0, -0.7174, 0, 0.6967, -4.1, 0, -150)

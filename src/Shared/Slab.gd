@@ -20,6 +20,9 @@ var index := 0
 var count := 1
 var first := 20.0
 var every := 1.0
+## Si no es 0, solo se hunde en esa ronda.
+var only := 0
+var tones := TONES
 
 var _sunk := 0.0
 var _material: StandardMaterial3D
@@ -46,7 +49,7 @@ func _ready() -> void:
 
 ## Tick de la ronda en el que cede. El orden cambia de una ronda a otra.
 func drops_at(bout: int) -> int:
-	if bout <= 0:
+	if bout <= 0 or only > 0 and bout != only:
 		return NEVER
 	return roundi((first + every * ((index * 5 + bout * 3) % count)) * Protocol.TICK_RATE) # 5 no divide a 6 ni a 12
 
@@ -96,7 +99,7 @@ func middle() -> Vector3:
 
 
 func _build_view() -> void:
-	_tone = TONES[index % 2]
+	_tone = tones[index % 2]
 	_material = StandardMaterial3D.new()
 	_material.albedo_color = _tone
 	_material.roughness = 1

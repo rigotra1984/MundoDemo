@@ -4,7 +4,7 @@ class_name MatchMaker
 ## mueve y sale.
 
 ## Modo escrito en el portal -> la clase que lo juega. Un modo nuevo se añade aqui.
-static var MODES := {"carrera": RaceMode, "arena": ArenaMode, "banderas": FlagMode, "gallinero": HenMode, "dominio": DominionMode}
+static var MODES := {"carrera": RaceMode, "arena": ArenaMode, "banderas": FlagMode, "gallinero": HenMode, "dominio": DominionMode, "cueva": CaveMode}
 
 const QUEUE_SECONDS := 20  # desde que se apunta el primero
 const INVITE_SECONDS := 20 # para aceptar cuando esta lista
@@ -29,6 +29,7 @@ class Group:
 ## Las pruebas no esperan tanto: --espera=5 en el servidor.
 var _queue_seconds := Platform.arg("espera", str(QUEUE_SECONDS)).to_int()
 var doors: Dictionary[String, Door]
+var awards: AwardDesk
 
 var _net: NetApi
 var _store: CharacterStore
@@ -48,6 +49,7 @@ func _init(host: GameServer, net: NetApi, store: CharacterStore, world: Node3D) 
 	_store = store
 	_world = world
 	doors = Door.all_in(world)
+	awards = AwardDesk.new(net, store, doors.values().filter(func(d: Door) -> bool: return d.portal != null).map(func(d: Door) -> String: return d.id))
 	net.join_received.connect(_on_join)
 	net.accept_received.connect(_on_accept)
 	net.loaded_received.connect(_on_loaded)
@@ -114,6 +116,7 @@ func _seat_of(p: ServerPlayer) -> Match:
 
 
 func left(p: ServerPlayer) -> void:
+	awards.left(p)
 	_leave_groups(p)
 	if p.cup:
 		p.cup.leave(p, true)
@@ -129,6 +132,7 @@ func moved(p: ServerPlayer) -> void:
 		return
 	if p.at_match() or p.is_bot():
 		return
+	awards.moved(p)
 	var here := p.motor.global_position
 	if p.door != "" and doors[p.door].is_apart(here):
 		p.door = ""
@@ -137,6 +141,7 @@ func moved(p: ServerPlayer) -> void:
 			p.character.portals.append(d.id)
 			_store.save()
 			_net.send_portals(p.id, p.character.portals, d.id)
+			awards.found_portal(p)
 		if p.door == "" and d.crossed(here):
 			p.door = d.id
 			var missing := _missing(p, d)
@@ -481,6 +486,7 @@ func expel(p: ServerPlayer, reason := "") -> void:
 		_net.send_turned(p.id, p.motor.yaw)
 	elif p.motor.hold != 0:
 		p.motor.hold = 0
+	awards.tell_news(p) # lo que haya ganado antes de irse
 	if reason != "":
 		_net.send_error(p.id, reason)
 

@@ -29,6 +29,7 @@ var _maker: MatchMaker
 var _net: NetApi
 var _tick := 0
 var _until := 0 # tick en que acaba el estado actual
+var _reported := {} # de quien ya se ha contado lo que hizo
 var _ready_ids := {} # quien ha cargado el mapa o, en el resultado, quien quiere revancha
 
 
@@ -56,6 +57,7 @@ func add(p: ServerPlayer) -> void:
 func remove(p: ServerPlayer) -> void:
 	if not players.has(p):
 		return
+	_on_leaving(p)
 	players.erase(p)
 	_ready_ids.erase(p.id)
 	p.game = null
@@ -162,6 +164,7 @@ func _begin() -> void:
 	state = State.COUNTDOWN
 	_until = _tick + COUNTDOWN_SECONDS * Protocol.TICK_RATE
 	_ready_ids.clear()
+	_reported.clear()
 	_on_countdown()
 
 
@@ -183,6 +186,18 @@ func finish() -> void:
 		if _completed(p):
 			_maker.completed(p, door.id)
 	_on_result()
+	for p in people():
+		report(p)
+		if not cup: # en la Copa, los premios se cuentan al final
+			_maker.awards.tell_news(p)
+
+
+## Apunta lo que ha hecho en esta partida, una sola vez.
+func report(p: ServerPlayer) -> void:
+	if p.is_bot() or _reported.has(p.id):
+		return
+	_reported[p.id] = true
+	_maker.awards.report(p.account, _deeds(p))
 
 
 ## A quien se espera, para que los demas lo lean.
@@ -214,6 +229,12 @@ func _send_free(_peer: int) -> void: pass
 
 ## Los jugadores, de mejor a peor.
 func ranking() -> Array[ServerPlayer]: return players.duplicate()
+
+## Lo que ha hecho esa persona y puede valer un premio: hecho de Awards.FACTS -> cuanto. No decide si lo da.
+func _deeds(_p: ServerPlayer) -> Dictionary: return {}
+
+## Esa persona se va, y aun esta en players.
+func _on_leaving(_p: ServerPlayer) -> void: pass
 
 ## Si cuenta como partida terminada para esa persona. Hace falta para abrir los portales cerrados.
 func _completed(_p: ServerPlayer) -> bool: return true
@@ -248,6 +269,10 @@ func always_seen(_p: ServerPlayer) -> bool: return false
 
 ## Los animales de su mapa, o null si no hay.
 func fauna() -> FaunaSim: return null
+
+## Lo que ataca en su mapa, si lo hay. Viaja como los animales, pero con cada foto: hay que verlo venir.
+func has_enemies() -> bool: return false
+func enemies_shown() -> Array: return []
 
 ## Un aviso rapido a su equipo.
 func call_out(_p: ServerPlayer, _what: int) -> void: pass

@@ -17,6 +17,7 @@ const TEXTS := {
 	"banderas": ["", "Partida con bots", "Partida con más gente"],
 	"gallinero": ["", "Partida con bots", "Partida con más gente"],
 	"dominio": ["", "Partida con bots", "Partida con más gente"],
+	"cueva": ["Solo", "Con bots de compañeros", "Con más gente"],
 	"copa": ["", "Copa con bots", "Copa con más gente"],
 	"arena": ["Supervivencia: oleadas de bots", "Combate con bots", "Combate con más gente"],
 }
@@ -66,7 +67,8 @@ func _ready() -> void:
 			_side = int(v)
 			_refresh()))
 	elif not door.is_cup():
-		box.add_child(Ui.slider(1, door.most() - 1, 1, mini(_bots, door.most() - 1), func(v: float) -> void:
+		# En la cueva puede no haber ninguno: con bots, el tiempo no se guarda.
+		box.add_child(Ui.slider(0 if door.mode == "cueva" and _online else 1, door.most() - 1, 1, mini(_bots, door.most() - 1), func(v: float) -> void:
 			_bots = int(v)
 			_refresh()))
 	_level_button = Ui.button("", func() -> void:
@@ -79,7 +81,9 @@ func _ready() -> void:
 			_refresh())
 		box.add_child(_teams_button)
 	if _online:
-		box.add_child(Ui.paragraph("Con más gente, los bots ocupan los sitios libres. Mientras esperas puedes seguir paseando.", 14, Ui.MUTED))
+		box.add_child(Ui.paragraph(("Con más gente, vienen además los bots que pidas." if door.mode == "cueva" else "Con más gente, los bots ocupan los sitios libres.") + " Mientras esperas puedes seguir paseando.", 14, Ui.MUTED))
+	if door.mode == "cueva":
+		box.add_child(Ui.paragraph("Con bots de compañeros, el tiempo no cuenta como récord.", 14, Ui.MUTED))
 	box.add_child(Ui.button("Cancelar", cancelled.emit))
 	_refresh()
 

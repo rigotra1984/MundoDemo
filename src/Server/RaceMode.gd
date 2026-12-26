@@ -93,6 +93,20 @@ func _completed(p: ServerPlayer) -> bool:
 	return _runs[p.id].ticks > 0
 
 
+func _deeds(p: ServerPlayer) -> Dictionary:
+	if _runs[p.id].ticks == 0:
+		return {}
+	var first := not alone and players.size() > 1 and _order()[0] == p
+	var hard := level == RaceBrain.LEVELS.size() - 1 and players.any(func(o: ServerPlayer) -> bool: return o.is_bot())
+	return {"circuito_grande" if map else "circuito_valle": 1, "carrera_ganada": int(first), "carrera_dificil": int(first and hard)}
+
+
+## Ya habia llegado: lo suyo cuenta aunque no espere a los demas.
+func _on_leaving(p: ServerPlayer) -> void:
+	if state == State.PLAYING and _runs.has(p.id) and _runs[p.id].ticks > 0:
+		report(p)
+
+
 func stand() -> Transform3D:
 	return track.start.global_transform
 

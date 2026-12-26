@@ -41,6 +41,7 @@ El mapa mide 200 × 200 m con el centro en (0, 0). **X** crece hacia el este, **
 | Portal del Gran Gallinero | -58, 20 |
 | Portal de Dominio | 55, -58 |
 | Portal de la Copa del Valle | -42, -11 |
+| Portal del Asalto a la Cueva | -46, -64 (al fondo de la cueva, tras el cofre) |
 | Colina del mirador | -22, -52 |
 | Boca de la cueva | -17, -38 |
 | Sala grande de la cueva | -23, -55 |
@@ -136,6 +137,21 @@ Con lo que hay, cruzar de base a base cuesta 17 segundos por el puente y entre u
 
 Con lo que hay se tarda unos 7 segundos en llegar a tu zona, 9 al centro y 16 a la rival, y cada zona tiene al menos tres entradas. `--pruebas-dominio --parte=rutas` lo mide; si tocas el mapa, ejecuta también `./scripts/dominio.sh`.
 
+## La cueva profunda
+
+`escenas/mapas/CuevaProfunda.tscn` es un `CaveField`. Se avanza hacia -Z y **todo el suelo está a la misma altura**: las arañas no usan la física y no saben subir. No es `Cave.gd`, que solo sirve para la cueva del valle.
+
+| Nodo | Qué es |
+|---|---|
+| `Salida`, `Control1`, `Control2` | Donde se aparece en cada tramo |
+| `Trampas` | Un `RaceTrack` con su tronco, su balsa y sus mazos. Los bots lo cruzan por su `Ruta` |
+| `Nido1`, `Nido2` | Salas con arañas. Hasta que no se vacían, no se puede seguir |
+| `Centro`, `Sala1` a `Sala4` | La sala de la araña grande: el pozo, el anillo y las columnas, hechos por código |
+| `Peligro...` | Suelo normal en el que no se deja ningún cristal: habría que quedarse ahí tres segundos |
+| `Cofre`, `Grada` | El final, y donde esperan los que han caído |
+
+En la última fase, los trozos del suelo son los `Slab` de la arena. `--pruebas-cueva` comprueba las reglas y juega partidas de bots: ejecútalo si tocas el mapa.
+
 ## La zona de práctica
 
 El nodo `Practica` de `Mundo.tscn` es una `PracticeZone`: un círculo de radio `radius` donde se puede pelear sin apuntarse. Su hijo `Muneco` dice dónde va el bot quieto y hacia dónde mira. Si lo sacan de su sitio, vuelve en segundo y medio. De los golpes se ocupa `Practice`, en el servidor. Como el movimiento la consulta, moverla obliga a subir `Protocol.VERSION`.
@@ -177,7 +193,7 @@ Algunas especies tienen su propia función: perros (`_step_dog`), gatos, ranas, 
 
 **Sigilo:** el animal no usa la distancia real sino la que *nota*. Quieto pareces 2,2 veces más lejos; despacio, 1,7 (`_nearest`).
 
-**Fuera del valle:** `FaunaSim` no sabe dónde vive. Un `Habitat` le dice la altura del suelo, qué se puede pisar y qué animales hay: `ValleyHabitat` es el del valle. `HenFlock` extiende `FaunaSim` para el gallinero: las gallinas huyen de la media de quienes las asustan, tiran unas de otras y resbalan por las vallas.
+**Fuera del valle:** `FaunaSim` no sabe dónde vive. Un `Habitat` le dice la altura del suelo, qué se puede pisar y qué animales hay: `ValleyHabitat` es el del valle. `EnemySim`, el de las arañas de la cueva profunda, es otra cosa: elige a quién perseguir, **avisa al menos medio segundo antes** de atacar y se le puede empujar. Comparte con la fauna el modelo y la forma de viajar. `HenFlock` extiende `FaunaSim` para el gallinero: las gallinas huyen de la media de quienes las asustan, tiran unas de otras y resbalan por las vallas.
 
 **Por qué son baratos:** no usan la física de Godot. Andan sobre las fórmulas y esquivan los objetos como si fueran círculos. Además cada uno piensa solo 1 de cada 3 ticks, y si no hay jugadores se detienen todos.
 
@@ -186,9 +202,10 @@ Algunas especies tienen su propia función: perros (`_step_dog`), gatos, ranas, 
 | Cuántos hay y dónde | `ValleyHabitat.populate` |
 | Velocidad, vista, tamaño del cuerpo | `FaunaSim._table` |
 | Cómo se comporta | Los `_step_...` de `FaunaSim` |
+| Las arañas que atacan | Las constantes de `EnemySim` |
 | Modelo, tamaño, voz | `AnimalVisual.LOOKS` |
 | Qué animación usa | `AnimalVisual.CLIPS` |
 
-> **Cuidado con el orden de `Fauna.Kind`.** El código usa rangos: de `TROUT` a `ORANGE_FISH` son peces, de `FROG` a `ORANGE_FISH` salpican, y **de `BIG_SPIDER` en adelante viven en la cueva**. Un animal terrestre nuevo va antes de `FROG`, nunca al final.
+> **Cuidado con el orden de `Fauna.Kind`.** El código usa rangos: de `TROUT` a `ORANGE_FISH` son peces, de `FROG` a `ORANGE_FISH` salpican, y **de `BIG_SPIDER` en adelante viven en una cueva**. Desde `CAVE_SPIDER` son enemigos. Un animal terrestre nuevo va antes de `FROG`, nunca al final.
 
 El identificador y la cantidad viajan en un byte, así que el máximo es **255 animales**. Hoy hay 83.

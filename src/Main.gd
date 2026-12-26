@@ -15,6 +15,8 @@ extends Node
 ##   --pruebas-gallinero lo mismo con el Gran Gallinero: ver HenTrial
 ##   --pruebas-dominio  lo mismo con Dominio: ver DominionTrial
 ##   --pruebas-copa     lo mismo con la Copa: ver CupTrial
+##   --pruebas-cueva    lo mismo con el Asalto a la Cueva: ver CaveTrial
+##   --pruebas-premios  lo mismo con los premios y el guardado: ver AwardTrial
 ##   --torneo            mide el equilibrio entre clases y sale: ver Tournament
 
 
@@ -33,6 +35,12 @@ func _ready() -> void:
 		return
 	if Platform.has_flag("pruebas-copa"):
 		add_child(CupTrial.new())
+		return
+	if Platform.has_flag("pruebas-cueva"):
+		add_child(CaveTrial.new())
+		return
+	if Platform.has_flag("pruebas-premios"):
+		add_child(AwardTrial.new())
 		return
 	var net: NetApi = $Net
 	var port := Platform.arg("port", str(Protocol.DEFAULT_PORT)).to_int()
