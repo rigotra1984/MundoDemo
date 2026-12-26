@@ -30,6 +30,7 @@ var _menu: Control
 var _resume: Button
 var _wheel: ActionWheel
 var _compass := FlagCompass.new()
+var _zones := ZoneIcons.new()
 var _race := VBoxContainer.new()
 var _timer := Ui.label("", 34, Ui.GOLD, true)
 var _point := Ui.label("", 16, Ui.TEXT)
@@ -101,9 +102,11 @@ func _ready() -> void:
 	_help.offset_top = -52
 	_help.offset_bottom = -10
 
-	_wheel = ActionWheel.new(_actions(false))
+	_wheel = ActionWheel.new(_actions([]))
 	add_child(_compass)
 	_compass.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(_zones)
+	_zones.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_wheel.toggled.connect(wheel_toggled.emit)
 	_wheel.chosen.connect(emote.emit)
 	add_child(_wheel)
@@ -173,11 +176,10 @@ func _build_race() -> void:
 	_result.visible = false
 
 
-## Lo que hay en la rueda y en los atajos. En banderas, primero los avisos al equipo.
-static func _actions(with_calls: bool) -> Array[String]:
+## Lo que hay en la rueda y en los atajos: primero los avisos al equipo, si el modo los tiene.
+static func _actions(calls: Array) -> Array[String]:
 	var names: Array[String] = []
-	if with_calls:
-		names.assign(FlagField.CALL_NAMES)
+	names.assign(calls)
 	for e in Emotes.ALL.slice(0, Emotes.ALL.size() - names.size()):
 		names.append(e[0])
 	return names
@@ -249,9 +251,13 @@ func refresh_arena(view: ArenaView, me: int) -> void:
 			_hint.text = "Miras a %s · %s: cambiar" % [view.name_of(watched), "Cruz" if Gamepad.active else "Espacio"]
 
 
+## Los avisos de equipo que hay ahora mismo en la rueda.
+func set_calls(names: Array) -> void:
+	_wheel.set_names(_actions(names))
+
+
 ## La Guerra de Banderas, tambien con los rotulos de la carrera. Llamar despues de refresh_race.
 func refresh_flags(view: FlagView, me: int, motor: PlayerMotor) -> void:
-	_wheel.set_names(_actions(view.on()))
 	_compass.refresh(view, me)
 	var counting := view.state == FlagField.State.COUNTDOWN
 	if not counting and not view.playing():
@@ -367,6 +373,64 @@ func _refresh_count(me: int) -> void:
 	if not _hens.rows.is_empty():
 		text += "\nMejor jugador: %s" % _hens.rows[0][1]
 	_result_lines[2].text = text
+
+
+## Dominio, tambien con los rotulos de la carrera, debajo de los iconos de las zonas. Llamar despues de refresh_race.
+func refresh_dominion(view: DominionView, me: int, motor: PlayerMotor) -> void:
+	_zones.refresh(view, me)
+	_race.position.y = 86 if _zones.visible else 14
+	var counting := view.state == DominionField.State.COUNTDOWN
+	if not counting and not view.playing():
+		return
+	var team := view.team_of(me)
+	var back := ceili((motor.hold - motor.clock) / float(Protocol.TICK_RATE)) if motor.held() and motor.hold != MotorState.FOREVER else 0
+	var left := view.seconds_left()
+	_race.visible = true
+	_race_buttons[1].visible = true
+	_countdown.visible = back > 0
+	_countdown.text = str(back)
+	_timer.text = "Azul %d · %d Rojo" % [view.points(1), view.points(2)]
+	_place.visible = false
+	_point.text = "%d:%02d · Gana quien llegue a %d" % [left / 60, left % 60, DominionField.TO_WIN]
+	var zone := view.field.zone_at(motor.global_position) if view.field else -1
+	if counting:
+		_hint.text = "Eres del equipo %s" % Arena.TEAM_NAMES[team]
+	elif back > 0:
+		_hint.text = "Vuelves a tu base"
+	elif zone >= 0 and view.zones[zone].inside == ControlZone.BOTH:
+		_hint.text = "En disputa: ¡échalos!"
+	elif zone >= 0 and view.zones[zone].owner == 0:
+		_hint.text = "Capturando: no salgas del aro"
+	elif zone >= 0 and view.zones[zone].owner != team:
+		_hint.text = "Quitándosela al rival: no salgas del aro"
+	elif zone >= 0:
+		_hint.text = "Es vuestra: puedes ir a por otra"
+	elif view.state == DominionField.State.SUDDEN:
+		_hint.text = "Muerte súbita: gana la próxima zona capturada"
+	else:
+		_hint.text = ""
+
+
+func show_dominion_result(view: DominionView, me: int, ticks_left: int, fresh: bool) -> void:
+	_wheel.close(false)
+	var won := view.winner()
+	_result_lines[0].text = "Empate" if won == 0 else "¡Habéis ganado!" if won == view.team_of(me) else "Gana el equipo %s" % Arena.TEAM_NAMES[won]
+	_result_lines[1].text = "%d - %d" % [view.points(1), view.points(2)]
+	_result_lines[1].visible = true
+	_result_lines[2].text = "Mejor jugador: %s" % view.rows[0][1] if not view.rows.is_empty() else ""
+	_clear_table()
+	_table.columns = 4
+	for title: String in ["", "Capturas", "En zona", "Derribos"]:
+		_table.add_child(Ui.label(title, 14, Ui.MUTED))
+	for r: Array in view.rows:
+		for text: String in [Arena.TEAM_MARKS[r[2]] + r[1], str(r[3]), "%d s" % r[4], str(r[5])]:
+			_table.add_child(Ui.label(text, 16, Ui.GOLD if r[0] == me else Ui.TEXT))
+	_wait = "La revancha se puede pedir durante %d s"
+	_wait_until = Time.get_ticks_msec() + ticks_left * 1000 / Protocol.TICK_RATE
+	if fresh:
+		_again.text = "Revancha"
+		_again.disabled = false
+	_result.visible = true
 
 
 ## Empujar, esquivar y la habilidad, con lo que les falta. En la arena y en la zona de practica.

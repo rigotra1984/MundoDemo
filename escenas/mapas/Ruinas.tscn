@@ -1,0 +1,872 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Shared/DominionField.gd" id="DominionField"]
+[ext_resource type="Script" path="res://src/Shared/ControlZone.gd" id="ControlZone"]
+[ext_resource type="Script" path="res://src/Shared/WaterVolume.gd" id="WaterVolume"]
+[ext_resource type="Script" path="res://src/Shared/Block.gd" id="Block"]
+[ext_resource type="PackedScene" path="res://escenas/props/BanderaAzul.tscn" id="BanderaAzul"]
+[ext_resource type="PackedScene" path="res://escenas/props/BanderaRoja.tscn" id="BanderaRoja"]
+[ext_resource type="PackedScene" path="res://escenas/props/RocaAlta.tscn" id="RocaAlta"]
+[ext_resource type="PackedScene" path="res://escenas/props/RocaGrande.tscn" id="RocaGrande"]
+[ext_resource type="PackedScene" path="res://escenas/props/Roca.tscn" id="Roca"]
+[ext_resource type="PackedScene" path="res://escenas/props/RocaPlana.tscn" id="RocaPlana"]
+[ext_resource type="PackedScene" path="res://escenas/props/Pino.tscn" id="Pino"]
+[ext_resource type="PackedScene" path="res://escenas/props/Arbol.tscn" id="Arbol"]
+[ext_resource type="PackedScene" path="res://escenas/props/Antorcha.tscn" id="Antorcha"]
+[ext_resource type="PackedScene" path="res://escenas/props/Escombros.tscn" id="Escombros"]
+[ext_resource type="PackedScene" path="res://escenas/props/MontanaA.tscn" id="MontanaA"]
+[ext_resource type="PackedScene" path="res://escenas/props/MontanaB.tscn" id="MontanaB"]
+[ext_resource type="PackedScene" path="res://escenas/props/MontanaC.tscn" id="MontanaC"]
+[ext_resource type="PackedScene" path="res://escenas/props/CajaB.tscn" id="CajaB"]
+[ext_resource type="PackedScene" path="res://escenas/props/Barril.tscn" id="Barril"]
+
+[node name="Ruinas" type="Node3D"]
+script = ExtResource("DominionField")
+
+[node name="Mar" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -12, 0)
+script = ExtResource("WaterVolume")
+size = Vector3(420, 12, 420)
+cell = 4.0
+
+[node name="Suelo" type="Node3D" parent="."]
+
+[node name="BaseAzul" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -68, 0, 0)
+script = ExtResource("Block")
+size = Vector3(20, 2, 20)
+
+[node name="BaseRojo" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 68, 0, 0)
+script = ExtResource("Block")
+size = Vector3(20, 2, 20)
+
+[node name="PaseoAzul" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 0, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(42, 1, 5)
+
+[node name="PaseoRojo" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 37, 0, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(42, 1, 5)
+
+[node name="LateralAzul" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63.5, 0, 18.25)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(5, 1, 16.5)
+
+[node name="LateralRojo" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 63.5, 0, -18.25)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(5, 1, 16.5)
+
+[node name="OrillaAzul" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(18, 1, 5)
+
+[node name="OrillaRojo" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 52, 0, -24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(18, 1, 5)
+
+[node name="ZonaAzul" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0, 24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(18, 2, 18)
+
+[node name="ZonaRojo" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 34, 0, -24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(18, 2, 18)
+
+[node name="EnlaceAzul" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0, 8.75)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(5, 1, 12.5)
+
+[node name="EnlaceRojo" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 34, 0, -8.75)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(5, 1, 12.5)
+
+[node name="GaleriaAzul" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 0, 24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(23, 1, 5)
+
+[node name="GaleriaRojo" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 13.5, 0, -24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(23, 1, 5)
+
+[node name="SubidaAzul" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, 18.75)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(5, 1, 5.5)
+
+[node name="SubidaRojo" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4.5, 0, -18.75)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(5, 1, 5.5)
+
+[node name="Centro" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(22, 2, 22)
+
+[node name="RampaPaseoAzul" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -13.5, 1.2, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(5, 2, 5)
+drop = 1.2
+
+[node name="RampaPaseoRojo" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 1.2, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(5, 2, 5)
+drop = 1.2
+
+[node name="RampaSubidaAzul" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -4.5, 1.2, 13.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(5, 2, 5)
+drop = 1.2
+
+[node name="RampaSubidaRojo" type="StaticBody3D" parent="Suelo"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.5, 1.2, -13.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(5, 2, 5)
+drop = 1.2
+
+[node name="Pilares" type="Node3D" parent="."]
+
+[node name="MoleBaseAzul" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -68, -2, 0)
+script = ExtResource("Block")
+kind = 1
+size = Vector3(16, 20, 16)
+
+[node name="MoleBaseRojo" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 68, -2, 0)
+script = ExtResource("Block")
+kind = 1
+size = Vector3(16, 20, 16)
+
+[node name="MoleZonaAzul" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, -2, 24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(13, 20, 13)
+
+[node name="MoleZonaRojo" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 34, -2, -24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(13, 20, 13)
+
+[node name="MoleCentro" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.8, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(16, 21.2, 16)
+
+[node name="Pilar0Azul" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, -1, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar0Rojo" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 50, -1, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar1Azul" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, -1, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar1Rojo" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 40, -1, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar2Azul" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, -1, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar2Rojo" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 24, -1, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar3Azul" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63.5, -1, 19)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar3Rojo" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 63.5, -1, -19)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar4Azul" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55, -1, 24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar4Rojo" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 55, -1, -24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar5Azul" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47, -1, 24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar5Rojo" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 47, -1, -24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar6Azul" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, -1, 8)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar6Rojo" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 34, -1, -8)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar7Azul" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, -1, 24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar7Rojo" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 18, -1, -24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar8Azul" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, -1, 24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar8Rojo" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 9, -1, -24)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar9Azul" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, -1, 19)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Pilar9Rojo" type="StaticBody3D" parent="Pilares"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4.5, -1, -19)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2.4, 21, 2.4)
+
+[node name="Muros" type="Node3D" parent="."]
+
+[node name="MuroSurAAzul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.5, 1.4, 32.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(6, 1.4, 1)
+
+[node name="MuroSurARojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 39.5, 1.4, -32.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(6, 1.4, 1)
+
+[node name="MuroSurBAzul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.5, 2.6, 32.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2, 2.6, 1)
+
+[node name="MuroSurBRojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 35.5, 2.6, -32.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(2, 2.6, 1)
+
+[node name="MuroOesteAzul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42.5, 2.2, 31)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 2.2, 4)
+
+[node name="MuroOesteRojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 42.5, 2.2, -31)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 2.2, 4)
+
+[node name="MuroEsteAzul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 1.2, 17.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 1.2, 5)
+
+[node name="MuroEsteRojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 25.5, 1.2, -17.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 1.2, 5)
+
+[node name="MuroNorteAzul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41, 1.8, 15.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(4, 1.8, 1)
+
+[node name="MuroNorteRojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 41, 1.8, -15.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(4, 1.8, 1)
+
+[node name="MuroCentroAAzul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 2.5, 10.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(5, 1.3, 1)
+
+[node name="MuroCentroARojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.5, 2.5, -10.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(5, 1.3, 1)
+
+[node name="MuroCentroBAzul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 3.6, 8.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 2.4, 5)
+
+[node name="MuroCentroBRojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -10.5, 3.6, -8.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 2.4, 5)
+
+[node name="MuroBaseFondoAzul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -77.5, 3.2, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 3.2, 14)
+
+[node name="MuroBaseFondoRojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 77.5, 3.2, 0)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 3.2, 14)
+
+[node name="MuroBaseNorteAzul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 1.6, -9.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(10, 1.6, 1)
+
+[node name="MuroBaseNorteRojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 70, 1.6, 9.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(10, 1.6, 1)
+
+[node name="MuroBaseSurAzul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -73.5, 2.4, 9.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(8, 2.4, 1)
+
+[node name="MuroBaseSurRojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 73.5, 2.4, -9.5)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(8, 2.4, 1)
+
+[node name="BasaC1Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.7, 1.55, 8.7)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="BasaC1Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 8.7, 1.55, -8.7)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="ColumnaC1Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.7, 5.8, 8.7)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 4.6, 1)
+
+[node name="ColumnaC1Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 8.7, 5.8, -8.7)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 4.6, 1)
+
+[node name="CapitelC1Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.7, 6.15, 8.7)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="CapitelC1Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 8.7, 6.15, -8.7)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="BasaC2Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.7, 1.55, -8.7)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="BasaC2Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 8.7, 1.55, 8.7)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="ColumnaC2Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.7, 3.4, -8.7)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 2.2, 1)
+
+[node name="ColumnaC2Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 8.7, 3.4, 8.7)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 2.2, 1)
+
+[node name="BasaZ1Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41.2, 0.35, 18.1)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="BasaZ1Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 41.2, 0.35, -18.1)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="ColumnaZ1Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41.2, 4.4, 18.1)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 4.4, 1)
+
+[node name="ColumnaZ1Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 41.2, 4.4, -18.1)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 4.4, 1)
+
+[node name="CapitelZ1Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41.2, 4.75, 18.1)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="CapitelZ1Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 41.2, 4.75, -18.1)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="BasaZ2Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.8, 0.35, 31.2)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="BasaZ2Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 26.8, 0.35, -31.2)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="ColumnaZ2Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.8, 2.4, 31.2)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 2.4, 1)
+
+[node name="ColumnaZ2Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 26.8, 2.4, -31.2)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 2.4, 1)
+
+[node name="BasaB1Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0.35, -6)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="BasaB1Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 60, 0.35, 6)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="ColumnaB1Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 4.6, -6)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 4.6, 1)
+
+[node name="ColumnaB1Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 60, 4.6, 6)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 4.6, 1)
+
+[node name="CapitelB1Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 4.95, -6)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="CapitelB1Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 60, 4.95, 6)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="BasaB2Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0.35, 6)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="BasaB2Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 60, 0.35, -6)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="ColumnaB2Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 4.6, 6)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 4.6, 1)
+
+[node name="ColumnaB2Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 60, 4.6, -6)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1, 4.6, 1)
+
+[node name="CapitelB2Azul" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 4.95, 6)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="CapitelB2Rojo" type="StaticBody3D" parent="Muros"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 60, 4.95, -6)
+script = ExtResource("Block")
+kind = 2
+size = Vector3(1.5, 0.35, 1.5)
+
+[node name="Pintura" type="Node3D" parent="."]
+
+[node name="SendaAzul" type="StaticBody3D" parent="Pintura"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64, 0.03, 0)
+script = ExtResource("Block")
+kind = 1
+size = Vector3(12, 0.1, 3.2)
+solid = false
+
+[node name="SendaRojo" type="StaticBody3D" parent="Pintura"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 64, 0.03, 0)
+script = ExtResource("Block")
+kind = 1
+size = Vector3(12, 0.1, 3.2)
+solid = false
+
+[node name="PisoAzul" type="StaticBody3D" parent="Pintura"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0.03, 24)
+script = ExtResource("Block")
+kind = 3
+size = Vector3(14, 0.1, 14)
+solid = false
+
+[node name="PisoRojo" type="StaticBody3D" parent="Pintura"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 34, 0.03, -24)
+script = ExtResource("Block")
+kind = 3
+size = Vector3(14, 0.1, 14)
+solid = false
+
+[node name="PisoCentro" type="StaticBody3D" parent="Pintura"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.23, 0)
+script = ExtResource("Block")
+kind = 3
+size = Vector3(15, 0.1, 15)
+solid = false
+
+[node name="ZonaAzul" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0, 24)
+script = ExtResource("ControlZone")
+radius = 6.0
+
+[node name="ZonaCentro" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+script = ExtResource("ControlZone")
+radius = 6.5
+
+[node name="ZonaRoja" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0, -24)
+script = ExtResource("ControlZone")
+radius = 6.0
+
+[node name="SalidaAzul" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -68, 0, 0)
+
+[node name="SalidaRoja" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 68, 0, 0)
+
+[node name="Decorado" type="Node3D" parent="."]
+
+[node name="Estandarte1A" parent="Decorado" instance=ExtResource("BanderaAzul")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.2, 0, -3.6)
+
+[node name="Estandarte1R" parent="Decorado" instance=ExtResource("BanderaRoja")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 60.2, 0, 3.6)
+
+[node name="Estandarte2A" parent="Decorado" instance=ExtResource("BanderaAzul")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.2, 0, 3.6)
+
+[node name="Estandarte2R" parent="Decorado" instance=ExtResource("BanderaRoja")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 60.2, 0, -3.6)
+
+[node name="Arbol1A" parent="Decorado" instance=ExtResource("Arbol")]
+transform = Transform3D(0.6884, 0, 0.5798, 0, 0.9, 0, -0.5798, 0, 0.6884, -75, 0, -6.5)
+
+[node name="Arbol1R" parent="Decorado" instance=ExtResource("Arbol")]
+transform = Transform3D(-0.6884, 0, -0.5798, 0, 0.9, 0, 0.5798, 0, -0.6884, 75, 0, 6.5)
+
+[node name="Pino1A" parent="Decorado" instance=ExtResource("Pino")]
+transform = Transform3D(-0.3745, 0, 0.8184, 0, 0.9, 0, -0.8184, 0, -0.3745, -75.5, 0, 6.8)
+
+[node name="Pino1R" parent="Decorado" instance=ExtResource("Pino")]
+transform = Transform3D(0.3745, 0, -0.8184, 0, 0.9, 0, 0.8184, 0, 0.3745, 75.5, 0, -6.8)
+
+[node name="Roca1A" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(0.3175, 0, 0.6238, 0, 0.7, 0, -0.6238, 0, 0.3175, -64, 0, -8)
+
+[node name="Roca1R" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(-0.3175, 0, -0.6238, 0, 0.7, 0, 0.6238, 0, -0.3175, 64, 0, 8)
+
+[node name="Escombro1A" parent="Decorado" instance=ExtResource("Escombros")]
+transform = Transform3D(0.8253, 0, 0.5646, 0, 1, 0, -0.5646, 0, 0.8253, -29, 0, 31)
+
+[node name="Escombro1R" parent="Decorado" instance=ExtResource("Escombros")]
+transform = Transform3D(-0.8253, 0, -0.5646, 0, 1, 0, 0.5646, 0, -0.8253, 29, 0, -31)
+
+[node name="Escombro2A" parent="Decorado" instance=ExtResource("Escombros")]
+transform = Transform3D(-0.5885, 0, 0.8085, 0, 1, 0, -0.8085, 0, -0.5885, -72, 0, 7.5)
+
+[node name="Escombro2R" parent="Decorado" instance=ExtResource("Escombros")]
+transform = Transform3D(0.5885, 0, -0.8085, 0, 1, 0, 0.8085, 0, 0.5885, 72, 0, -7.5)
+
+[node name="Antorcha1A" parent="Decorado" instance=ExtResource("Antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0.35, 7.2)
+
+[node name="Antorcha1R" parent="Decorado" instance=ExtResource("Antorcha")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 60, 0.35, -7.2)
+
+[node name="Antorcha2A" parent="Decorado" instance=ExtResource("Antorcha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41.8, 0, 29.5)
+
+[node name="Antorcha2R" parent="Decorado" instance=ExtResource("Antorcha")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 41.8, 0, -29.5)
+
+[node name="Caja1A" parent="Decorado" instance=ExtResource("CajaB")]
+transform = Transform3D(0.9211, 0, 0.3894, 0, 1, 0, -0.3894, 0, 0.9211, -73, 0, -7.5)
+
+[node name="Caja1R" parent="Decorado" instance=ExtResource("CajaB")]
+transform = Transform3D(-0.9211, 0, -0.3894, 0, 1, 0, 0.3894, 0, -0.9211, 73, 0, 7.5)
+
+[node name="Barril1A" parent="Decorado" instance=ExtResource("Barril")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -71.5, 0, -7.9)
+
+[node name="Barril1R" parent="Decorado" instance=ExtResource("Barril")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 71.5, 0, 7.9)
+
+[node name="Islote1A" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-1.2001, 0, 3.074, 0, 3.3, 0, -3.074, 0, -1.2001, -95, -13, 40)
+
+[node name="Islote1R" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(1.2001, 0, -3.074, 0, 3.3, 0, 3.074, 0, 1.2001, 95, -13, -40)
+
+[node name="IsloteB1A" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(1.6675, 0, 2.1235, 0, 2.7, 0, -2.1235, 0, 1.6675, -90, -12.6, 44)
+
+[node name="IsloteB1R" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(-1.6675, 0, -2.1235, 0, 2.7, 0, 2.1235, 0, -1.6675, 90, -12.6, -44)
+
+[node name="Islote2A" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-2.0651, 0, -1.9786, 0, 2.86, 0, 1.9786, 0, -2.0651, -60, -13, 60)
+
+[node name="Islote2R" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(2.0651, 0, 1.9786, 0, 2.86, 0, -1.9786, 0, 2.0651, 60, -13, -60)
+
+[node name="IsloteB2A" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(2.1225, 0, 0.9853, 0, 2.34, 0, -0.9853, 0, 2.1225, -55, -12.6, 64)
+
+[node name="IsloteB2R" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(-2.1225, 0, -0.9853, 0, 2.34, 0, 0.9853, 0, -2.1225, 55, -12.6, -64)
+
+[node name="Islote3A" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-3.5104, 0, -0.2592, 0, 3.52, 0, 0.2592, 0, -3.5104, -20, -13, 62)
+
+[node name="Islote3R" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(3.5104, 0, 0.2592, 0, 3.52, 0, -0.2592, 0, 3.5104, 20, -13, -62)
+
+[node name="IsloteB3A" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(-1.6812, 0, 2.3384, 0, 2.88, 0, -2.3384, 0, -1.6812, -15, -12.6, 66)
+
+[node name="IsloteB3R" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(1.6812, 0, -2.3384, 0, 2.88, 0, 2.3384, 0, 1.6812, 15, -12.6, -66)
+
+[node name="Islote4A" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(2.8954, 0, 1.0503, 0, 3.08, 0, -1.0503, 0, 2.8954, -100, -13, -20)
+
+[node name="Islote4R" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-2.8954, 0, -1.0503, 0, 3.08, 0, 1.0503, 0, -2.8954, 100, -13, 20)
+
+[node name="IsloteB4A" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(-2.5082, 0, 0.244, 0, 2.52, 0, -0.244, 0, -2.5082, -95, -12.6, -16)
+
+[node name="IsloteB4R" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(2.5082, 0, -0.244, 0, 2.52, 0, 0.244, 0, 2.5082, 95, -12.6, 16)
+
+[node name="Islote5A" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(2.5735, 0, 0.5889, 0, 2.64, 0, -0.5889, 0, 2.5735, -48, -13, -34)
+
+[node name="Islote5R" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-2.5735, 0, -0.5889, 0, 2.64, 0, 0.5889, 0, -2.5735, 48, -13, 34)
+
+[node name="IsloteB5A" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(-1.853, 0, 1.11, 0, 2.16, 0, -1.11, 0, -1.853, -43, -12.6, -30)
+
+[node name="IsloteB5R" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(1.853, 0, -1.11, 0, 2.16, 0, 1.11, 0, 1.853, 43, -12.6, 30)
+
+[node name="Islote6A" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(3.0144, 0, 1.343, 0, 3.3, 0, -1.343, 0, 3.0144, -20, -13, -45)
+
+[node name="Islote6R" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-3.0144, 0, -1.343, 0, 3.3, 0, 1.343, 0, -3.0144, 20, -13, 45)
+
+[node name="IsloteB6A" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(2.3099, 0, 1.3981, 0, 2.7, 0, -1.3981, 0, 2.3099, -15, -12.6, -41)
+
+[node name="IsloteB6R" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(-2.3099, 0, -1.3981, 0, 2.7, 0, 1.3981, 0, -2.3099, 15, -12.6, 41)
+
+[node name="Islote7A" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-1.6403, 0, 1.109, 0, 1.98, 0, -1.109, 0, -1.6403, -15, -13, 42)
+
+[node name="Islote7R" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(1.6403, 0, -1.109, 0, 1.98, 0, 1.109, 0, 1.6403, 15, -13, -42)
+
+[node name="IsloteB7A" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(0.3988, 0, -1.5701, 0, 1.62, 0, 1.5701, 0, 0.3988, -10, -12.6, 46)
+
+[node name="IsloteB7R" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(-0.3988, 0, 1.5701, 0, 1.62, 0, -1.5701, 0, -0.3988, 10, -12.6, -46)
+
+[node name="Islote8A" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(1.6205, 0, 1.488, 0, 2.2, 0, -1.488, 0, 1.6205, -88, -13, 14)
+
+[node name="Islote8R" parent="Decorado" instance=ExtResource("RocaAlta")]
+transform = Transform3D(-1.6205, 0, -1.488, 0, 2.2, 0, 1.488, 0, -1.6205, 88, -13, -14)
+
+[node name="IsloteB8A" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(0.4127, 0, 1.752, 0, 1.8, 0, -1.752, 0, 0.4127, -83, -12.6, 18)
+
+[node name="IsloteB8R" parent="Decorado" instance=ExtResource("RocaGrande")]
+transform = Transform3D(-0.4127, 0, -1.752, 0, 1.8, 0, 1.752, 0, -0.4127, 83, -12.6, -18)
+
+[node name="Montana0A" parent="Decorado" instance=ExtResource("MontanaA")]
+transform = Transform3D(-0.8121, 0, -0.5835, 0, 1, 0, 0.5835, 0, -0.8121, -150, -13, 90)
+
+[node name="Montana0R" parent="Decorado" instance=ExtResource("MontanaA")]
+transform = Transform3D(0.8121, 0, 0.5835, 0, 1, 0, -0.5835, 0, 0.8121, 150, -13, -90)
+
+[node name="Montana1A" parent="Decorado" instance=ExtResource("MontanaB")]
+transform = Transform3D(0.9098, 0, -0.6183, 0, 1.1, 0, 0.6183, 0, 0.9098, -60, -13, 165)
+
+[node name="Montana1R" parent="Decorado" instance=ExtResource("MontanaB")]
+transform = Transform3D(-0.9098, 0, 0.6183, 0, 1.1, 0, -0.6183, 0, -0.9098, 60, -13, -165)
+
+[node name="Montana2A" parent="Decorado" instance=ExtResource("MontanaC")]
+transform = Transform3D(-0.9489, 0, -0.3155, 0, 1, 0, 0.3155, 0, -0.9489, -165, -13, -40)
+
+[node name="Montana2R" parent="Decorado" instance=ExtResource("MontanaC")]
+transform = Transform3D(0.9489, 0, 0.3155, 0, 1, 0, -0.3155, 0, 0.9489, 165, -13, 40)
+
+[node name="Montana3A" parent="Decorado" instance=ExtResource("MontanaA")]
+transform = Transform3D(-0.6514, 0, 0.621, 0, 0.9, 0, -0.621, 0, -0.6514, 30, -13, 170)
+
+[node name="Montana3R" parent="Decorado" instance=ExtResource("MontanaA")]
+transform = Transform3D(0.6514, 0, -0.621, 0, 0.9, 0, 0.621, 0, 0.6514, -30, -13, -170)

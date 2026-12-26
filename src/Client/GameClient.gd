@@ -25,6 +25,7 @@ var _race: RaceView
 var _arena := ArenaView.new()
 var _flags := FlagView.new()
 var _hens := HenView.new()
+var _dominion := DominionView.new()
 var _journey: Journey
 var _ghost: Ghost # null si no hay donde guardarlo
 var _doors: Dictionary[String, Door] = {}
@@ -85,6 +86,7 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	_world.add_child(_arena)
 	_world.add_child(_flags)
 	_world.add_child(_hens)
+	_world.add_child(_dominion)
 	_add_ferrymen(_world)
 	_doors = Door.all_in(_world)
 	for d: Door in _doors.values():
@@ -98,11 +100,13 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 		_arena.add_map(map)
 		_flags.add_map(map)
 		_hens.add_map(map)
+		_dominion.add_map(map)
 		_add_ferrymen(map))
 	_journey.map_removed.connect(_race.remove_map)
 	_journey.map_removed.connect(_arena.remove_map)
 	_journey.map_removed.connect(_flags.remove_map)
 	_journey.map_removed.connect(_hens.remove_map)
+	_journey.map_removed.connect(_dominion.remove_map)
 	_journey.loaded.connect(_on_map_loaded)
 	_journey.failed.connect(_on_map_failed)
 	if not _bot or Platform.arg("data") != "":
@@ -132,6 +136,8 @@ func start(net: NetApi, port: int, bot: bool) -> void:
 	net.call_heard.connect(_on_call)
 	net.hens_received.connect(_on_hens)
 	net.hen_news_received.connect(_on_hen_news)
+	net.zones_received.connect(_on_zones)
+	net.zone_news_received.connect(_on_zone_news)
 	net.push_landed.connect(func(power: float) -> void:
 		_landed += 1
 		Gamepad.rumble(0.5, 0.2 + 0.5 * power, 0.12))
@@ -379,7 +385,7 @@ func _on_entered(id: int, at: Vector3, yaw: float, tick: int) -> void:
 	_local = LocalPlayer.new(_net, _camera)
 	if _bot:
 		var race := Platform.has_flag("race") or Platform.arg("race") != ""
-		_local.brain = RunnerBot.new(_race, _arena, _flags, _hens, Platform.arg("race")) if race else BotBrain.new()
+		_local.brain = RunnerBot.new(_race, _arena, _flags, _hens, _dominion, Platform.arg("race")) if race else BotBrain.new()
 		if race:
 			_local.brain.runner.lost.connect(_net.send_race_return)
 			_local.brain.show_rivals = _rivals
@@ -414,13 +420,18 @@ func _on_entered(id: int, at: Vector3, yaw: float, tick: int) -> void:
 	_show_portals()
 
 
-## Un gesto o, en banderas, primero los avisos al equipo: el mismo orden que la rueda.
+## Los avisos de equipo del modo que se juega, o ninguno.
+func _call_names() -> Array:
+	return FlagField.CALL_NAMES if _flags.on() else DominionField.CALL_NAMES if _dominion.on() else []
+
+
+## Un gesto o, si el modo los tiene, primero los avisos al equipo: el mismo orden que la rueda.
 func _emote(index: int) -> void:
-	if _flags.on():
-		if index < FlagField.CALL_NAMES.size():
-			_net.send_call_out(index)
-			return
-		index -= FlagField.CALL_NAMES.size()
+	var calls := _call_names().size()
+	if index < calls:
+		_net.send_call_out(index)
+		return
+	index -= calls
 	if _local:
 		_local.emote(index)
 
@@ -864,10 +875,11 @@ func _on_flag_news(what: int, team: int, who: String) -> void:
 
 
 func _on_call(id: int, what: int) -> void:
-	if _screen is not Hud or what < 0 or what >= FlagField.CALL_NAMES.size():
+	if _screen is not Hud or what < 0 or what >= _call_names().size():
 		return
-	_screen.notify_player("%s: %s" % ["Tú" if id == _my_id else _flags.name_of(id), FlagField.CALL_NAMES[what]])
-	Sfx.play_ui("bandera_aviso", -8, 1.25 if what == FlagField.Call.HELP else 1.0)
+	var line: String = DominionField.CALL_LINES[what] if _dominion.on() else FlagField.CALL_NAMES[what]
+	_screen.notify_player("%s: %s" % ["Tú" if id == _my_id else _dominion.name_of(id) if _dominion.on() else _flags.name_of(id), line])
+	Sfx.play_ui("bandera_aviso", -8, 1.25 if _flags.on() and what == FlagField.Call.HELP else 1.0)
 
 
 func _open_flags_result(ticks_left: int, fresh: bool) -> void:
@@ -886,6 +898,83 @@ func _open_flags_result(ticks_left: int, fresh: bool) -> void:
 		_pad.focus_screen()
 
 
+# ---------- Dominio ----------
+
+func _on_zones(state: int, score: Array, zones: Array, rows: Array, ticks_left: int) -> void:
+	if not _local:
+		return
+	var before := _dominion.state
+	_dominion.change(state, score, zones, rows, ticks_left)
+	_mark_owners()
+	match state:
+		DominionField.State.FREE:
+			_close_result()
+		DominionField.State.COUNTDOWN, DominionField.State.PLAY, DominionField.State.SUDDEN:
+			if before != state and (state == DominionField.State.COUNTDOWN or _journey.busy()): # o ha llegado a mitad
+				_begin_match()
+		DominionField.State.RESULT:
+			if _journey.busy():
+				_begin_match()
+			_open_dominion_result(ticks_left, before != DominionField.State.RESULT)
+	if _bot and before != state:
+		print("[dominio] %s, %d a %d, empujones recibidos %d, habilidades %d, correcciones %d" % [DominionField.State.find_key(state), _dominion.points(1), _dominion.points(2),
+			_local.shoves, _local.abilities, _local.corrections])
+	if _bot and _local.brain is RunnerBot and state == DominionField.State.PLAY and before != state:
+		_local.brain.rule(_my_id)
+		if _local.brain.leaves and not RunnerBot.came_back:
+			RunnerBot.came_back = true
+			get_tree().create_timer(4).timeout.connect(_net.send_leave)
+
+
+func _mark_owners() -> void:
+	_local.visual.mark(_dominion.team_of(_my_id))
+	for id: int in _remotes:
+		_remotes[id].mark(_dominion.team_of(id))
+
+
+func _on_zone_news(what: int, zone: int, team: int, who: String) -> void:
+	if not _local or _screen is not Hud:
+		return
+	var own := _dominion.team_of(_my_id)
+	var mine := own == team
+	var place: String = ["vuestra zona", "el centro", "la zona rival"][DominionField.seen_by(own, zone)]
+	match what:
+		DominionField.News.TAKEN:
+			var me := who == _entering.name
+			_screen.notify_player("¡Has capturado %s!" % place if me else "%s captura %s" % [who if who != "" else "Tu equipo" if mine else "El rival", place])
+			Sfx.play_ui("dominio_capturada" if mine else "dominio_perdida", -5)
+			if me:
+				Gamepad.rumble(0.3, 0.4, 0.25)
+		DominionField.News.LOST:
+			_screen.notify_player("Perdéis %s: nadie la controla" % place if mine and zone != 1 else "Perdéis el centro: nadie lo controla" if mine else "El rival pierde %s" % place)
+			Sfx.play_ui("dominio_perdida" if mine else "dominio_capturada", -9, 1.15)
+		DominionField.News.CONTESTED:
+			_screen.notify_player("Os disputan %s" % place)
+			Sfx.play_ui("dominio_disputa", -7)
+		DominionField.News.NEARLY:
+			_screen.notify_player("¡Os faltan %d puntos!" % DominionField.NEARLY if mine else "¡Al rival le faltan %d puntos!" % DominionField.NEARLY)
+			Sfx.play_ui("dominio_final", -5, 1.0 if mine else 0.8)
+		DominionField.News.SUDDEN:
+			_screen.notify_player("¡Muerte súbita! Gana la próxima zona capturada")
+			Sfx.play_ui("carrera_ya", -6, 0.8)
+
+
+func _open_dominion_result(ticks_left: int, fresh: bool) -> void:
+	if _screen is not Hud:
+		return
+	if fresh:
+		if _screen.menu_open():
+			_toggle_menu()
+		var won := _dominion.winner() == _dominion.team_of(_my_id)
+		Sfx.play_ui("carrera_record" if won else "carrera_meta", -6)
+		if won:
+			_local.celebrate()
+	_screen.show_dominion_result(_dominion, _my_id, ticks_left, fresh)
+	if fresh:
+		_camera.disable()
+		_pad.focus_screen()
+
+
 ## El personaje de alguien, o null si no se le ve.
 func _body_of(id: int) -> Node3D:
 	return _local if id == _my_id else _remotes.get(id)
@@ -896,7 +985,7 @@ func _team_players() -> Array[FightBrain.Rival]:
 	var list: Array[FightBrain.Rival] = []
 	for id: int in _remotes:
 		var shown := _remotes[id].shown()
-		var team := maxi(_flags.team_of(id), _hens.team_of(id))
+		var team := maxi(_flags.team_of(id), maxi(_hens.team_of(id), _dominion.team_of(id)))
 		if not shown or team == 0:
 			continue
 		var r := FightBrain.Rival.new()
@@ -943,6 +1032,8 @@ func _on_player_joined(id: int, c: CharacterData) -> void:
 		_mark_sides()
 	if _hens.on():
 		_mark_herders()
+	if _dominion.on():
+		_mark_owners()
 
 
 func _on_player_left(id: int) -> void:
@@ -958,6 +1049,7 @@ func _clear_world() -> void:
 	_arena.reset()
 	_flags.reset()
 	_hens.reset()
+	_dominion.reset()
 	if _ghost:
 		_ghost.stop()
 	if _local:
@@ -1017,6 +1109,7 @@ func _on_snapshot(data: PackedByteArray) -> void:
 		_local.brain.fighter.traps = s.traps
 		_local.brain.captain.traps = s.traps
 		_local.brain.herder.traps = s.traps
+		_local.brain.ruler.traps = s.traps
 
 
 ## Los cepos que dice la foto, ni uno mas.
@@ -1107,6 +1200,7 @@ func _process(delta: float) -> void:
 	_race.update(_local.motor if _local else null)
 	_flags.update(_local.motor if _local else null, _body_of)
 	_hens.update(_local.motor if _local else null)
+	_dominion.update(_local.motor if _local else null)
 
 	if not _local:
 		_menu_camera()
@@ -1118,7 +1212,7 @@ func _process(delta: float) -> void:
 	_local.seen = maxi(0, int(_clock * Protocol.TICK_RATE))
 	_watch()
 	for r: RemotePlayer in _remotes.values():
-		r.arm(_arena.state != Arena.State.FREE or _flags.on() or _hens.on() or PracticeZone.contains(r.global_position))
+		r.arm(_arena.state != Arena.State.FREE or _flags.on() or _hens.on() or _dominion.on() or PracticeZone.contains(r.global_position))
 		r.render(_clock, _last_tick / float(Protocol.TICK_RATE), delta)
 	if _ghost:
 		_ghost.draw(_race.run_clock(_local.drawn_clock()), delta)
@@ -1137,8 +1231,10 @@ func _process(delta: float) -> void:
 		_screen.refresh(_local.motor.anim, _remotes.keys().filter(func(id: int) -> bool: return id > 0).size() + 1, -1 if _offline else _ping, _local.corrections, WaterVolume.depth_at(_camera.global_position) > 0)
 		_screen.refresh_race(_race)
 		_screen.refresh_arena(_arena, _my_id)
+		_screen.set_calls(_call_names())
 		_screen.refresh_flags(_flags, _my_id, _local.motor)
 		_screen.refresh_hens(_hens, _my_id, _local.motor)
+		_screen.refresh_dominion(_dominion, _my_id, _local.motor)
 		_screen.refresh_moves(_local.motor, _local.motor.can_fight() and not _arena.is_out(_my_id) and _arena.state != Arena.State.RESULT)
 
 

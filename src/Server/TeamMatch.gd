@@ -33,6 +33,7 @@ var extra := false # en la prorroga
 var _seats: Dictionary[int, TeamSeat] = {}
 var _kept := {}     # id del personaje -> TeamSeat de quien se desconecto
 var _combat := Combat.new()
+var _began := 0
 var _ends_at := 0
 var _size := 0
 var _minutes := 1.0
@@ -190,6 +191,7 @@ func _on_countdown() -> void:
 
 
 func _on_play() -> void:
+	_began = _tick
 	_ends_at = _tick + int(_minutes * 60 * Protocol.TICK_RATE)
 	for p in players:
 		_seats[p.id].heard_at = _tick
@@ -291,7 +293,7 @@ func _watch_clock() -> void:
 
 ## Segundos jugados, prorroga incluida.
 func _played() -> int:
-	return int(_minutes * 60) + (_extra_seconds() if extra else 0) - (_ends_at - _tick) / Protocol.TICK_RATE
+	return (_tick - _began) / Protocol.TICK_RATE
 
 
 ## Al acabar: todos quietos en su base.

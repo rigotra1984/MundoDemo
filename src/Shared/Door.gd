@@ -2,6 +2,9 @@ class_name Door
 ## Un sitio del valle por el que se entra a jugar: un portal o la salida de un circuito. Cliente y servidor los
 ## leen del mapa, asi que por la red solo viaja su id.
 
+## Los modos por equipos fijos, y cuantos pueden ser en total.
+static var TEAM_SIZES := {"banderas": FlagField.SIZES, "gallinero": HenYard.SIZES, "dominio": DominionField.SIZES}
+
 const APART := 3.5 # hay que alejarse esto para que una puerta vuelva a abrirse
 
 var id := ""
@@ -40,10 +43,9 @@ static func all_in(world: Node) -> Dictionary[String, Door]:
 
 ## Cuantos caben en una partida.
 func most() -> int:
-	match mode:
-		"arena": return Arena.MAX_FIGHTERS
-		"banderas", "gallinero": return sizes()[-1]
-	return RaceTrack.MAX_RACERS
+	if always_teams():
+		return sizes()[-1]
+	return Arena.MAX_FIGHTERS if mode == "arena" else RaceTrack.MAX_RACERS
 
 
 func has_teams() -> bool:
@@ -52,12 +54,12 @@ func has_teams() -> bool:
 
 ## No se puede jugar cada uno por su cuenta.
 func always_teams() -> bool:
-	return mode == "banderas" or mode == "gallinero"
+	return TEAM_SIZES.has(mode)
 
 
 ## Cuantos pueden ser en total, por equipos.
 func sizes() -> Array:
-	return FlagField.SIZES if mode == "banderas" else HenYard.SIZES if mode == "gallinero" else [4, 6]
+	return TEAM_SIZES.get(mode, [4, 6])
 
 
 func center() -> Vector3:
