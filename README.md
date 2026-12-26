@@ -33,12 +33,12 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | Q / E | Paso lateral |
 | Espacio | Saltar; en el agua, subir; en la superficie, salir de un salto |
 | X o C | Bucear. En tierra, soltar la bandera o la gallina que lleves |
-| G | En la arena, en las banderas, en el gallinero y en la zona de práctica, tu habilidad. En el valle, entrar a tu partida cuando está lista |
-| F | En la arena, en las banderas y en el gallinero, empujar. Mantener carga el golpe: lanza más lejos, pero te frena y se ve venir. En el gallinero, un toque sin rivales a tiro coge la gallina que tengas delante |
-| R | En la arena, en las banderas y en el gallinero, esquivar hacia donde te mueves |
+| G | En la arena, en los modos por equipos y en la zona de práctica, tu habilidad. En el valle, entrar a tu partida cuando está lista |
+| F | En la arena y en los modos por equipos, empujar. Mantener carga el golpe: lanza más lejos, pero te frena y se ve venir. En el gallinero, un toque sin rivales a tiro coge la gallina que tengas delante |
+| R | En la arena y en los modos por equipos, esquivar hacia donde te mueves |
 | Shift | Caminar despacio (y no asustar a los animales) |
 | Tab (mantener) + ratón | Rueda de acciones: señala una y suelta Tab para hacerla; Esc cancela |
-| 1 a 8 | Atajos de las acciones: saludar, bailar, rascarse, celebrar, sentarse, estirarse, reverencia, aplaudir. En las banderas, las tres primeras son avisos a tu equipo: Ataco, Defiendo y ¡Ayuda! |
+| 1 a 8 | Atajos de las acciones: saludar, bailar, rascarse, celebrar, sentarse, estirarse, reverencia, aplaudir. En las banderas, las tres primeras son avisos a tu equipo: Ataco, Defiendo y ¡Ayuda! En Dominio, a qué zona vas: Nuestra zona, Al centro y Su zona |
 | Botón derecho + ratón | Girar al personaje (y apuntar hacia dónde nadas) |
 | Botón izquierdo + ratón | Mirar alrededor |
 | Los dos botones | Avanzar |
@@ -53,13 +53,13 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | Stick derecho | Cámara (y apuntar hacia dónde nadas); en los menús, girar al personaje |
 | Cruz | Saltar; en el agua, subir; en la superficie, salir de un salto. En los menús, aceptar |
 | Círculo | Bucear. En tierra, soltar la bandera o la gallina que lleves. En los menús, volver |
-| Cuadrado | En la arena, en las banderas y en el gallinero, empujar; mantener carga el golpe. En el gallinero, un toque coge la gallina que tengas delante |
-| R1 + Cuadrado | En la arena, en las banderas, en el gallinero y en la zona de práctica, tu habilidad |
-| Triángulo | En la arena, en las banderas y en el gallinero, esquivar; en el valle, entrar a tu partida cuando está lista |
+| Cuadrado | En la arena y en los modos por equipos, empujar; mantener carga el golpe. En el gallinero, un toque coge la gallina que tengas delante |
+| R1 + Cuadrado | En la arena, en los modos por equipos y en la zona de práctica, tu habilidad |
+| Triángulo | En la arena y en los modos por equipos, esquivar; en el valle, entrar a tu partida cuando está lista |
 | L1 (mantener) + stick derecho | Rueda de acciones: señala una y suelta L1 para hacerla; Círculo cancela |
 | L2 / R2 | Alejar / acercar la cámara |
 | R3 | Poner la cámara a la espalda |
-| Cruceta | Atajos de las acciones 1 a 4 (en las banderas, las tres primeras avisan a tu equipo); con R1 pulsado, 5 a 8 |
+| Cruceta | Atajos de las acciones 1 a 4 (en las banderas y en Dominio, las tres primeras avisan a tu equipo); con R1 pulsado, 5 a 8 |
 | Options | Menú y volumen; corriendo, volver al punto de control o abandonar |
 
 Con varias ventanas abiertas, el mando solo controla la que tiene el foco.
@@ -95,18 +95,21 @@ Detalles y resultados: `docs/ps4-viabilidad.md`.
 
 Sigue el haz de luz por las cajas, el muelle, la balsa del barquero y las plataformas del lago hasta la bandera de la isla. Si caes al agua, sube por una rampa. El cartel de la salida enseña tu récord y los cinco mejores tiempos.
 
-**Los portales:** cada competición con mapa propio tiene uno escondido en el valle. De momento hay cuatro:
+**Los portales:** cada competición con mapa propio tiene uno escondido en el valle. De momento hay cinco:
 
 - **Gran circuito** (dorado): ocho tramos sobre el agua, dos atajos y unos dos o tres minutos.
 - **Arena del Lago** (azul): tira a los demás al agua a empujones, de 2 a 6 jugadores, todos contra todos o por equipos, al mejor de 5 rondas. Desde el segundo 20 el suelo se hunde de fuera a dentro. Si caes, miras el resto desde la cámara de otro; saltar cambia de persona. Tú solo juegas a **supervivencia**: oleadas de bots, con récord.
 - **Guerra de Banderas** (rojo y azul, en el claro del bosque sur): de 3 contra 3 a 5 contra 5, con bots en los huecos. Coge la bandera rival tocándola y llévala a tu base; solo puntúa si la tuya está en casa. Gana quien capture 3, o quien lleve más a los 8 minutos; con empate hay 2 minutos de muerte súbita.
 - **Gran Gallinero** (verde claro, a las afueras de la aldea): de 2 contra 2 a 4 contra 4, con bots en los huecos. En 4 minutos, mete en tu corral las 12 gallinas y el gallo, que vale 3. **Solo cuenta lo que haya al final**, así que robar en el último minuto decide. Con empate gana quien tenga el gallo; si no lo tiene nadie, un minuto más.
+- **Dominio** (blanco, en unas ruinas del bosque del noreste): de 3 contra 3 a 5 contra 5, con bots en los huecos. Hay tres zonas y cada una de las tuyas da un punto por segundo. Gana quien llegue a 200, o quien lleve más a los 6 minutos; con empate, quien capture la siguiente zona.
 
 En las banderas hay tres formas de cruzar: el **puente**, la más corta y la más vista; la **cueva**, cubierta y estrecha; y **bajo el agua**, donde no te pueden empujar. Con la bandera corres un 10 % menos y no usas tu habilidad. Un empujón con algo de carga, la Zancadilla o el Torbellino te la quitan: si la recoge un compañero, sigue; si la toca un rival, vuelve a su casa, igual que si pasa 10 segundos sola. Si te tiran al río, reapareces en tu base a los 5 segundos; si saltas tú, sigues nadando.
 
 En el gallinero, las gallinas huyen de quien se acerca: arréalas hacia tu corral, o coge una y llévala. Con una en brazos corres un 10 % menos, no empujas ni usas tu habilidad, y se te escapa si te empujan; el gallo, además, se escapa solo a los 6 segundos. Las de tu corral no se asustan de tu equipo, solo del rival. Si se acaba el tiempo, la que lleves en brazos no cuenta.
 
-**Cada clase tiene una habilidad**, para la arena, las banderas y el gallinero:
+En Dominio, una zona se hace tuya si tu equipo pasa 5 segundos dentro; si era del rival, primero queda neutral y son 10. Con gente de los dos equipos se para, y si os vais todos se deshace lo que estuviera a medias. Varios no capturan más deprisa que uno: conviene repartirse. Las zonas dan al vacío, así que un empujón echa a cualquiera, y quien cae vuelve a su base a los 5 segundos.
+
+**Cada clase tiene una habilidad**, para la arena y los modos por equipos (banderas, gallinero y Dominio):
 
 | Clase | Habilidad | Cómo se contrarresta |
 |---|---|---|
@@ -137,13 +140,15 @@ Opciones, siempre después de `--`:
 | `--port=7777` | Cambiar el puerto (también en el cliente) |
 | `--data=RUTA` | Carpeta donde se guardan los personajes |
 | `--bot` | Cliente que juega solo. Abre varios para llenar el mundo |
-| `--race` | Con `--bot`: corre la carrera una y otra vez. `--race=viajera` se queda en la balsa y `--race=tronco` se deja golpear; `bots` y `gente` compiten en el valle, `grande` y `grande-gente` en el gran circuito, y `viajes` entra y sale de él sin parar. Para la arena: `arena`, `arena-gente`, `arena-equipos`, `arena-oleadas`, `arena-tramposo` (intenta empujar y usar su habilidad en todos los ticks) y `arena-vuelve` (se va en plena pelea y entra otra vez). Para las banderas: `banderas`, `banderas-gente` y `banderas-vuelve` (se va a mitad y recupera su sitio). Para el gallinero, lo mismo: `gallinero`, `gallinero-gente` y `gallinero-vuelve`. `practica` se entrena en la aldea |
+| `--race` | Con `--bot`: corre la carrera una y otra vez. `--race=viajera` se queda en la balsa y `--race=tronco` se deja golpear; `bots` y `gente` compiten en el valle, `grande` y `grande-gente` en el gran circuito, y `viajes` entra y sale de él sin parar. Para la arena: `arena`, `arena-gente`, `arena-equipos`, `arena-oleadas`, `arena-tramposo` (intenta empujar y usar su habilidad en todos los ticks) y `arena-vuelve` (se va en plena pelea y entra otra vez). Para las banderas: `banderas`, `banderas-gente` y `banderas-vuelve` (se va a mitad y recupera su sitio). Para el gallinero, lo mismo: `gallinero`, `gallinero-gente` y `gallinero-vuelve`. Y para Dominio: `dominio`, `dominio-gente` y `dominio-vuelve`. `practica` se entrena en la aldea |
 | `--bots=4`, `--nivel=2` | Con `--race`: cuántos rivales pide el bot y de qué nivel, de 0 a 2 |
 | `--clase=2` | Con `--bot`: su clase, de 0 (Caballero) a 4 (Explorador). Sin esto, al azar |
 | `--espera=20` | Con `--server`: segundos que se espera a más gente antes de una partida |
-| `--capturas=3`, `--minutos=8` | Con `--server` u `--offline`: cuándo acaba una guerra de banderas. Los minutos valen también para el gallinero |
+| `--capturas=3`, `--minutos=8` | Con `--server` u `--offline`: cuándo acaba una guerra de banderas. Los minutos valen también para el gallinero y Dominio |
+| `--puntos=200` | Con `--server` u `--offline`: los que hacen falta para ganar en Dominio |
 | `--pruebas-banderas` | Pone a prueba las reglas de las banderas, sin conexión, y sale |
 | `--pruebas-gallinero` | Lo mismo con el Gran Gallinero. Con `--parte=casos`, `arrear` o `partidas`, solo esa parte |
+| `--pruebas-dominio` | Lo mismo con Dominio. Con `--parte=casos`, `rutas` o `partidas`, solo esa parte; `--partidas=20`, cuántas |
 | `--connect=IP` | Servidor para el bot |
 | `--console` | Prueba en PC el modo consola: 60 FPS, sin MSAA, sombras más ligeras y servidor dentro del propio juego |
 | `--lag=150` | Latencia artificial en el cliente, para probar como en internet |
@@ -157,6 +162,8 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 **Comprobar que todo sigue bien** después de un cambio, con un servidor y bots, en unos dos minutos: `./scripts/probar.sh`
 
 **Comprobar el equilibrio entre clases**, con 2000 rondas entre bots, en menos de un minuto: `./scripts/torneo.sh`
+
+**Comprobar que en Dominio no gana siempre el mismo lado**, con 100 partidas entre bots, en algo más de un minuto: `./scripts/dominio.sh`
 
 ## Cómo funciona
 
@@ -195,6 +202,8 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Shared/FlagBrain.gd` | Los bots de las banderas: atacan, defienden o escoltan |
 | `src/Shared/HenYard.gd`, `Fence.gd` | La granja, sus corrales y sus vallas |
 | `src/Shared/HenBrain.gd` | Los bots del gallinero: arrean, roban o defienden |
+| `src/Shared/DominionField.gd`, `ControlZone.gd` | Las ruinas de Dominio y sus caminos, y una zona que se captura. **Aquí se ajustan puntos, minutos y lo que cuesta capturar** |
+| `src/Shared/DominionBrain.gd` | Los bots de Dominio: van a su zona y echan a quien entre |
 | `src/Shared/RouteStep.gd`, `RouteShortcut.gd` | El camino de los bots, colocado en cada circuito |
 | `src/Shared/Emotes.gd` | Lista de gestos |
 | `src/Server/FaunaSim.gd` | Rutinas y reacciones de los animales |
@@ -203,8 +212,10 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Server/MatchMaker.gd` | Puertas, esperas, avisos, bots y mapas aparte |
 | `src/Server/Match.gd`, `RaceMode.gd` | Una partida cualquiera, y la carrera: salida, puntos, puestos y récords |
 | `src/Server/ArenaMode.gd`, `Combat.gd` | La arena: rondas, caídas y puntos; y a quién alcanza cada empujón y cada habilidad |
+| `src/Server/TeamMatch.gd` | Lo común de los modos por equipos: equipos, sitios guardados, caídas, prórroga y avisos |
 | `src/Server/FlagMode.gd`, `FlagTrial.gd` | La guerra de banderas, y la prueba de sus reglas. **Aquí se ajustan distancias y esperas** |
 | `src/Server/HenMode.gd`, `HenFlock.gd`, `HenTrial.gd` | El Gran Gallinero, cómo huyen sus gallinas y la prueba de sus reglas. **Aquí se ajustan distancias y sustos** |
+| `src/Server/DominionMode.gd`, `DominionTrial.gd` | Dominio: puntos y cómo se reparten los bots, y la prueba de sus reglas |
 | `src/Server/Practice.gd`, `Tournament.gd` | La zona de práctica con su bot quieto, y el torneo que mide el equilibrio |
 | `src/Server/ServerPlayer.gd` | Alguien en el mundo, persona o bot |
 | `src/Server/CharacterStore.gd` | Guardado de personajes |
@@ -221,6 +232,7 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Client/ArenaView.gd` | La ronda, a quién miras si has caído y el crujido del suelo |
 | `src/Client/FlagView.gd`, `UI/FlagCompass.gd` | Dónde está cada bandera, en el mundo y en el borde de la pantalla |
 | `src/Client/HenView.gd`, `ArmsAround.gd` | El marcador y el recuento del gallinero, y los brazos que rodean a la gallina |
+| `src/Client/DominionView.gd`, `UI/ZoneIcons.gd` | El aro y la bandera de cada zona, y sus iconos en pantalla |
 | `src/Client/AbilityFx.gd` | Los destellos de las habilidades y el cepo |
 | `src/Client/RemotePlayer.gd` | Cómo se dibuja a los demás |
 | `src/Client/CharacterVisual.gd` | Animaciones del personaje, gestos espontáneos y pasos |

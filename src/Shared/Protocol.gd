@@ -1,7 +1,7 @@
 class_name Protocol
 ## Constantes que cliente y servidor deben compartir. Si cambias el formato de un mensaje, sube VERSION.
 
-const VERSION := 8
+const VERSION := 9
 const DEFAULT_PORT := 7777
 const MAX_PEERS := 64
 

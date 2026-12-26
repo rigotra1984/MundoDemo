@@ -124,6 +124,15 @@ En contrarreloj, `Ghost` graba tu vuelta 10 veces por segundo y la guarda si es 
 - **Al viajar** se borran los animales del sitio anterior (`GameClient._forget_animals`): los números se repiten de un mapa a otro.
 - **Marcador y resumen:** `Hud.refresh_hens` y `Hud.show_hens_result`.
 
+## Dominio
+
+`DominionView` guarda lo que dice el servidor y dibuja cada zona: el aro del suelo, el disco que crece mientras se captura y la bandera que sube. Entre aviso y aviso avanza la cuenta por su lado.
+
+- **`ZoneIcons`** pinta las tres zonas arriba y también donde están, con la distancia. Azul es un círculo con A; rojo, un rombo con R; neutral, un cuadrado con una raya; en disputa, un signo de admiración. El arco de fuera es lo que lleva quien la está ganando.
+- **Cada equipo la ve desde su lado:** "Nuestra", "Centro" y "Suya" (`DominionField.seen_by`).
+- **Marcador y resumen:** `Hud.refresh_dominion` y `Hud.show_dominion_result`.
+- **Rueda de acciones:** como en las banderas, las tres primeras son avisos al equipo: `DominionField.CALL_NAMES`.
+
 ## Sonido y ambiente
 
 - **`Sfx.play("paso_hierba", posición)`** elige al azar entre `paso_hierba_1.wav`, `_2`, `_3`... Para más variedad basta con añadir archivos.

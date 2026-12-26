@@ -1,5 +1,5 @@
 class_name FlagMode
-extends Match
+extends TeamMatch
 ## Guerra de Banderas: quien lleva cada bandera, donde esta, quien puntua y quien vuelve a su base. A quien alcanza
 ## cada golpe lo dice Combat. Una bandera esta siempre en un solo sitio: en casa, encima de alguien o en el suelo.
 
@@ -9,35 +9,15 @@ const SCORE_RANGE := 2.4
 const LOOSE_TICKS := 10 * Protocol.TICK_RATE # sola, vuelve a casa
 const LET_GO_TICKS := 60    # quien la suelta no la vuelve a coger en el acto
 const STRONG := 0.35        # fuerza de empujon con la que se suelta: un toque no basta
-const SPLASH_TICKS := 60    # lo que se ve el chapuzon
-const BACK_TICKS := 4 * Protocol.TICK_RATE   # y despues, quieto en su base: 5 segundos en total
-const SAFE_TICKS := 2 * Protocol.TICK_RATE   # sin que le empujen, al volver
 const SUDDEN_SECONDS := 120
-const SILENT_TICKS := 2 * Protocol.TICK_RATE
-const CALL_TICKS := 60
-const CALL_LASTS := 15 * Protocol.TICK_RATE
-const THINK_TICKS := 30     # cada cuanto se reparten los papeles
 
 const F := FlagField.FlagState
 const N := FlagField.News
 
-## Lo de cada jugador.
-class Seat:
-	var team := 1
+## Lo de cada jugador, ademas de lo de TeamMatch.
+class Seat extends TeamMatch.TeamSeat:
 	var captures := 0
 	var returns := 0
-	var knocks := 0
-	var loading := false   # ha vuelto y aun carga el mapa
-	var down := false      # derribado, hasta que se pueda mover en su base
-	var swept_at := 0      # cuando se le recoge del agua, o 0
-	var free_at := 0
-	var shoved_by := 0
-	var shoved := false    # en el aire o rodando por un golpe: si cae al agua, cuenta
-	var shoved_at := 0
-	var heard := 0
-	var heard_at := 0
-	var call_at := -CALL_LASTS
-	var call := -1
 	var side := 0          # orilla en la que se le vio, para saber por donde cruza
 
 class Flag:
@@ -51,17 +31,10 @@ class Flag:
 
 var field: FlagField
 var score := [0, 0, 0]
-var sudden := false
 
-var _seats: Dictionary[int, Seat] = {}
-var _kept := {}     # id del personaje -> Seat de quien se desconecto
 var _flags: Array[Flag] = [null, Flag.new(), Flag.new()]
-var _combat := Combat.new()
-var _ends_at := 0
-var _size := FlagField.SIZES[0]
 # Las pruebas acaban antes: --capturas=1 --minutos=2
 var _to_win := maxi(1, Platform.arg("capturas", str(FlagField.TO_WIN)).to_int())
-var _minutes := maxf(0.05, Platform.arg("minutos", str(FlagField.MINUTES)).to_float())
 # Para las pruebas.
 var _crossed := {}
 var _taken := 0
@@ -70,6 +43,7 @@ var _loose := 0
 
 
 func _on_setup() -> void:
+	super()
 	field = FlagField.of_map(map)
 	for team: int in [1, 2]:
 		_flags[team].team = team
@@ -80,190 +54,50 @@ func make_brain() -> BotBrain:
 	return FlagBrain.new()
 
 
-# ---------- Quien juega ----------
-
-func _on_added(p: ServerPlayer) -> void:
-	var s: Seat = _kept.get(p.character.id) if not p.is_bot() else null
-	if s: # vuelve: el bot que le guardaba el sitio se va
-		_kept.erase(p.character.id)
-		_expel_bot(s.team)
-		s.loading = true
-		s.down = false
-		s.swept_at = 0
-	else:
-		s = Seat.new()
-		s.team = 1 if _count(1) < _count(2) or _count(1) == _count(2) and _people_in(1) <= _people_in(2) else 2
-	_seats[p.id] = s
-
-
-func _count(team: int) -> int:
-	return _seats.values().filter(func(s: Seat) -> bool: return s.team == team).size()
-
-
-func _people_in(team: int) -> int:
-	return people().filter(func(p: ServerPlayer) -> bool: return _seats.has(p.id) and _seats[p.id].team == team).size()
-
-
-func _expel_bot(team: int) -> void:
-	var chosen: ServerPlayer
-	for p in players:
-		if p.is_bot() and _seats[p.id].team == team and (not chosen or chosen.motor.carrying):
-			chosen = p
-	if chosen:
-		_maker.expel(chosen)
-
-
-func _on_removed(p: ServerPlayer) -> void:
-	_drop_from(p)
-	_combat.leave(p)
-	_seats.erase(p.id)
-	if p.is_bot():
-		return
-	_net.send_flags(p.id, FlagField.State.FREE, [], [], [], 0)
-	if state == State.COUNTDOWN or state == State.PLAYING:
-		_maker.add_bot(self)
-		var bot := players[-1]
-		var hold := bot.motor.clock + left() if state == State.COUNTDOWN else bot.motor.clock + 1
-		_enter(bot, hold)
-	if state != State.WAITING and state != State.CLOSED:
-		_tell()
-
-
-## Se le ha cortado la conexion: su sitio le espera mientras dure la partida.
-func keep_seat(p: ServerPlayer) -> void:
-	if _seats.has(p.id) and (state == State.PLAYING or state == State.COUNTDOWN):
-		_kept[p.character.id] = _seats[p.id]
-
-
-func has_seat(p: ServerPlayer) -> bool:
-	return _kept.has(p.character.id) and (state == State.PLAYING or state == State.COUNTDOWN)
-
-
-func awaits(p: ServerPlayer) -> bool:
-	return super(p) or _seats[p.id].loading
-
-
-func ready(p: ServerPlayer) -> void:
-	if state == State.WAITING or not _seats[p.id].loading:
-		super(p)
-		return
-	_seats[p.id].loading = false
-	if state == State.RESULT:
-		_to_base(p, MotorState.FOREVER, 0)
-	else:
-		_enter(p, p.motor.clock + (left() if state == State.COUNTDOWN else Protocol.TICK_RATE))
-	_tell()
-
-
-func arrival(p: ServerPlayer) -> Transform3D:
-	if not p.is_bot():
-		_tell_one(p, FlagField.State.WAITING)
-	return field.spot(_seats[p.id].team, _slot(p))
-
-
-func _slot(p: ServerPlayer) -> int:
-	var slot := 0
-	for o in players:
-		if o == p:
-			return slot
-		if _seats[o.id].team == _seats[p.id].team:
-			slot += 1
-	return slot
-
-
-func _playing(p: ServerPlayer) -> bool:
-	return not _seats[p.id].down and not _seats[p.id].loading
-
-
-## Los equipos, completos y con la misma gente en cada uno.
-func _even_up() -> void:
-	_size = maxi(_size, players.size() + players.size() % 2)
-	while players.size() < _size:
-		_maker.add_bot(self)
-	while absi(_people_in(1) - _people_in(2)) > 1 or _count(1) != _count(2):
-		var full := 1 if (_people_in(1) > _people_in(2) if _count(1) == _count(2) else _count(1) > _count(2)) else 2
-		var person: Seat
-		var bot: Seat
-		for p in players:
-			var s := _seats[p.id]
-			if s.team == full and (not p.is_bot() or _count(1) != _count(2)):
-				person = s
-			elif s.team != full and p.is_bot():
-				bot = s
-		var even := _count(1) == _count(2)
-		if not person or even and not bot:
-			break
-		person.team = FlagField.rival_of(full)
-		if even:
-			bot.team = full
+func _new_seat() -> TeamSeat: return Seat.new()
+func _usual_minutes() -> int: return FlagField.MINUTES
+func _extra_seconds() -> int: return SUDDEN_SECONDS
+func _calls() -> int: return FlagField.CALL_NAMES.size()
+func _spot(team: int, slot: int) -> Transform3D: return field.spot(team, slot)
 
 
 # ---------- Partida ----------
 
-func _on_countdown() -> void:
-	_even_up()
-	_kept.clear()
+func _reset() -> void:
 	score = [0, 0, 0]
-	sudden = false
-	_combat.forget()
 	_crossed.clear()
 	_taken = 0
 	_returned = 0
 	_loose = 0
+	_flags_home()
+
+
+func _flags_home() -> void:
 	for team: int in [1, 2]:
 		_flags[team].state = F.HOME
 		_flags[team].at = field.stand(team)
 		_flags[team].carrier = 0
-	for p in players:
-		var s := _seats[p.id]
-		s.captures = 0
-		s.returns = 0
-		s.knocks = 0
-		s.call = -1
-		_enter(p, p.motor.clock + COUNTDOWN_SECONDS * Protocol.TICK_RATE)
-	_ends_at = _tick + COUNTDOWN_SECONDS * Protocol.TICK_RATE + int(_minutes * 60 * Protocol.TICK_RATE)
-	_tell()
 
 
-func _on_play() -> void:
-	_ends_at = _tick + int(_minutes * 60 * Protocol.TICK_RATE)
-	for p in players:
-		_seats[p.id].heard_at = _tick
-	_assign()
-	_tell()
-
-
-## A su base, listo para jugar en el tick hold de su reloj.
 func _enter(p: ServerPlayer, hold: int) -> void:
-	var s := _seats[p.id]
-	s.down = false
-	s.swept_at = 0
-	s.shoved = false
-	s.heard_at = _tick
-	s.side = 0
-	_to_base(p, hold, 1)
-	if p.is_bot():
-		(p.brain as FlagBrain).enlist(field, level, p.id, s.team)
+	(_seats[p.id] as Seat).side = 0
+	super(p, hold)
 
 
-func _to_base(p: ServerPlayer, hold: int, bout: int) -> void:
-	p.place(field.spot(_seats[p.id].team, _slot(p)), hold, bout)
-	if not p.is_bot():
-		_net.send_turned(p.id, p.motor.yaw)
+func _enlist(p: ServerPlayer) -> void:
+	(p.brain as FlagBrain).enlist(field, level, p.id, _seats[p.id].team)
 
 
 func moved(p: ServerPlayer) -> void:
 	if state != State.PLAYING or not _playing(p):
 		return
-	var s := _seats[p.id]
+	var s: Seat = _seats[p.id]
 	_combat.add(p)
 	if p.motor.let_go:
 		_drop_from(p)
 	_count_crossing(p, s)
-	if s.shoved and p.motor.grounded and p.motor.stun == 0 and _tick - s.shoved_at > 6:
-		s.shoved = false # ha vuelto a pisar firme: si ahora salta al agua, es cosa suya
-	if s.shoved and p.motor.swimming:
-		_knock_out(p, s)
+	if _was_shoved(p) and p.motor.swimming: # si salta al agua porque quiere, es cosa suya
+		_knock_out(p)
 		return
 	if p.motor.held() or p.motor.stun > 0:
 		return
@@ -290,11 +124,15 @@ static func _flat_distance(a: Vector3, b: Vector3) -> float:
 
 
 func _on_step() -> void:
-	var up: Array[ServerPlayer] = players.filter(_playing)
-	for h in _combat.step(_tick, up, _side):
-		_landed(h)
+	for h in _fight():
+		if h.blow == Combat.Blow.TRIP or (h.blow == Combat.Blow.PUSH or h.blow == Combat.Blow.SPIN) and h.power >= STRONG:
+			_drop_from(h.to)
 	for p: ServerPlayer in players:
-		_look_after(p, _seats[p.id])
+		if _seats[p.id].loading:
+			continue
+		if _is_silent(p):
+			_drop_from(p) # sin inputs no se le mueve: no puede quedarse con ella
+		_come_back(p)
 	for team: int in [1, 2]:
 		var flag := _flags[team]
 		if flag.state == F.DOWN and _tick >= flag.until:
@@ -306,78 +144,16 @@ func _on_step() -> void:
 	if _tick % THINK_TICKS == 0:
 		_assign()
 	_show_all()
-	if _tick >= _ends_at:
-		if score[1] == score[2] and not sudden:
-			sudden = true
-			_ends_at = _tick + SUDDEN_SECONDS * Protocol.TICK_RATE
-			_announce(N.SUDDEN, 0, null)
-			_tell()
-		else:
-			finish()
+	_watch_clock()
 
 
-func _player(id: int) -> ServerPlayer:
-	for p in players:
-		if p.id == id:
-			return p
-	return null
-
-
-func _side(p: ServerPlayer) -> String:
-	return Arena.TEAM_NAMES[_seats[p.id].team]
-
-
-func traps_for(p: ServerPlayer) -> Array[Snapshot.Trap]:
-	return _combat.traps_for(p, _side(p))
+func _on_extra() -> void:
+	_announce(N.SUDDEN, 0, null)
 
 
 ## A quien lleva una bandera se le ve siempre, por lejos que este.
 func always_seen(p: ServerPlayer) -> bool:
 	return p.motor.carrying
-
-
-func _landed(h: Combat.Hit) -> void:
-	var s := _seats[h.to.id]
-	if h.blow != Combat.Blow.TRAP:
-		s.shoved = true
-		s.shoved_at = _tick
-	s.shoved_by = h.by.id
-	if h.blow == Combat.Blow.TRIP or (h.blow == Combat.Blow.PUSH or h.blow == Combat.Blow.SPIN) and h.power >= STRONG:
-		_drop_from(h.to)
-	if not h.by.is_bot():
-		_net.send_push_landed(h.by.id, h.power)
-
-
-## Derribados, recien vueltos y quien ha dejado de responder.
-func _look_after(p: ServerPlayer, s: Seat) -> void:
-	if s.loading:
-		return
-	if not p.is_bot():
-		if p.last_processed != s.heard:
-			s.heard = p.last_processed
-			s.heard_at = _tick
-		elif _tick - s.heard_at > SILENT_TICKS:
-			_drop_from(p) # sin inputs no se le mueve: no puede quedarse con ella
-	if s.swept_at > 0 and _tick >= s.swept_at:
-		s.swept_at = 0
-		s.free_at = _tick + BACK_TICKS
-		_to_base(p, p.motor.clock + BACK_TICKS, 1)
-		if p.is_bot():
-			(p.brain as FlagBrain).again()
-	elif s.down and s.swept_at == 0 and _tick >= s.free_at:
-		s.down = false
-		p.motor.shield = SAFE_TICKS
-
-
-func _knock_out(p: ServerPlayer, s: Seat) -> void:
-	_drop_from(p)
-	if _seats.has(s.shoved_by):
-		_seats[s.shoved_by].knocks += 1
-	s.shoved = false
-	s.down = true
-	s.swept_at = _tick + SPLASH_TICKS
-	_combat.leave(p)
-	_tell()
 
 
 func rescue(p: ServerPlayer) -> void:
@@ -451,15 +227,11 @@ func _capture(p: ServerPlayer, s: Seat, flag: Flag) -> void:
 	s.captures += 1
 	_announce(N.CAPTURED, flag.team, p)
 	print("[banderas] captura del equipo %s: %d a %d, a los %d s" % [Arena.TEAM_NAMES[s.team], score[1], score[2], _played()])
-	if score[s.team] >= _to_win or sudden:
+	if score[s.team] >= _to_win or extra:
 		finish()
 	else:
 		_assign()
 		_tell()
-
-
-func _played() -> int:
-	return int(_minutes * 60) + (SUDDEN_SECONDS if sudden else 0) - (_ends_at - _tick) / Protocol.TICK_RATE
 
 
 func _on_result() -> void:
@@ -468,15 +240,8 @@ func _on_result() -> void:
 		routes.append("%s %d" % [name.to_lower(), _crossed.get(FlagField.ROUTES[name], 0)])
 	print("[banderas] fin: %s, %d a %d en %d s. Cogidas %d, sueltas %d, devueltas %d. Cruces: %s" % ["empate" if winner() == 0 else "gana el equipo " + Arena.TEAM_NAMES[winner()],
 		score[1], score[2], _played(), _taken, _loose, _returned, ", ".join(routes)])
-	_kept.clear()
-	_combat.forget()
-	for team: int in [1, 2]:
-		_flags[team].state = F.HOME
-		_flags[team].carrier = 0
-		_flags[team].at = field.stand(team)
-	for p in players:
-		if not _seats[p.id].loading:
-			_to_base(p, MotorState.FOREVER, 0)
+	_flags_home()
+	_send_all_home()
 	_tell()
 
 
@@ -494,7 +259,7 @@ func _assign() -> void:
 		var lead: int = score[team] - score[FlagField.rival_of(team)]
 		if lead > 0:
 			guards += 1
-		elif lead < 0 and guards > 1 or sudden and guards > 1:
+		elif lead < 0 and guards > 1 or extra and guards > 1:
 			guards -= 1
 		var callers := []
 		for p in players:
@@ -535,10 +300,7 @@ static func _far(a: ServerPlayer, b: ServerPlayer) -> float:
 
 
 func _show_all() -> void:
-	var seen := {1: [] as Array[FightBrain.Rival], 2: [] as Array[FightBrain.Rival]}
-	for p in players:
-		if _playing(p):
-			seen[_seats[p.id].team].append(FightBrain.Rival.of(p.id, _side(p), p.motor))
+	var seen := _in_sight()
 	var known: Array[FlagBrain.Flag] = [FlagBrain.Flag.new()]
 	for team: int in [1, 2]:
 		var k := FlagBrain.Flag.new()
@@ -558,60 +320,26 @@ func _show_all() -> void:
 
 # ---------- Avisos ----------
 
-## Un aviso rapido de una persona a los suyos.
-func call_out(p: ServerPlayer, what: int) -> void:
-	var s := _seats[p.id]
-	if state != State.PLAYING or s.loading or _tick - s.call_at < CALL_TICKS or what < 0 or what >= FlagField.CALL_NAMES.size():
-		return
-	s.call = what
-	s.call_at = _tick
-	_assign()
-	for o in people():
-		if _seats[o.id].team == s.team and not _seats[o.id].loading:
-			_net.send_call(o.id, p.id, what)
-
-
 func _announce(what: FlagField.News, team: int, who: ServerPlayer) -> void:
-	for p in people():
-		if not _seats[p.id].loading:
-			_net.send_flag_news(p.id, what, team, who.character.name if who else "")
+	for p in _audience():
+		_net.send_flag_news(p.id, what, team, who.character.name if who else "")
 
 
-func _tell() -> void:
-	for p in people():
-		if _seats.has(p.id) and not _seats[p.id].loading:
-			_tell_one(p, _now())
-
-
-func _now() -> FlagField.State:
-	match state:
-		State.WAITING: return FlagField.State.WAITING
-		State.COUNTDOWN: return FlagField.State.COUNTDOWN
-		State.RESULT: return FlagField.State.RESULT
-	return FlagField.State.SUDDEN if sudden else FlagField.State.PLAY
-
-
-func _tell_one(p: ServerPlayer, what: FlagField.State) -> void:
+func _tell_one(p: ServerPlayer, what: int) -> void:
 	var rows := []
 	for o in _order():
-		var s := _seats[o.id]
+		var s: Seat = _seats[o.id]
 		rows.append([o.id, o.character.name, s.team, s.captures, s.returns, s.knocks])
 	var flags := []
 	for team: int in [1, 2]:
 		var f := _flags[team]
 		flags.append([f.state, f.at, f.carrier, maxi(0, f.until - _tick) if f.state == F.DOWN else 0])
-	_net.send_flags(p.id, what, [score[1], score[2]], flags, rows, left() if state == State.RESULT else maxi(0, _ends_at - _tick))
+	_net.send_flags(p.id, what, [score[1], score[2]], flags, rows, _ticks_left())
 
 
-## El mejor, primero.
-func _order() -> Array[ServerPlayer]:
-	var order := players.duplicate()
-	order.sort_custom(func(a: ServerPlayer, b: ServerPlayer) -> bool:
-		var x := _worth(_seats[a.id])
-		var y := _worth(_seats[b.id])
-		return x > y if x != y else a.id > b.id)
-	return order
+func _send_free(peer: int) -> void:
+	_net.send_flags(peer, FlagField.State.FREE, [], [], [], 0)
 
 
-static func _worth(s: Seat) -> int:
+func _worth(s: TeamSeat) -> int:
 	return s.captures * 4 + s.returns * 2 + s.knocks

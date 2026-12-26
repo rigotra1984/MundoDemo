@@ -16,6 +16,7 @@ const TEXTS := {
 	"carrera": ["Contrarreloj", "Carrera con bots", "Carrera con más gente"],
 	"banderas": ["", "Partida con bots", "Partida con más gente"],
 	"gallinero": ["", "Partida con bots", "Partida con más gente"],
+	"dominio": ["", "Partida con bots", "Partida con más gente"],
 	"arena": ["Supervivencia: oleadas de bots", "Combate con bots", "Combate con más gente"],
 }
 

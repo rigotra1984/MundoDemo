@@ -103,6 +103,8 @@ signal flags_received(state: int, score: Array, flags: Array, rows: Array, ticks
 signal flag_news_received(what: int, team: int, who: String)
 signal hens_received(state: int, score: Array, held: Array, rows: Array, ticks_left: int)
 signal hen_news_received(what: int, team: int, who: String, rooster: bool)
+signal zones_received(state: int, score: Array, zones: Array, rows: Array, ticks_left: int)
+signal zone_news_received(what: int, zone: int, team: int, who: String)
 signal call_heard(id: int, what: int)
 
 @rpc func ToClientCharacters(list: Array) -> void: characters_received.emit(list)
@@ -134,6 +136,9 @@ signal call_heard(id: int, what: int)
 @rpc func ToClientHens(state: int, score: Array, held: Array, rows: Array, ticks_left: int) -> void:
 	hens_received.emit(state, score, held, rows, ticks_left)
 @rpc func ToClientHenNews(what: int, team: int, who: String, rooster: bool) -> void: hen_news_received.emit(what, team, who, rooster)
+@rpc func ToClientZones(state: int, score: Array, zones: Array, rows: Array, ticks_left: int) -> void:
+	zones_received.emit(state, score, zones, rows, ticks_left)
+@rpc func ToClientZoneNews(what: int, zone: int, team: int, who: String) -> void: zone_news_received.emit(what, zone, team, who)
 @rpc func ToClientCall(id: int, what: int) -> void: call_heard.emit(id, what)
 @rpc("authority", "call_remote", "unreliable", 1) func ToClientSnapshot(data: PackedByteArray) -> void:
 	_delayed(snapshot_received.emit.bind(data))
@@ -192,6 +197,14 @@ func send_hens(peer: int, state: int, score: Array, held: Array, rows: Array, ti
 	_send(peer, ToClientHens, [state, score, held, rows, ticks_left])
 ## Para el rotulo y el sonido. what es un HenYard.News; team, de quien es el corral; who, quien lo ha hecho, o "".
 func send_hen_news(peer: int, what: int, team: int, who: String, rooster: bool) -> void: _send(peer, ToClientHenNews, [what, team, who, rooster])
+## Todo el estado de Dominio, cada vez que cambia el dueño de una zona o quien hay dentro; lo de en medio lo calcula el
+## cliente. state es un DominionField.State; score, ticks de zona de [azul, rojo]; zones, como ControlZone.Status:
+## [dueño, tilt, inside]; rows: [id, nombre, equipo, capturas, segundos en zona, derribos], de mejor a peor.
+func send_zones(peer: int, state: int, score: Array, zones: Array, rows: Array, ticks_left: int) -> void:
+	_send(peer, ToClientZones, [state, score, zones, rows, ticks_left])
+## Para el rotulo y el sonido. what es un DominionField.News; team, el equipo del que se habla; who, quien ha capturado
+## solo, o "".
+func send_zone_news(peer: int, what: int, zone: int, team: int, who: String) -> void: _send(peer, ToClientZoneNews, [what, zone, team, who])
 ## Alguien de tu equipo avisa.
 func send_call(peer: int, id: int, what: int) -> void: _send(peer, ToClientCall, [id, what])
 func send_snapshot(peer: int, data: PackedByteArray) -> void: _send(peer, ToClientSnapshot, [data])

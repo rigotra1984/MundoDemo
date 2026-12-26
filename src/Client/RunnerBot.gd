@@ -10,6 +10,7 @@ const WAYS := {
 	"practica": [Vector2(-35, 18), Vector2(-41.7, 17.5)],
 	"banderas": [Vector2(-20, 18), Vector2(-8, 30), Vector2(1, 44), Vector2(5, 53), Vector2(5, 61)],
 	"gallinero": [Vector2(-35, 18), Vector2(-42, 22.5), Vector2(-50, 23.5), Vector2(-55, 20), Vector2(-60, 20)],
+	"dominio": [Vector2(-24, 9), Vector2(-8, -5), Vector2(-4, -20), Vector2(4, -32), Vector2(15, -42), Vector2(28, -53), Vector2(40, -55), Vector2(49, -58), Vector2(56.5, -58)],
 	"circuito": [Vector2(-33, 8), Vector2(-37, -8), Vector2(-31, -27), Vector2(-22.5, -45), Vector2(-21, -53), Vector2(-21, -57.5)],
 }
 
@@ -20,6 +21,7 @@ var runner := RaceBrain.new()
 var fighter := FightBrain.new()
 var captain := FlagBrain.new()
 var herder := HenBrain.new()
+var ruler := DominionBrain.new()
 ## Devuelve los rivales que se ven. Lo pone GameClient.
 var show_rivals: Callable
 ## Todos los que se ven en una partida por equipos, tambien los del mismo equipo.
@@ -36,6 +38,7 @@ var _view: RaceView
 var _arena: ArenaView
 var _flags: FlagView
 var _hens: HenView
+var _dominion: DominionView
 var _cheats := false
 var _was := RaceTrack.State.FREE
 var _leg := 0
@@ -46,13 +49,14 @@ var _away := 0
 ## mode es lo que va tras --race=: nada (contrarreloj), viajera, tronco, bots, gente, grande, grande-gente,
 ## viajes (entra y sale del mapa aparte sin parar), arena, arena-gente, arena-equipos, arena-oleadas,
 ## arena-tramposo (pide empujar y la habilidad en todos los ticks), arena-vuelve (se va en plena pelea y entra otra
-## vez), banderas, banderas-gente, banderas-vuelve (se va a mitad y recupera su sitio), lo mismo con gallinero, o practica (se pega con el bot quieto de la aldea).
-func _init(view: RaceView, arena: ArenaView, flags: FlagView, hens: HenView, mode: String) -> void:
+## vez), banderas, banderas-gente, banderas-vuelve (se va a mitad y recupera su sitio), lo mismo con gallinero y con dominio, o practica (se pega con el bot quieto de la aldea).
+func _init(view: RaceView, arena: ArenaView, flags: FlagView, hens: HenView, dominion: DominionView, mode: String) -> void:
 	_view = view
 	_arena = arena
 	_flags = flags
 	_hens = hens
-	if mode.begins_with("banderas") or mode.begins_with("gallinero"):
+	_dominion = dominion
+	if Door.TEAM_SIZES.has(mode.get_slice("-", 0)):
 		door = mode.get_slice("-", 0)
 		kind = NetApi.Join.BOTS
 		teams = true
@@ -71,7 +75,7 @@ func _init(view: RaceView, arena: ArenaView, flags: FlagView, hens: HenView, mod
 	if mode.begins_with("grande"):
 		door = "circuito"
 		kind = NetApi.Join.BOTS
-	if mode.ends_with("gente") or door in ["banderas", "gallinero"] and leaves:
+	if mode.ends_with("gente") or Door.TEAM_SIZES.has(door) and leaves:
 		kind = NetApi.Join.SEEK
 	match mode:
 		"bots": kind = NetApi.Join.BOTS
@@ -93,6 +97,21 @@ func enlist(me: int) -> void:
 ## Empieza una partida del gallinero, o vuelve a ella.
 func herd(me: int) -> void:
 	herder.enlist(_hens.yard, RaceBrain.Level.MEDIUM, me, _hens.team_of(me))
+
+
+## Empieza una partida de Dominio, o vuelve a ella.
+func rule(me: int) -> void:
+	ruler.enlist(_dominion.field, RaceBrain.Level.MEDIUM, me, _dominion.team_of(me))
+
+
+func _control(m: PlayerMotor) -> PlayerInput:
+	ruler.rivals.clear()
+	for r: FightBrain.Rival in show_players.call():
+		if r.side != ruler.side:
+			ruler.rivals.append(r)
+	ruler.status = _dominion.zones
+	ruler.choose_alone(m.global_position)
+	return ruler.think(m)
 
 
 func _farm(m: PlayerMotor) -> PlayerInput:
@@ -136,6 +155,8 @@ func think(m: PlayerMotor) -> PlayerInput:
 		return _raid(m)
 	if _hens.playing() and _hens.yard:
 		return _farm(m)
+	if _dominion.playing() and _dominion.field:
+		return _control(m)
 	if came_back:
 		return super(m)
 	if _arena.state != Arena.State.FREE:

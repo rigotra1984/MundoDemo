@@ -1,0 +1,127 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Client/LoadingArt.gd" id="arte"]
+[ext_resource type="Script" path="res://src/Client/Pose.gd" id="pose"]
+[ext_resource type="PackedScene" path="res://escenas/props/BanderaAzul.tscn" id="azul"]
+[ext_resource type="PackedScene" path="res://escenas/mapas/Ruinas.tscn" id="mapa"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_x7vq6"]
+sky_top_color = Color(0.24705882, 0.50980395, 0.7882353, 1)
+sky_horizon_color = Color(0.8117647, 0.8901961, 0.91764706, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.49803922, 0.6392157, 0.6901961, 1)
+ground_horizon_color = Color(0.8117647, 0.8901961, 0.91764706, 1)
+
+[sub_resource type="Sky" id="Sky_66et6"]
+sky_material = SubResource("ProceduralSkyMaterial_x7vq6")
+
+[sub_resource type="Environment" id="Environment_67jcw"]
+background_mode = 2
+sky = SubResource("Sky_66et6")
+ambient_light_source = 3
+ambient_light_energy = 0.55
+fog_enabled = true
+fog_light_color = Color(0.7647059, 0.85490197, 0.89411765, 1)
+fog_density = 0.0018
+fog_sky_affect = 0.0
+
+[sub_resource type="StandardMaterial3D" id="brillo"]
+shading_mode = 0
+albedo_color = Color(0.43529, 0.71765, 1, 1)
+
+[sub_resource type="TorusMesh" id="aro"]
+material = SubResource("brillo")
+inner_radius = 6.3
+outer_radius = 6.5
+rings = 64
+ring_segments = 4
+
+[node name="Dominio" type="Node3D"]
+script = ExtResource("arte")
+output = "res://assets/cargas/dominio.webp"
+
+[node name="Mapa" parent="." instance=ExtResource("mapa")]
+
+[node name="Camara" type="Camera3D" parent="."]
+transform = Transform3D(0.9742, 0.0121, -0.2254, 0.0000, 0.9986, 0.0534, 0.2257, -0.0520, 0.9728, -1.6, 2.5, 8.2)
+fov = 52
+
+[node name="Personaje1" type="Node3D" parent="."]
+transform = Transform3D(0.2425, 0, -0.9701, 0, 1, 0, 0.9701, 0, 0.2425, -2.2, 1.23, 2.6)
+script = ExtResource("pose")
+kind = 0
+clip = "Running_A"
+moment = 0.3
+skin = 0
+hair = 2
+cloth = 1
+
+[node name="Personaje2" type="Node3D" parent="."]
+transform = Transform3D(-0.0499, 0, -0.9988, 0, 1, 0, 0.9988, 0, -0.0499, -4.4, 1.23, 0.4)
+script = ExtResource("pose")
+kind = 2
+clip = "Running_A"
+moment = 0.7
+skin = 1
+hair = 4
+cloth = 1
+
+[node name="Personaje3" type="Node3D" parent="."]
+transform = Transform3D(-0.2873, 0, -0.9578, 0, 1, 0, 0.9578, 0, -0.2873, -2.4, 1.23, -2.8)
+script = ExtResource("pose")
+kind = 4
+clip = "Running_A"
+moment = 0.5
+skin = 2
+hair = 1
+cloth = 1
+
+[node name="Personaje4" type="Node3D" parent="."]
+transform = Transform3D(0.1961, 0, 0.9806, 0, 1, 0, -0.9806, 0, 0.1961, 2.7, 1.23, 2.2)
+script = ExtResource("pose")
+kind = 1
+clip = "Running_A"
+moment = 0.75
+skin = 1
+hair = 5
+cloth = 0
+
+[node name="Personaje5" type="Node3D" parent="."]
+transform = Transform3D(-0.0995, 0, 0.9950, 0, 1, 0, -0.9950, 0, -0.0995, 4.9, 1.23, -0.2)
+script = ExtResource("pose")
+kind = 3
+clip = "Running_A"
+moment = 0.25
+skin = 3
+hair = 3
+cloth = 0
+
+[node name="Personaje6" type="Node3D" parent="."]
+transform = Transform3D(-0.2425, 0, 0.9701, 0, 1, 0, -0.9701, 0, -0.2425, 2.6, 1.23, -3.2)
+script = ExtResource("pose")
+kind = 0
+clip = "Running_A"
+moment = 0.5
+skin = 2
+hair = 0
+cloth = 0
+
+[node name="Aro" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.26, 0)
+mesh = SubResource("aro")
+
+[node name="Bandera" parent="." instance=ExtResource("azul")]
+transform = Transform3D(0, 0, 0.75, 0, 1.5, 0, -0.75, 0, 0, 0.35, 0.2, -0.6)
+
+[node name="Ambiente" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_67jcw")
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.7880108, -0.4575257, 0.41195792, 0, 0.66913056, 0.74314487, -0.6156615, -0.58560616, 0.5272821, 0, 0, 0)
+light_color = Color(1, 0.9411765, 0.8392157, 1)
+light_energy = 0.85
+shadow_enabled = true
+shadow_bias = 0.06
+shadow_normal_bias = 2.5
+directional_shadow_mode = 1
+directional_shadow_max_distance = 90.0

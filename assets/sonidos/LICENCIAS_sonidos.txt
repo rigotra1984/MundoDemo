@@ -28,6 +28,8 @@ bandera_cogida, bandera_soltada, bandera_devuelta, bandera_capturada, bandera_pe
                           Hechos por codigo para este juego
 gallinero_latido, gallinero_dentro, gallinero_robo, gallinero_cuenta
                           Hechos por codigo para este juego
+dominio_capturada, dominio_perdida, dominio_disputa, dominio_final
+                          Hechos por codigo para este juego
 arana                     qubodup           CC0  OGA insect-or-alien-scream-short
 cacareo, cacareo_susto, gallo
                           alys              Dominio publico, Wikimedia Commons:

@@ -39,6 +39,7 @@ El mapa mide 200 × 200 m con el centro en (0, 0). **X** crece hacia el este, **
 | Portal de la Arena del Lago | 46, -4 |
 | Portal de la Guerra de Banderas | 5, 60 |
 | Portal del Gran Gallinero | -58, 20 |
+| Portal de Dominio | 55, -58 |
 | Colina del mirador | -22, -52 |
 | Boca de la cueva | -17, -38 |
 | Sala grande de la cueva | -23, -55 |
@@ -119,6 +120,18 @@ Con lo que hay, cruzar de base a base cuesta 17 segundos por el puente y entre u
 
 - **`Fence`** es una valla recta de `length` metros. Una persona la salta; un animal no la cruza, y como no usa la física, de eso se ocupa `FaunaSim.fenced`.
 - **Los animales** no salen de `limit`. Los obstáculos sirven para acorralar: `--pruebas-gallinero` mide que ninguna gallina se atasque más de 5 segundos y que una persona sola meta tres en menos de 40. Ejecútalo si tocas el mapa.
+
+## Las ruinas de Dominio
+
+`escenas/mapas/Ruinas.tscn` es un `DominionField`: islas de piedra sobre el mar, con las bases en X = ±68. Es simétrico **por giro**: lo que está en (x, z) tiene su pareja en (-x, -z), girada media vuelta. Si mueves algo de un lado, mueve su pareja.
+
+| Nodo | Qué es |
+|---|---|
+| `ZonaAzul`, `ZonaCentro`, `ZonaRoja` | `ControlZone`: el radio se cambia en el inspector |
+| `SalidaAzul`, `SalidaRoja` | Dónde aparece cada equipo, y hacia dónde mira |
+| `Suelo` | Los `Block` por los que se anda. **De aquí sale el camino de los bots:** dos que se tocan quedan unidos, sin rutas que colocar. Solo sirven rectos o girados 90° |
+
+Con lo que hay se tarda unos 7 segundos en llegar a tu zona, 9 al centro y 16 a la rival, y cada zona tiene al menos tres entradas. `--pruebas-dominio --parte=rutas` lo mide; si tocas el mapa, ejecuta también `./scripts/dominio.sh`.
 
 ## La zona de práctica
 
