@@ -42,7 +42,7 @@ func refresh(view: CupView, me: int) -> void:
 	var pad := Gamepad.active
 	if view.can_bet(me):
 		_foot.text = "%s\n%s: %s · %s: salir al valle" % ["Has caído. Te quedas a mirar: ¿quién quedará primero?" if view.bet < 0 else "Apuestas por %s" % view.bet_name(),
-			"Cuadrado" if pad else "F", "apostar" if view.bet < 0 else "cambiar", "Círculo" if pad else "Esc"]
+			Gamepad.text("{x}") if pad else "F", "apostar" if view.bet < 0 else "cambiar", Gamepad.text("{b}") if pad else "Esc"]
 	elif view.number == 0:
 		_foot.text = "Ocho empiezan, uno gana"
 	else:

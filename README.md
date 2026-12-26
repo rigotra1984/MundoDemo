@@ -45,24 +45,39 @@ En el juego, escribe la IP de ese equipo (`127.0.0.1` si es el mismo) y pulsa **
 | Rueda | Zoom |
 | Esc | Menú y volumen; corriendo, volver al punto de control o abandonar. Entre rondas de la Copa, si has caído, salir al valle |
 
-**Con mando** (pensado para DualShock 4; conéctalo por USB o Bluetooth y toca cualquier botón). Sirve también para los menús, con teclado en pantalla para el nombre y la IP:
+**Con mando** (DualShock 4, Xbox o compatible; conéctalo por USB o Bluetooth y toca cualquier botón). Los textos del juego usan los nombres de tu mando. Sirve también para los menús, con teclado en pantalla para el nombre y la IP:
 
-| Mando | Acción |
-|---|---|
-| Stick izquierdo | Moverse hacia donde apuntas, según la cámara; a medio recorrido, caminar despacio |
-| Stick derecho | Cámara (y apuntar hacia dónde nadas); en los menús, girar al personaje |
-| Cruz | Saltar; en el agua, subir; en la superficie, salir de un salto. Si miras una partida, pasar a otro jugador. En los menús, aceptar |
-| Círculo | Bucear. En tierra, soltar la bandera o la gallina que lleves. En los menús, volver. Entre rondas de la Copa, si has caído, salir al valle |
-| Cuadrado | En la arena y en los modos por equipos, empujar; mantener carga el golpe. En el gallinero, un toque coge la gallina que tengas delante. Entre rondas de la Copa, si has caído, apostar |
-| R1 + Cuadrado | En la arena, en los modos por equipos y en la zona de práctica, tu habilidad |
-| Triángulo | En la arena y en los modos por equipos, esquivar; en el valle, entrar a tu partida cuando está lista |
-| L1 (mantener) + stick derecho | Rueda de acciones: señala una y suelta L1 para hacerla; Círculo cancela |
-| L2 / R2 | Alejar / acercar la cámara |
-| R3 | Poner la cámara a la espalda |
-| Cruceta | Atajos de las acciones 1 a 4 (en las banderas y en Dominio, las tres primeras avisan a tu equipo); con R1 pulsado, 5 a 8 |
-| Options | Menú y volumen; corriendo, volver al punto de control o abandonar |
+| PlayStation | Xbox | Acción |
+|---|---|---|
+| Stick izquierdo | Stick izquierdo | Moverse hacia donde apuntas, según la cámara; a medio recorrido, caminar despacio |
+| Stick derecho | Stick derecho | Cámara (y apuntar hacia dónde nadas); en los menús, girar al personaje |
+| Cruz | A | Saltar; en el agua, subir; en la superficie, salir de un salto. Si miras una partida, pasar a otro jugador. En los menús, aceptar |
+| Círculo | B | Bucear. En tierra, soltar la bandera o la gallina que lleves. En los menús, volver. Entre rondas de la Copa, si has caído, salir al valle |
+| Cuadrado | X | En la arena y en los modos por equipos, empujar; mantener carga el golpe. En el gallinero, un toque coge la gallina que tengas delante. Entre rondas de la Copa, si has caído, apostar |
+| R1 + Cuadrado | RB + X | En la arena, en los modos por equipos y en la zona de práctica, tu habilidad |
+| Triángulo | Y | En la arena y en los modos por equipos, esquivar; en el valle, entrar a tu partida cuando está lista |
+| L1 (mantener) + stick derecho | LB (mantener) + stick derecho | Rueda de acciones: señala una y suelta el botón para hacerla; Círculo o B cancela |
+| L2 / R2 | LT / RT | Alejar / acercar la cámara |
+| R3 | RS (pulsar el stick derecho) | Poner la cámara a la espalda |
+| Cruceta | Cruceta | Atajos de las acciones 1 a 4 (en las banderas y en Dominio, las tres primeras avisan a tu equipo); con R1 o RB pulsado, 5 a 8 |
+| Options | Start (☰) | Menú y volumen; corriendo, volver al punto de control o abandonar |
 
 Con varias ventanas abiertas, el mando solo controla la que tiene el foco.
+
+## Jugar en Windows
+
+Desde macOS o Linux, sin Docker:
+
+```
+./scripts/windows.sh
+```
+
+Deja `build/windows/ValleDelLago.exe`, con el juego entero: cópialo a un PC con Windows de 64 bits y ábrelo. No hay que instalar Godot. La primera vez descarga las plantillas de exportación (1,2 GB); después tarda segundos.
+
+- Se juega con teclado y ratón o con mando, y cambia solo según lo último que toques.
+- El `.exe` no está firmado: si Windows avisa, pulsa *Más información > Ejecutar de todas formas*.
+- Para jugar online, cliente y servidor deben salir de la misma versión del proyecto.
+- **De servidor:** copia también `ValleDelLago.console.exe` a la misma carpeta y, en una terminal, `ValleDelLago.console.exe --headless -- --server`.
 
 ## Jugar en PS4
 

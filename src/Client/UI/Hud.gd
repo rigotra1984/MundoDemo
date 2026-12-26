@@ -18,7 +18,7 @@ signal match_cancelled
 const Anim := PlayerMotor.Anim
 
 const HELP_MSEC := 10000 # la ayuda se ve al entrar y, despues, solo con el menu abierto
-const HELP_PAD := "Stick izquierdo moverse   Stick derecho cámara   Cruz saltar o subir   Círculo bucear   Triángulo entrar a tu partida   En la arena: Cuadrado empujar (mantener carga), Triángulo esquivar, R1 + Cuadrado habilidad   Con la bandera o una gallina: Círculo soltarla   En el gallinero: un toque de Cuadrado, cogerla   L1 acciones   L2 R2 zoom   R3 centrar cámara   Options menú"
+const HELP_PAD := "Stick izquierdo moverse   Stick derecho cámara   {a} saltar o subir   {b} bucear   {y} entrar a tu partida   En la arena: {x} empujar (mantener carga), {y} esquivar, {rb} + {x} habilidad   Con la bandera o una gallina: {b} soltarla   En el gallinero: un toque de {x}, cogerla   {lb} acciones   {lt} {rt} zoom   {rs} centrar cámara   {start} menú"
 const HELP_KEYS := "W S caminar   A D girar   Q E de lado   Espacio saltar o subir   X bucear   G entrar a tu partida   En la arena: F empujar (mantener carga), R esquivar, G habilidad   Con la bandera o una gallina: X soltarla   En el gallinero: un toque de F, cogerla   Shift paso lento   Botón derecho girar con el ratón   Rueda zoom   Tab acciones   Esc menú"
 
 var _me: CharacterData
@@ -251,7 +251,7 @@ func refresh_arena(view: ArenaView, me: int) -> void:
 		_place.text = "Quedan %d" % view.standing() if fighting else "¡Tíralos al agua!"
 		var watched := view.watched(me)
 		if watched != 0:
-			_hint.text = "Miras a %s · %s: cambiar" % [view.name_of(watched), "Cruz" if Gamepad.active else "Espacio"]
+			_hint.text = "Miras a %s · %s: cambiar" % [view.name_of(watched), Gamepad.text("{a}") if Gamepad.active else "Espacio"]
 
 
 ## Los avisos de equipo que hay ahora mismo en la rueda.
@@ -282,7 +282,7 @@ func refresh_flags(view: FlagView, me: int, motor: PlayerMotor) -> void:
 	elif back > 0:
 		_hint.text = "Vuelves a tu base"
 	elif motor.carrying:
-		_hint.text = "¡A tu base! · %s: soltarla" % ("Círculo" if Gamepad.active else "X") if view.flags[team].state == FlagField.FlagState.HOME else "Sin tu bandera en casa no puntúas: recuperadla"
+		_hint.text = "¡A tu base! · %s: soltarla" % (Gamepad.text("{b}") if Gamepad.active else "X") if view.flags[team].state == FlagField.FlagState.HOME else "Sin tu bandera en casa no puntúas: recuperadla"
 	elif view.state == FlagField.State.SUDDEN:
 		_hint.text = "Muerte súbita: gana la próxima captura"
 	else:
@@ -333,7 +333,7 @@ func refresh_hens(view: HenView, me: int, motor: PlayerMotor) -> void:
 	if counting:
 		_hint.text = "Eres del equipo %s" % Arena.TEAM_NAMES[team]
 	elif motor.carrying:
-		_hint.text = "%s · %s: soltarla" % ["¡Aquí! Suéltala" if view.yard and view.yard.pen_at(motor.global_position, -0.5) == team else "¡A tu corral!", "Círculo" if pad else "X"]
+		_hint.text = "%s · %s: soltarla" % ["¡Aquí! Suéltala" if view.yard and view.yard.pen_at(motor.global_position, -0.5) == team else "¡A tu corral!", Gamepad.text("{b}") if pad else "X"]
 	elif view.state == HenYard.State.EXTRA:
 		_hint.text = "Un minuto más"
 	else:
@@ -463,11 +463,11 @@ func refresh_cup(view: CupView, me: int) -> void:
 		_timer.text = "¡%s la Copa!" % ("Has ganado" if view.rows[0][1] == me else "%s gana" % view.rows[0][2])
 		_place.visible = false
 		_point.text = "2.º %s  ·  3.º %s" % [view.rows[1][2], view.rows[2][2]]
-		_hint.text = "%s: haz un gesto" % ("L1" if Gamepad.active else "Tab") if not view.is_out(me) or view.row_of(me)[3] + 1 == CupPlan.ROUNDS.size() else ""
+		_hint.text = "%s: haz un gesto" % (Gamepad.text("{lb}") if Gamepad.active else "Tab") if not view.is_out(me) or view.row_of(me)[3] + 1 == CupPlan.ROUNDS.size() else ""
 	elif view.watching():
 		_race_buttons[0].visible = false
 		_countdown.visible = false
-		_hint.text = "Miras a %s · %s: cambiar" % [view.watched_name, "Cruz" if Gamepad.active else "Espacio"]
+		_hint.text = "Miras a %s · %s: cambiar" % [view.watched_name, Gamepad.text("{a}") if Gamepad.active else "Espacio"]
 		if view.bet >= 0:
 			_hint.text += "\nApuestas por %s" % view.bet_name()
 
@@ -503,15 +503,15 @@ func refresh_moves(motor: PlayerMotor, active: bool) -> void:
 	if not active:
 		return
 	var pad := Gamepad.active
-	_push_bar.get_parent().get_node("Texto").text = (("Empujar o coger · %s" if _grabs else "Empujar · %s") if motor.charge == 0 else "¡Suelta! · %s") % ("Cuadrado" if pad else "F")
+	_push_bar.get_parent().get_node("Texto").text = (("Empujar o coger · %s" if _grabs else "Empujar · %s") if motor.charge == 0 else "¡Suelta! · %s") % (Gamepad.text("{x}") if pad else "F")
 	_push_bar.value = motor.charge / float(PlayerMotor.CHARGE_TICKS) if motor.charge > 0 else 1 - motor.push_wait / float(PlayerMotor.PUSH_EVERY)
 	_push_bar.get_parent().modulate = Color(1, 1, 1, 0.35 if motor.full_hands else 1.0)
 	_push_bar.modulate = Ui.GOLD if motor.charge > 0 else Color.WHITE if motor.push_wait == 0 else Color(1, 1, 1, 0.5)
-	_dodge_bar.get_parent().get_node("Texto").text = "Esquivar · %s" % ("Triángulo" if pad else "R")
+	_dodge_bar.get_parent().get_node("Texto").text = "Esquivar · %s" % (Gamepad.text("{y}") if pad else "R")
 	_dodge_bar.value = 1 - motor.dodge_wait / float(PlayerMotor.DODGE_EVERY)
 	_dodge_bar.modulate = Color.WHITE if motor.dodge_wait == 0 and motor.slow == 0 else Color(1, 1, 1, 0.5)
 	var mine := Abilities.of(motor.kind)
-	_ability_text.text = "%s · %s" % [mine.name, "R1 + Cuadrado" if pad else "G"]
+	_ability_text.text = "%s · %s" % [mine.name, Gamepad.text("{rb} + {x}") if pad else "G"]
 	if motor.ability_wait > 0:
 		_ability_text.text += " · %d" % ceili(motor.ability_wait / float(Protocol.TICK_RATE))
 	_ability.get_parent().modulate = Color(1, 1, 1, 0.35 if motor.carrying else 1.0)
@@ -591,7 +591,7 @@ func _refresh_messages() -> void:
 	_queue.visible = _queue_text != ""
 	_queue.text = _queue_text + (" · sale en %d s" % maxi(0, (_queue_until - now) / 1000) if _queue_until > 0 else "")
 	_invite.visible = now < _invite_until
-	_invite.text = "¡%s está lista!  %s para entrar · %d s" % [_invite_title, "Triángulo" if Gamepad.active else "G", (_invite_until - now) / 1000 + 1]
+	_invite.text = "¡%s está lista!  %s para entrar · %d s" % [_invite_title, Gamepad.text("{y}") if Gamepad.active else "G", (_invite_until - now) / 1000 + 1]
 	_notice.visible = now < _notice_until
 	_leave_queue.visible = _queue.visible or _invite.visible
 	if _wait != "":
@@ -728,7 +728,7 @@ func open_wheel(with_pad: bool) -> void:
 
 func _show_help() -> void:
 	_help.visible = menu_open() or Time.get_ticks_msec() < _help_until
-	_help.text = HELP_PAD if Gamepad.active else HELP_KEYS
+	_help.text = Gamepad.text(HELP_PAD) if Gamepad.active else HELP_KEYS
 
 
 ## Un ping negativo significa que se juega sin conexion.

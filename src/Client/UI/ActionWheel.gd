@@ -154,7 +154,7 @@ func _draw() -> void:
 	draw_circle(center, INNER - 5, BACK)
 	_text(center, _names[_selected] if _selected >= 0 else "Acciones", 15, Ui.GOLD, Ui.title_font())
 	var how := "Suelta para hacerlo" if _selected >= 0 else ("Stick derecho para elegir" if _with_pad else "Mueve el ratón para elegir")
-	_text(center + Vector2(0, OUTER + 20), "%s · %s cancelar" % [how, "Círculo" if _with_pad else "Esc"], 13, Ui.TEXT)
+	_text(center + Vector2(0, OUTER + 20), "%s · %s cancelar" % [how, Gamepad.text("{b}") if _with_pad else "Esc"], 13, Ui.TEXT)
 
 
 static func _slice(center: Vector2, from: float, to: float, outer: float) -> PackedVector2Array:

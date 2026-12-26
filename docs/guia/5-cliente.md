@@ -110,6 +110,7 @@ En contrarreloj, `Ghost` graba tu vuelta 10 veces por segundo y la guarda si es 
 - **R1 + Cuadrado:** `LocalPlayer` lo decide al pulsar Cuadrado. Si R1 estaba pulsado es la habilidad hasta que lo sueltes, y nunca un empujón.
 - **Equipos:** `CharacterVisual.mark` pone color, una letra en el nombre y un aro de forma distinta, para que no dependa solo del color.
 - **Vibración:** `Gamepad.rumble`, al dar y al recibir.
+- **Nombres de los botones:** `Gamepad.text("{rb} + {x}")` escribe "R1 + Cuadrado" con un mando de Sony y "RB + X" con cualquier otro. No los pongas a mano.
 
 ## Las banderas
 

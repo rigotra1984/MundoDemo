@@ -99,7 +99,7 @@ func close() -> void:
 func show_progress(amount: float, text: String, can_skip: bool) -> void:
 	_bar.value = amount
 	_status.text = text
-	_skip.text = "" if not can_skip else "Cruz: continuar" if Gamepad.active else "Espacio: continuar"
+	_skip.text = "" if not can_skip else Gamepad.text("{a}: continuar") if Gamepad.active else "Espacio: continuar"
 
 
 func _fade_to(alpha: float) -> void:
