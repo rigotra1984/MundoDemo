@@ -11,6 +11,7 @@ class Session:
 
 const MAX_PENDING := 30
 const MAX_CREDITS := 20
+const SIGHT_GRACE := 3 * Protocol.TICK_RATE
 const AUTOSAVE_SECONDS := 10.0
 
 var _sessions: Dictionary[int, Session] = {}
@@ -237,6 +238,7 @@ func _on_enter(peer: int, id: String) -> void:
 	# Los inputs se numeran desde el tick de entrada, tambien en el cliente. Asi, uno de su visita anterior que
 	# llegue tarde es siempre mas viejo y no hace descartar los nuevos.
 	p.last_received = _tick
+	p.entered = _tick
 	p.last_processed = _tick
 	_net.send_entered(peer, pos, p.motor.yaw, _tick)
 	for o in people():
@@ -308,8 +310,9 @@ func _leave_world(peer: int) -> bool:
 
 ## De una partida en otro mapa no se guarda el sitio: si se corta, vuelves delante del portal.
 func _store_position(p: ServerPlayer) -> void:
-	p.character.position = p.home.origin if p.away else p.motor.global_position
-	p.character.yaw = p.home.basis.get_euler().y if p.away else p.motor.yaw
+	var back := p.away or p.leaps_at > 0
+	p.character.position = p.home.origin if back else p.motor.global_position
+	p.character.yaw = p.home.basis.get_euler().y if back else p.motor.yaw
 	p.character.has_position = true
 
 
@@ -336,6 +339,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	_tick += 1
 	var humans := people()
+	var bodies := _bodies(humans)
 	for p in humans:
 		# Anti speed-hack: cada tick ganas permiso para UN movimiento. Quien mande de mas, espera;
 		# quien tuvo un tiron de red puede ponerse al dia con los permisos acumulados.
@@ -343,6 +347,7 @@ func _physics_process(_delta: float) -> void:
 		while p.credits > 0 and not p.pending.is_empty():
 			var input: PlayerInput = p.pending.pop_front()
 			p.credits -= 1
+			input.crowd = _crowd_of(p, input)
 			p.motor.simulate(input)
 			p.last_processed = input.seq
 			_matches.moved(p)
@@ -352,7 +357,7 @@ func _physics_process(_delta: float) -> void:
 				p.motor.set_clock(_tick)
 		_catch(p)
 	for b in _bots:
-		b.motor.simulate(b.brain.think(b.motor))
+		think_and_move(b, bodies)
 		_matches.moved(b)
 		_catch(b)
 	_matches.step(_tick)
@@ -372,6 +377,31 @@ func _physics_process(_delta: float) -> void:
 			var sim := match_.fauna() if p.away and match_ else null if p.away else _fauna
 			if sim:
 				_net.send_fauna(p.id, Fauna.pack(_tick, match_.place if p.away else 0, sim.near(_eyes(p).motor.global_position, Protocol.FAUNA_RADIUS)))
+
+
+## Quien ocupa sitio ahora mismo, para los bots, que no ven con retraso.
+func _bodies(humans: Array[ServerPlayer]) -> Array[Crowd.Body]:
+	var list: Array[Crowd.Body] = []
+	for p: ServerPlayer in humans + _bots:
+		if p.is_there() and not p.is_soft():
+			list.append(Crowd.Body.at(p.id, p.motor.global_position))
+	return list
+
+
+## Con quien puede chocar una persona en ese input: con los demas tal como los estaba viendo.
+func _crowd_of(p: ServerPlayer, input: PlayerInput) -> Array[Crowd.Body]:
+	if input.sight == 0 and _tick - p.entered < SIGHT_GRACE:
+		return [] # acaba de entrar y aun no le ha llegado ninguna foto. Mas tarde, seria una trampa para atravesar gente
+	return p.sent.around(input.sight, p.motor.global_position)
+
+
+## Un tick de un bot, sin atravesar a nadie.
+static func think_and_move(b: ServerPlayer, bodies: Array[Crowd.Body]) -> void:
+	b.brain.crowd = Crowd.close_to(bodies, b.id, b.motor.global_position)
+	var input := b.brain.think(b.motor)
+	b.brain.steer_clear(input, b.motor)
+	input.crowd = b.brain.crowd
+	b.motor.simulate(input)
 
 
 ## Red de seguridad para quien se cae fuera del mapa.
@@ -417,7 +447,7 @@ func _send_snapshots(humans: Array[ServerPlayer]) -> void:
 		snap.me = p.motor.capture()
 		for o: ServerPlayer in everyone:
 			var m := o.motor
-			if o == p or o.traveling or o.watched: # quien viaja o mira no esta en ningun sitio
+			if o == p or not o.is_there():
 				continue
 			if m.global_position.distance_squared_to(here) > R2 and not (o.game and o.game == in_match and o.game.always_seen(o)):
 				continue
@@ -427,7 +457,9 @@ func _send_snapshots(humans: Array[ServerPlayer]) -> void:
 			r.yaw = m.yaw
 			r.pitch = m.pitch
 			r.anim = m.anim
+			r.soft = o.is_soft()
 			snap.others.append(r)
+		p.sent.record(_tick, snap.others)
 		snap.traps = in_match.traps_for(_eyes(p)) if p.game or p.follows else _practice.traps_for(p)
 		_net.send_snapshot(p.id, snap.pack())
 

@@ -29,11 +29,11 @@ func _run() -> void:
 	match Platform.arg("parte"): # cada una por su lado, para que quien las lance las ponga a la vez
 		"casos": _cases()
 		"arrear": _herding()
-		"partidas": _whole_matches()
+		"partidas": await _whole_matches()
 		_:
 			_cases()
 			_herding()
-			_whole_matches()
+			await _whole_matches()
 	print("[prueba] fin")
 	get_tree().quit()
 
@@ -286,10 +286,10 @@ func _same_hen() -> void:
 	_clear()
 	var a := _of(BLUE)
 	var b := _of(RED)
-	var h := _mode.flock.all()[0]
-	_lay(h, Vector3(0, 0, 6))
-	_put(a, Vector3(-1.3, 0, 6), -PI / 2)
-	_put(b, Vector3(0.9, 0, 6), PI / 2)
+	var h := _mode.flock.all()[0] # lejos de los aspersores
+	_lay(h, Vector3(0, 0, 2))
+	_put(a, Vector3(-1.3, 0, 2), -PI / 2)
+	_put(b, Vector3(0.9, 0, 2), PI / 2)
 	# Entre ellos hay mas de lo que llega un empujon.
 	_tap([a, b])
 	_check(h.holder == b.id and not a.motor.carrying and _sane(), "si dos cogen la misma, es del más cercano")
@@ -302,14 +302,14 @@ func _grab_or_push() -> void:
 	var a := _of(BLUE)
 	var b := _of(RED)
 	var h := _mode.flock.all()[0]
-	_lay(h, Vector3(1, 0, 6.4))
-	_put(a, Vector3(0, 0, 6), -PI / 2)
-	_put(b, Vector3(1.5, 0, 6), PI / 2)
+	_lay(h, Vector3(1, 0, 2.4))
+	_put(a, Vector3(0, 0, 2), -PI / 2)
+	_put(b, Vector3(1.5, 0, 2), PI / 2)
 	_tap([a])
 	_check(b.motor.stun > 0 and h.holder == 0, "con un rival a tiro, el mismo botón empuja")
 	_put(b, Vector3(-20, 0, 15))
-	_lay(h, Vector3(1, 0, 6.4))
-	_put(a, Vector3(0, 0, 6), PI / 2)
+	_lay(h, Vector3(1, 0, 2.4))
+	_put(a, Vector3(0, 0, 2), PI / 2)
 	_tap([a])
 	_check(h.holder == 0, "de espaldas no se coge")
 	_lay(h, Vector3(-20, 0, 6.2))
@@ -446,6 +446,7 @@ func _whole_matches() -> void:
 	var wins := [0, 0, 0]
 	for i in GAMES:
 		_new_game(1)
+		await get_tree().physics_frame # suelta el mapa de la anterior: si no, cada una va mas lenta
 		var me := _mode.people()[0]
 		var brain := HenBrain.new()
 		brain.enlist(_mode.yard, 1, me.id, _mode._seats[me.id].team)

@@ -9,6 +9,9 @@ static var MODES := {"carrera": RaceMode, "arena": ArenaMode, "banderas": FlagMo
 const QUEUE_SECONDS := 20  # desde que se apunta el primero
 const INVITE_SECONDS := 20 # para aceptar cuando esta lista
 const SEAT_SECONDS := 60   # lo que se ve el aviso de volver a tu partida
+const LEAP := Vector2(5.0, 6.2) # la velocidad con la que se sale de un portal: hacia fuera y hacia arriba
+const LEAP_WAIT := 18              # ticks, desde que el cliente dice que ya se ve el valle
+const LEAP_LATEST := 6 * Protocol.TICK_RATE # y si no lo dice
 const TOP := 5
 const DUMMY_ID := -1 # el bot de la zona de practica; los de las partidas van detras
 const BOT_NAMES := ["Alba", "Bruno", "Candela", "Dario", "Elvira", "Fermin", "Greta", "Hugo", "Irene", "Jacinto",
@@ -155,6 +158,9 @@ func moved(p: ServerPlayer) -> void:
 
 func step(tick: int) -> void:
 	_tick = tick
+	for p in _host.people():
+		if p.leaps_at > 0 and tick >= p.leaps_at:
+			_leap_out(p)
 	for g: Group in _groups.duplicate():
 		if tick >= g.until or g.people.size() >= g.door.most() and not g.inviting or g.inviting and g.accepted.size() == g.people.size():
 			_advance(g)
@@ -218,7 +224,9 @@ func _on_accept(peer: int) -> void:
 
 func _on_loaded(peer: int) -> void:
 	var p := _host.player(peer)
-	if p:
+	if p and p.leaps_at > 0:
+		p.leaps_at = mini(p.leaps_at, _tick + LEAP_WAIT)
+	elif p:
 		_on_loaded_by(p)
 
 
@@ -392,6 +400,7 @@ func travel(p: ServerPlayer, m: Match, plays: bool) -> void:
 	p.door = p.cup.door.id
 	p.away = true
 	p.home = p.cup.door.portal.front()
+	p.leaps_at = 0
 	p.traveling = true
 	p.place(p.home, MotorState.FOREVER)
 	if plays:
@@ -404,6 +413,7 @@ func travel(p: ServerPlayer, m: Match, plays: bool) -> void:
 
 ## Mete a una persona en una partida: si tiene mapa propio, de viaje.
 func _bring(p: ServerPlayer, m: Match) -> void:
+	p.leaps_at = 0
 	p.door = m.door.id
 	m.add(p)
 	if m.map:
@@ -481,7 +491,9 @@ func expel(p: ServerPlayer, reason := "") -> void:
 		return
 	if p.away:
 		p.away = false
-		p.place(p.home)
+		# Espera dentro del portal, sin que nadie lo vea, a que su cliente quite la pantalla de carga.
+		p.place(p.home * Transform3D(Basis.IDENTITY, Vector3((p.id % 3 - 1) * 0.6, 0, 2.1)), MotorState.FOREVER)
+		p.leaps_at = _tick + LEAP_LATEST
 		_net.send_travel(p.id, "", Vector3.ZERO)
 		_net.send_turned(p.id, p.motor.yaw)
 	elif p.motor.hold != 0:
@@ -489,6 +501,17 @@ func expel(p: ServerPlayer, reason := "") -> void:
 	awards.tell_news(p) # lo que haya ganado antes de irse
 	if reason != "":
 		_net.send_error(p.id, reason)
+
+
+## Sale del portal de un salto. trips cambia: para su cliente no es un fallo de prediccion.
+func _leap_out(p: ServerPlayer) -> void:
+	p.leaps_at = 0
+	var m := p.motor
+	m.hold = 0
+	m.trips = (m.trips + 1) & 0xFF
+	m.grounded = false
+	m.velocity = -p.home.basis.z * LEAP.x + Vector3.UP * LEAP.y
+	p.soft_until = m.clock + ServerPlayer.SOFT_TICKS
 
 
 func _close(m: Match) -> void:

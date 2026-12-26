@@ -6,8 +6,8 @@ enum Kind { HEN, CHICK, HUSKY, SHIBA, CAT, STAG, DOE, FOX, ROOSTER, FROG, TROUT,
 	CAVE_SPIDER, WEAVER, QUEEN }
 
 ## Lo que esta haciendo un animal. El servidor lo decide; el cliente elige la animacion y el sonido.
-## Desde WARN, solo los enemigos de la cueva: avisa, ataca, patas arriba, aturdida y cayendo.
-enum Act { IDLE, LOOK, EAT, WALK, RUN, JUMP, ALERT, WARN, ATTACK, FLIPPED, DAZED, FALL }
+## Desde WARN, solo los enemigos de la cueva: avisa, ataca, patas arriba, aturdida, cayendo y a punto de dar un pisoton.
+enum Act { IDLE, LOOK, EAT, WALK, RUN, JUMP, ALERT, WARN, ATTACK, FLIPPED, DAZED, FALL, STOMP }
 
 const CM := 100.0 # las posiciones viajan en centimetros enteros
 const SIZE := 11

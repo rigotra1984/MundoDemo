@@ -30,6 +30,8 @@ Es la etapa más grande, así que son **dos entregas**. La A ya se juega sola: t
 2. **Crías:** igual, y además llama arañas pequeñas.
 3. **El suelo se hunde** por trozos, como en la arena, y quedan pocas columnas.
 
+Después se le añadieron un **pisotón** con una onda que se salta, **telas que caen del techo** desde la segunda fase y **dos embestidas seguidas** en la tercera.
+
 Cada empujón al pozo termina una fase. Las columnas vuelven a salir si se acaban, para que siempre se pueda ganar.
 
 ## Decisiones
@@ -105,6 +107,7 @@ Los animales de hoy no tocan a nadie, y `Combat` solo conoce a `ServerPlayer`.
 - **La araña grande** es más roja que las demás y le brillan los ojos: con su color de siempre no se la veía en la oscuridad.
 - **Dos fallos que cazó la prueba**, corregidos y con su comprobación: al volver a mitad, el servidor contaba la partida a quien aún cargaba el mapa; y la araña grande no veía a quien se apoyaba en el mismo filo de la sala, así que la partida se paraba.
 - **La arena sigue igual:** `torneo.sh` da lo mismo antes y después, con diferencias propias del azar. El Caballero ya estaba cerca del límite del 60 % (58,6 % antes, 59,9 % ahora).
+- **Cambios posteriores:** la araña es más grande y tiene tres ataques nuevos; la balsa del aire es ahora un columpio colgado del techo; y hay un fuego y un rayo. En 20 partidas de bots, 5 con cada número de jugadores, ganan todas, pero solo 12 sin repetir ningún tramo. Si caéis todos con la araña a medias, se conserva la fase.
 - **Prueba:** `probar.sh` juega una cueva entera con tres bots, sus casos raros y partidas con 1, 2, 3 y 4. Online, dos personas simuladas, y una se va y recupera su sitio.
 
 **Falta por mirar o decidir** *(tú)*: si divierte, la dificultad y la duración, si se entiende por qué caes, los sonidos (hechos por código), el mando y los FPS en la PS4.

@@ -107,11 +107,16 @@ Una **clase** nueva necesita un modelo con el mismo esqueleto, los mismos clips 
 
 **Objeto nuevo:** copia el modelo a `assets/escenario`, duplica en el editor una escena parecida (por ejemplo `Barril.tscn`), y cambia `model`, `model_scale` y `collision` en el inspector. Las opciones de colisión están en el [capítulo 4](4-mundo-y-animales.md#agua-cueva-y-objetos). Anota la licencia del modelo junto a las demás.
 
+## Poner hierba o peces en un mapa
+
+Añade el nombre de su escena a `Greenery.MAPS`, con el rectángulo de tierra (`land`), el de agua (`sea`) o los dos, y a `Shoals.MAPS` si quieres peces. Para rocas en el fondo, pon un nodo `SeaRocks` en la escena: chocan, así que sube `Protocol.VERSION`.
+
 ## Cambiar el circuito
 
 En `escenas/Mundo.tscn`, dentro de `Carrera`:
 
 - **Dificultad:** `period` de `Balsa`, `Tronco` y `Mazo` son los segundos de cada vuelta. La fuerza de los golpes está arriba en `Obstacle.gd` (`BAR_PUSH`, `HEAD_PUSH`).
+- **Otra trampa:** duplica un `Fuego`, `Chorro`, `Laser`, `Canon` o `Pez`, o añade un nodo `Hazard`. Gíralo para que el camino vaya por su eje X, y ajusta `area`, `period`, `shift` y `burns`, la parte del tiempo que está encendido. Deja sitio para esperar delante: si no, los bots se amontonan. Después sube `Protocol.VERSION`.
 - **Otro punto:** duplica un `Punto`, ponle el número siguiente y escribe su `hint`. Los números deben ser seguidos.
 - **Otro obstáculo:** duplica uno. Con `shift` lo desfasas del original.
 
@@ -173,6 +178,7 @@ Después ejecuta `godot --headless --path . -- --pruebas-dominio --data=<carpeta
 
 - **Recuperaciones en solitario, segundos en el cristal y minutos:** arriba en `CaveField.gd`.
 - **Las arañas:** velocidad, avisos, fuerza y descansos, arriba en `EnemySim.gd`, en ticks (60 por segundo). Ningún aviso debe bajar de 30: con latencia no daría tiempo a esquivar.
+- **La araña grande:** los números que cambian con la fase son listas de tres (`QUEEN_SPEED`, `QUEEN_WARN`, `QUEEN_DAZED`...). `STOMP_ODDS` es lo a menudo que da un pisotón y `RAIN_EVERY`, cada cuánto llueven telas. Cuánto cuesta moverla según los que sigan en pie está en `_standing`. Hazla más fácil subiendo `QUEEN_DAZED`.
 - **Los compañeros:** `CaveBrain.gd`.
 - **El terreno:** mira [la cueva profunda](4-mundo-y-animales.md#la-cueva-profunda).
 

@@ -98,7 +98,7 @@ Detalles y resultados: `docs/ps4-viabilidad.md`.
 
 - **Aldea:** gallinas con pollitos, gatos y dos perros que ladran, te siguen un rato y se vuelven a casa.
 - **Bosque:** manadas de ciervos y zorros. Si uno sale corriendo, corre toda la manada.
-- **Lago:** ranas que saltan al agua cuando llegas y bancos de peces que se dispersan.
+- **Lago:** ranas que saltan al agua cuando llegas y bancos de peces que se dispersan. En el fondo hay rocas y algas.
 - **Cielo:** gaviotas, cuervos y pajaritos que echan a volar si te acercas.
 - **Cueva:** la entrada está en la ladera de la colina del mirador, entre dos antorchas. Dentro hay arañas, murciélagos, ratas, una laguna y un cofre.
 
@@ -108,7 +108,11 @@ Detalles y resultados: `docs/ps4-viabilidad.md`.
 - **Carrera con bots:** de 1 a 7, en tres niveles.
 - **Carrera con más gente** (online): se espera 20 segundos y los bots ocupan los sitios libres. Mientras, puedes seguir paseando; un aviso te dice cuándo entrar.
 
-Sigue el haz de luz por las cajas, el muelle, la balsa del barquero y las plataformas del lago hasta la bandera de la isla. Si caes al agua, sube por una rampa. El cartel de la salida enseña tu récord y los cinco mejores tiempos.
+Sigue el haz de luz por las cajas, el muelle, la balsa del barquero y las plataformas del lago hasta la bandera de la isla. Cuidado con el pez que salta junto al muelle. Si caes al agua, sube por una rampa. El cartel de la salida enseña tu récord y los cinco mejores tiempos.
+
+**Los personajes chocan** entre ellos, en todos los mapas: ya no se atraviesan.
+
+**Las trampas:** llamaradas, chorros de agua, rayos láser, cañones y peces que saltan. No hacen daño, pero te tiran al suelo. Todas avisan antes: espera, salta por encima o esquiva. Están en todos los mapas menos en la arena.
 
 **Los portales:** cada competición con mapa propio tiene uno escondido en el valle. Hay siete:
 
@@ -128,7 +132,7 @@ En Dominio, una zona se hace tuya si tu equipo pasa 5 segundos dentro; si era de
 
 En la Copa, de la **carrera** pasan los 6 primeros. En el **gallinero**, 3 contra 3, pasan los tres del equipo que gane y el mejor del otro. La **final** es una arena de 4, y quien gana se lleva la Copa. Si caes puedes irte sin castigo o quedarte a mirar: eliges a quién sigues y, antes de cada ronda, apuestas por quién quedará primero, sin más premio que acertar. Si se te corta la conexión, un bot sigue por ti; al volver recuperas tu sitio si aún no ha caído.
 
-En la cueva nadie tiene barra de vida: las arañas empujan, enredan y tiran al vacío. A la **pequeña**, un empujón la deja patas arriba y otro la remata; la **tejedora** lanza telas que frenan y huye, pero corre menos que tú. Quien cae deja un cristal: si alguien se queda 3 segundos en él, vuelve; si no, vuelve en el siguiente punto de control. Si caéis todos, se repite el tramo. En solitario tienes tres recuperaciones. La **araña grande** embiste en línea recta: ponte detrás de una columna para que choque y, aturdida, empujadla al pozo. Hay que hacerlo tres veces, y a la tercera se hunde el suelo. Se guarda tu mejor tiempo sin bots, aparte para 1, 2, 3 y 4 personas.
+En la cueva nadie tiene barra de vida: las arañas empujan, enredan y tiran al vacío. A la **pequeña**, un empujón la deja patas arriba y otro la remata; la **tejedora** lanza telas que frenan y huye, pero corre menos que tú. Quien cae deja un cristal: si alguien se queda 3 segundos en él, vuelve; si no, vuelve en el siguiente punto de control. Si caéis todos, se repite el tramo. En solitario tienes tres recuperaciones. La **araña grande** embiste en línea recta: ponte detrás de una columna para que choque y, aturdida, empujadla al pozo. Hay que hacerlo tres veces, y a la tercera se hunde el suelo. También da **pisotones**: salta la onda que corre por el suelo. Desde la segunda vez caen telas del techo, y en la tercera embiste dos veces seguidas. Se guarda tu mejor tiempo sin bots, aparte para 1, 2, 3 y 4 personas.
 
 **Los premios:** con retos concretos ganas colores, capas, gestos y títulos, 19 en total. Ninguno da ventaja. Son de tu cuenta, así que valen para todos tus personajes; los de offline y los de online van aparte. En **Vestuario**, en la pantalla de personajes, cambias de aspecto, te pruebas lo que te falta y ves cómo se gana.
 
@@ -163,7 +167,7 @@ Opciones, siempre después de `--`:
 | `--port=7777` | Cambiar el puerto (también en el cliente) |
 | `--data=RUTA` | Carpeta donde se guardan los personajes |
 | `--bot` | Cliente que juega solo. Abre varios para llenar el mundo |
-| `--race` | Con `--bot`: corre la carrera una y otra vez. `--race=viajera` se queda en la balsa y `--race=tronco` se deja golpear; `bots` y `gente` compiten en el valle, `grande` y `grande-gente` en el gran circuito, y `viajes` entra y sale de él sin parar. Para la arena: `arena`, `arena-gente`, `arena-equipos`, `arena-oleadas`, `arena-tramposo` (intenta empujar y usar su habilidad en todos los ticks) y `arena-vuelve` (se va en plena pelea y entra otra vez). Para las banderas: `banderas`, `banderas-gente` y `banderas-vuelve` (se va a mitad y recupera su sitio). Para el gallinero, lo mismo: `gallinero`, `gallinero-gente` y `gallinero-vuelve`. Y para Dominio: `dominio`, `dominio-gente` y `dominio-vuelve`. Para la Copa: `copa`, `copa-gente` y `copa-mala` (cae en la primera ronda y se queda a mirar y apostar). Para la cueva: `cueva`, `cueva-solo`, `cueva-gente` y `cueva-vuelve`. `practica` se entrena en la aldea |
+| `--race` | Con `--bot`: corre la carrera una y otra vez. `--race=viajera` se queda en la balsa, `--race=tronco` se deja golpear y `--race=trampa` se queda bajo el pez del muelle; `bots` y `gente` compiten en el valle, `grande` y `grande-gente` en el gran circuito, y `viajes` entra y sale de él sin parar. Para la arena: `arena`, `arena-gente`, `arena-equipos`, `arena-oleadas`, `arena-tramposo` (intenta empujar y usar su habilidad en todos los ticks) y `arena-vuelve` (se va en plena pelea y entra otra vez). Para las banderas: `banderas`, `banderas-gente` y `banderas-vuelve` (se va a mitad y recupera su sitio). Para el gallinero, lo mismo: `gallinero`, `gallinero-gente` y `gallinero-vuelve`. Y para Dominio: `dominio`, `dominio-gente` y `dominio-vuelve`. Para la Copa: `copa`, `copa-gente` y `copa-mala` (cae en la primera ronda y se queda a mirar y apostar). Para la cueva: `cueva`, `cueva-solo`, `cueva-gente` y `cueva-vuelve`. `practica` se entrena en la aldea |
 | `--bots=4`, `--nivel=2` | Con `--race`: cuántos rivales pide el bot y de qué nivel, de 0 a 2 |
 | `--clase=2` | Con `--bot`: su clase, de 0 (Caballero) a 4 (Explorador). Sin esto, al azar |
 | `--espera=20` | Con `--server`: segundos que se espera a más gente antes de una partida |
@@ -219,7 +223,10 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Shared/CharacterData.gd` | Clases, colores y validación del personaje |
 | `src/Shared/Terrain.gd` | Forma del terreno |
 | `src/Shared/Cave.gd` | Forma de la cueva |
-| `src/Shared/Obstacle.gd` | Obstáculos móviles: balsa, tronco y mazo |
+| `src/Shared/Obstacle.gd` | Obstáculos móviles: balsa, columpio, tronco y mazo |
+| `src/Shared/Hazard.gd` | Las trampas: fuego, chorro, rayo, cañón y pez |
+| `src/Shared/Crowd.gd` | Contra quién se choca, igual en cliente y servidor |
+| `src/Shared/SeaRocks.gd` | Las rocas del fondo del agua |
 | `src/Shared/RaceTrack.gd`, `RaceZone.gd`, `Deck.gd` | El circuito, sus puntos y sus tarimas |
 | `src/Shared/Portal.gd`, `Door.gd`, `Signpost.gd` | Los portales, las puertas a una partida y los postes |
 | `src/Shared/RaceBrain.gd` | Los bots que corren. **Aquí se ajustan sus niveles** |
@@ -258,6 +265,7 @@ El servidor guarda cada 10 segundos y cuando alguien sale. Ctrl+C lo cierra en e
 | `src/Client/UI/ActionWheel.gd` | La rueda de acciones |
 | `src/Client/LocalPlayer.gd` | Predicción y corrección |
 | `src/Client/Ferryman.gd` | El barquero que rema en la balsa |
+| `src/Client/Greenery.gd`, `Shoals.gd` | Hierba, flores, arbustos y algas, y los bancos de peces |
 | `src/Client/Journey.gd` | El viaje a otro mapa y su pantalla de carga |
 | `src/Client/PortalView.gd` | Luz, motas, sonido y nombre de los portales |
 | `src/Client/Ghost.gd` | El fantasma de tu mejor vuelta |
@@ -307,4 +315,4 @@ Gracias a quienes comparten su trabajo gratis:
 
 El detalle, archivo por archivo, está en `assets/animales/LICENCIA_Quaternius.txt` y `assets/sonidos/LICENCIAS_sonidos.txt`.
 
-CC0 permite usar los modelos en proyectos comerciales sin pagar ni dar crédito. La animación de nado y los gestos (salvo celebrar y sentarse) están hechos por código, porque el paquete no los trae. Las aves, los cristales, las telarañas y la cueva también son código.
+CC0 permite usar los modelos en proyectos comerciales sin pagar ni dar crédito. La animación de nado y los gestos (salvo celebrar y sentarse) están hechos por código, porque el paquete no los trae. Las aves, los cristales, las telarañas, la cueva, la hierba, los arbustos, las algas, las rocas del fondo, los peces de los bancos y las trampas también son código.

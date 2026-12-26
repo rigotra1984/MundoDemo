@@ -8,6 +8,7 @@ const State := CaveField.State
 const Stage := CaveField.Stage
 const DANGER := Color("ff5a4a")
 const WEB := Color("f1eefc")
+const WAVE := Color("ffb14a")
 const CRYSTAL := Color("c79bff")
 
 var state := State.FREE
@@ -143,6 +144,11 @@ func standing() -> int:
 ## La araña grande esta aturdida, segun la ultima foto.
 func queen_dazed() -> bool:
 	return seen.any(func(s: Fauna.State) -> bool: return s.kind == Fauna.Kind.QUEEN and s.act == Fauna.Act.DAZED)
+
+
+## Se ha encabritado: va a dar un pisoton.
+func queen_stomps() -> bool:
+	return seen.any(func(s: Fauna.State) -> bool: return s.kind == Fauna.Kind.QUEEN and s.act == Fauna.Act.STOMP)
 
 
 ## A quien mira la camara si has caido. 0 si nadie.
@@ -344,7 +350,7 @@ func mark(kind: int, at: Vector3, yaw: float, wait: int) -> void:
 	add_child(root)
 	root.global_position = at + Vector3.UP * 0.05
 	root.rotation.y = yaw
-	var color := WEB if kind == CaveField.Mark.WEB else DANGER
+	var color := WEB if kind == CaveField.Mark.WEB else WAVE if kind == CaveField.Mark.STOMP else DANGER
 	var fill: MeshInstance3D
 	if kind == CaveField.Mark.CHARGE:
 		const LONG := 30.0
@@ -367,7 +373,7 @@ func mark(kind: int, at: Vector3, yaw: float, wait: int) -> void:
 			arrow.position = Vector3(0, 0.03, -3.5 - i * 4)
 			root.add_child(arrow)
 	else:
-		var radius := CaveField.WEB_RADIUS if kind == CaveField.Mark.WEB else 1.6
+		var radius := CaveField.WEB_RADIUS if kind == CaveField.Mark.WEB else CaveField.QUEEN_RADIUS + 0.9 if kind == CaveField.Mark.STOMP else 1.6
 		var disc := CylinderMesh.new()
 		disc.top_radius = radius
 		disc.bottom_radius = radius
@@ -388,6 +394,7 @@ func mark(kind: int, at: Vector3, yaw: float, wait: int) -> void:
 	match kind:
 		CaveField.Mark.WEB: Sfx.play("arana_aviso", at, -4, 1.3, 45)
 		CaveField.Mark.CHARGE: Sfx.play("arana_grande", at, 2, 1, 80)
+		CaveField.Mark.STOMP: Sfx.play("arana_grande", at, 1, 0.75, 80)
 
 
 func _clear_marks() -> void:
@@ -412,10 +419,38 @@ func _update_marks() -> void:
 			Sfx.play("tela", root.global_position, -1, 1, 45)
 		elif m[3] == CaveField.Mark.CHARGE:
 			Sfx.play("embestida", root.global_position, 2, 1, 80)
+		elif m[3] == CaveField.Mark.STOMP:
+			_send_wave(root.global_position)
 		_marks.erase(m)
 		var t := root.create_tween()
 		t.tween_property(root, "scale", Vector3(1, 1, 1) if m[3] == CaveField.Mark.CHARGE else Vector3(1.15, 1, 1.15), 0.35)
 		t.tween_callback(root.queue_free)
+
+
+## La onda que sale del pisoton, a la misma velocidad que la del servidor: hay que saltarla cuando llega.
+func _send_wave(at: Vector3) -> void:
+	Sfx.play("pisoton", at, 3, 1, 80)
+	Gamepad.rumble(0.3, 0.7, 0.25)
+	const SECONDS := CaveField.WAVE_REACH / CaveField.WAVE_SPEED
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = at
+	for part: Array in [[0.5, 0.95, 0.0], [0.25, 0.5, 0.35]]: # un muro bajo de luz y otro, mas tenue, detras
+		var wall := CylinderMesh.new()
+		wall.top_radius = 1
+		wall.bottom_radius = 1
+		wall.height = part[0]
+		wall.radial_segments = 48
+		wall.cap_top = false
+		wall.cap_bottom = false
+		var ring := AbilityFx._piece(wall, AbilityFx._shine(WAVE, part[1]))
+		ring.position.y = part[0] / 2
+		root.add_child(ring)
+		var t := ring.create_tween()
+		t.set_parallel()
+		t.tween_method(func(r: float) -> void: ring.scale = Vector3(maxf(0.05, r - part[2]), 1, maxf(0.05, r - part[2])), 0.0, CaveField.WAVE_REACH, SECONDS)
+		t.tween_property(ring, "transparency", 1.0, 0.3).set_delay(SECONDS - 0.3)
+	root.create_tween().tween_callback(root.queue_free).set_delay(SECONDS + 0.05)
 
 
 ## Llamar una vez por fotograma. motor: el tuyo, o null fuera del mundo.

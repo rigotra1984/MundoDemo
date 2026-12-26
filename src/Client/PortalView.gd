@@ -19,6 +19,8 @@ var _light := OmniLight3D.new()
 var _motes := CPUParticles3D.new()
 var _hum := AudioStreamPlayer3D.new()
 var _name := Label3D.new()
+var _flash := 0.0 # 1 recien salido alguien, y baja a 0
+var _ring: MeshInstance3D
 
 
 func _init(of: Portal) -> void:
@@ -75,7 +77,48 @@ func _ready() -> void:
 	add_child(_name)
 
 
-func _process(_delta: float) -> void:
+## Alguien sale de un salto: la membrana lo escupe con un fogonazo, un aro que se abre y un puñado de chispas.
+func burst() -> void:
+	_flash = 1
+	var out := global_transform * Vector3(0, Portal.INNER.y * 0.4, -0.3)
+	Sfx.play("portal_cruzar", out, 0, 1.25)
+	Sfx.play("impulso", out, -4)
+	if not _ring:
+		var hoop := TorusMesh.new()
+		hoop.inner_radius = 0.9
+		hoop.outer_radius = 1.0
+		hoop.rings = 32
+		hoop.ring_segments = 6
+		_ring = AbilityFx._piece(hoop, AbilityFx._shine(portal.color.lightened(0.45), 0.8))
+		_ring.rotation.x = PI / 2
+		add_child(_ring)
+	var sparks := CPUParticles3D.new()
+	sparks.mesh = _motes.mesh
+	sparks.amount = 40
+	sparks.one_shot = true
+	sparks.explosiveness = 0.95
+	sparks.lifetime = 0.9
+	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	sparks.emission_box_extents = Vector3(0.9, 1.2, 0.1)
+	sparks.direction = Vector3(0, 0.35, -1)
+	sparks.spread = 35
+	sparks.gravity = Vector3.DOWN * 6
+	sparks.initial_velocity_min = 2.5
+	sparks.initial_velocity_max = 6.5
+	sparks.position = Vector3(0, Portal.INNER.y * 0.4, -0.2)
+	add_child(sparks)
+	sparks.emitting = true
+	sparks.finished.connect(sparks.queue_free)
+
+
+func _process(delta: float) -> void:
+	_flash = maxf(0, _flash - delta * 1.5)
+	if _ring:
+		_ring.visible = _flash > 0
+		_ring.position = Vector3(0, Portal.INNER.y * 0.42, -0.2 - 2.4 * (1 - _flash))
+		_ring.scale = Vector3.ONE * (0.6 + 1.3 * (1 - _flash))
+		_ring.transparency = 1 - _flash
+	_light.light_energy = 2.2 + 7 * _flash
 	var camera := get_viewport().get_camera_3d()
 	if not camera:
 		return
@@ -89,7 +132,7 @@ func _process(_delta: float) -> void:
 		_hum.playing = near and open
 	_name.visible = far < CLOSE * 1.8
 	var close := clampf((CLOSE * 1.6 - far) / CLOSE, 0, 1)
-	portal.stir(close if open else 0.0)
+	portal.stir(maxf(close, _flash) if open else 0.0)
 	_hum.pitch_scale = 0.9 + 0.25 * close
 	if _name.visible:
 		var line := ""

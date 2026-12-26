@@ -9,7 +9,7 @@ const BOT := "bot"
 const FOE := "araña"
 const NEAR := 4.5       # lo que se separa de la persona a la que sigue
 const AHEAD := 1.0      # lo que puede adelantarla
-const LANE := 2.7       # lo que ocupa la embestida, a cada lado
+const LANE := CaveField.QUEEN_RADIUS + 1.2       # lo que ocupa la embestida, a cada lado
 
 var stage := 0
 var in_nests := 0
@@ -24,6 +24,11 @@ var _runner := RaceBrain.new()
 var _leads := false     # no espera a nadie: es el cliente de las pruebas
 var _queen: Object      # la araña grande, tal como se ve
 var _lane_side := 0.0
+var _wave_from := 0     # tick en que salio la onda del ultimo pisoton, o 0
+var _wave_at: Vector3
+var _stomping := false
+var _jumps_well := 1.0
+var _will_jump := false
 var _place_runner := false # ha hecho otra cosa: que busque por donde seguir
 
 
@@ -35,6 +40,8 @@ func begin(field: CaveField, level: int, id: int, leads: bool) -> void:
 	side = BOT
 	_leads = leads
 	_party = 0
+	_wave_from = 0
+	_jumps_well = [0.7, 0.85, 0.95][clampi(level, 0, 2)]
 	_prey = 0
 	_threat = 0
 	_noticed.clear()
@@ -99,6 +106,7 @@ func think(m: PlayerMotor) -> PlayerInput:
 		if m.charge > 0:
 			input.buttons |= PlayerInput.PUSH
 		return input
+	_jump_wave(input, m)
 	if _queen and _dodges_queen(input, m) or _reacts(input, m):
 		return input
 
@@ -128,7 +136,7 @@ func _watch_step(input: PlayerInput, m: PlayerMotor) -> void:
 		return
 	var here := m.global_position
 	var step := Basis(Vector3.UP, input.yaw) * Vector3(0, 0, -input.move_z)
-	if not _safe(m, here + step * 0.6):
+	if not _safe(m, here + step * 0.6) or _hazard_ahead(m, step):
 		input.move_z = 0
 
 
@@ -172,6 +180,7 @@ func _cross_traps(m: PlayerMotor, input: PlayerInput) -> PlayerInput:
 		if not _leads and _field.progress(here) > _farthest() + AHEAD:
 			_place_runner = true
 			return input
+	_runner.crowd = crowd
 	return _runner.think(m)
 
 
@@ -252,6 +261,24 @@ func _advance(input: PlayerInput, m: PlayerMotor) -> void:
 
 # ---------- La araña grande ----------
 
+## Salta la onda del pisoton cuando le va a llegar a los pies.
+func _jump_wave(input: PlayerInput, m: PlayerMotor) -> void:
+	var now: bool = _queen != null and _queen.act == Fauna.Act.STOMP
+	if _stomping and not now and _queen:
+		_wave_from = _ticks
+		_wave_at = _queen.position
+		_will_jump = randf() < _jumps_well
+	_stomping = now
+	if _wave_from == 0 or not _will_jump or not m.grounded:
+		return
+	var reach := (_ticks - _wave_from) * Protocol.DT * CaveField.WAVE_SPEED
+	var far := _flat(m.global_position - _wave_at).length()
+	if reach > far + 0.5:
+		_wave_from = 0
+	elif far - reach < CaveField.WAVE_SPEED * 0.2 and far < CaveField.WAVE_REACH:
+		input.buttons |= PlayerInput.JUMP
+
+
 ## Fuera de su camino.
 func _dodges_queen(input: PlayerInput, m: PlayerMotor) -> bool:
 	if _queen.act != Fauna.Act.WARN and _queen.act != Fauna.Act.ATTACK:
@@ -266,7 +293,7 @@ func _dodges_queen(input: PlayerInput, m: PlayerMotor) -> bool:
 		return false
 	for i in _field.columns.size(): # con una columna sana delante ya esta a cubierto
 		var c := _flat(_field.columns[i].at - _queen.position)
-		if not broken[i] and c.dot(way) > 0 and c.dot(way) < along and (c - way * c.dot(way)).length() < 1.6:
+		if not broken[i] and c.dot(way) > 0 and c.dot(way) < along and (c - way * c.dot(way)).length() < 1.5:
 			return false
 	if _lane_side == 0:
 		var right := way.cross(Vector3.UP)

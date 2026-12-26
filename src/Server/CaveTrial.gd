@@ -159,6 +159,9 @@ func _cases() -> void:
 	_weaver()
 	_queen()
 	_on_the_edge()
+	_bodies()
+	_stomp()
+	_rain()
 	_sinking()
 	_comes_back()
 	_scale()
@@ -400,6 +403,73 @@ func _queen() -> void:
 		if not _mode.enemies.broken.has(true):
 			break
 	_check(not _mode.enemies.broken.has(true), "si se acaban las columnas, vuelven a salir")
+
+
+## Nadie pasa por dentro de otro, salvo de quien no estorba.
+func _bodies() -> void:
+	_new_game(2)
+	var a := _mode.players[0]
+	var b := _mode.players[1]
+	var nearest := INF
+	for solid: bool in [true, false]:
+		_put(a, Vector3(0, 0, 2))
+		_put(b, Vector3(0, 0, 0))
+		nearest = INF
+		if solid:
+			_check(b.is_soft(), "quien acaba de aparecer no estorba")
+		for i in 60:
+			var input := PlayerInput.new()
+			input.move_z = 1
+			if solid:
+				input.crowd = [Crowd.Body.at(b.id, b.motor.global_position)]
+			a.motor.simulate(input)
+			nearest = minf(nearest, a.motor.global_position.distance_to(b.motor.global_position))
+		_check((nearest > PlayerMotor.BODIES_APART - 0.05) == solid, "dos personajes chocan: %.2f m" % nearest if solid else "y a quien no estorba se le atraviesa")
+
+
+## El pisoton: tira a quien esta en el suelo y no a quien salta.
+func _stomp() -> void:
+	for jumps: bool in [false, true]:
+		_new_game(1)
+		_mode.stage = QUEEN
+		_mode.enemies.reset(QUEEN, 1)
+		_mode.enemies.wake_queen()
+		var p := _mode.players[0]
+		var e := _mode.enemies.queen()
+		e.position = _mode.field.center + Vector3(0, 0, -7)
+		e.mood = Mood.STOMP
+		e.act = Fauna.Act.STOMP
+		e.until = _server._tick + EnemySim.STOMP_WARN
+		_put(p, Vector3(6, 0, -184))
+		p.motor.shield = 0
+		_tick(EnemySim.STOMP_WARN)
+		var before := p.motor.pushes
+		for i in 80:
+			var input := PlayerInput.new()
+			if jumps and i == 28:
+				input.buttons = PlayerInput.JUMP
+			_move(p, input)
+			_tick(1)
+		_check((p.motor.pushes == before) == jumps, "la onda del pisotón no toca a quien salta" if jumps else "la onda del pisotón tira a quien tiene los pies en el suelo")
+
+
+## Desde la segunda fase caen telas del techo encima de cada uno, con aviso.
+func _rain() -> void:
+	_new_game(2)
+	_mode.stage = QUEEN
+	_mode.enemies.reset(QUEEN, 2, 2)
+	_mode.enemies.wake_queen()
+	_check(_mode.enemies.phase == 2, "al repetir, la araña empieza en la fase a la que se llegó")
+	var a := _mode.players[0]
+	var b := _mode.players[1]
+	_put(a, Vector3(7, 0, -170))
+	_put(b, Vector3(-7, 0, -170))
+	_mode.enemies._call_rain(_mode.people())
+	var webs := _mode.enemies._webs.size()
+	_put(b, Vector3(-7, 0, -174))
+	_mode.enemies.queen().until = _server._tick + 10000
+	_tick(EnemySim.RAIN_WARN + 1)
+	_check(webs == 2 and a.motor.slow > 0 and b.motor.slow == 0, "las telas del techo atrapan a quien no se aparta")
 
 
 ## En el filo de la sala, con medio cuerpo fuera: la araña lo ve y un bot sabe volver.

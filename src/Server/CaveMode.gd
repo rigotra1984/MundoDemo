@@ -169,7 +169,7 @@ func _on_countdown() -> void:
 	_most = players.size()
 	_kept.clear()
 	_combat.forget()
-	enemies.reset(stage, players.size())
+	enemies.reset(stage, players.size(), mini(enemies.phase, CaveField.PHASES - 1)) # lo ganado a la araña no se pierde entero
 	for i in players.size():
 		var p := players[i]
 		var loading := _seats[p.id].loading

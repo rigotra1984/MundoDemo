@@ -191,19 +191,24 @@ func think(m: PlayerMotor) -> PlayerInput:
 				_leap(input, m, step.at + _lane) # salto un tronco: que no se pase de largo
 			if m.grounded and _bar_coming(m):
 				input.buttons |= PlayerInput.JUMP
-			if m.grounded and _flat(step.at + _lane - here).length() < 0.6:
+			if m.grounded and _flat(step.at + _lane - here).length() < _reach(step.at + _lane):
 				_at += 1
 		Move.JUMP:
 			_leap(input, m, step.at + _aim)
 		Move.RIDE:
 			_ride(input, m, step.at)
 		Move.CROSS:
-			if _flat(step.at - here).length() < 0.6:
+			if _flat(step.at - here).length() < _reach(step.at):
 				_at += 1
 			elif _crossing or _since > WAIT_PATIENCE / 2 or _dares(m, step.at):
 				_crossing = true # ya lanzado, no se para a medias
 				_go(input, here, step.at)
 	return input
+
+
+## A que distancia vale haber llegado: si otro ocupa el sitio, a su lado.
+func _reach(spot: Vector3) -> float:
+	return 1.5 if crowd.any(func(b: Crowd.Body) -> bool: return b.position.distance_to(spot) < 1.0) else 0.6
 
 
 static func _landed(m: PlayerMotor, target: Vector3) -> bool:
@@ -300,6 +305,7 @@ func _way_is_clear(m: PlayerMotor, target: Vector3) -> bool:
 	var to := target - m.global_position
 	var step := to.normalized() * PlayerMotor.RUN_SPEED * Protocol.DT
 	var hammers := _near_path(Obstacle.Type.PENDULUM, m.global_position, target, 3)
+	hammers.append_array(_near_path(Obstacle.Type.HAZARD, m.global_position, target, 3))
 	for t in int(to.length() / step.length()) + 8:
 		for late: int in [0, 3, 6]: # con margen: no arranca a tope desde el primer tick
 			for h in hammers:

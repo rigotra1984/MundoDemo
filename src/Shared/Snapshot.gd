@@ -1,6 +1,8 @@
 class_name Snapshot
 ## La "foto" que el servidor manda a cada jugador 20 veces por segundo.
 
+const SOFT := 0x80 # comparte byte con el gesto
+
 ## Como se ve OTRO jugador: menos datos que los tuyos, solo lo necesario para dibujarlo.
 class Remote:
 	var id := 0
@@ -8,6 +10,7 @@ class Remote:
 	var yaw := 0.0
 	var pitch := 0.0
 	var anim := 0
+	var soft := false # se le puede atravesar: ver ServerPlayer.is_soft
 
 ## Una trampa que puedes ver. Van en la foto, y no en un mensaje aparte, para que quien llega tarde o vuelve de
 ## otro mapa las tenga sin mas, y para no contarle a nadie las que aun no ha visto.
@@ -36,7 +39,7 @@ func pack() -> PackedByteArray:
 		b.put_float(o.position.z)
 		b.put_half(o.yaw)
 		b.put_half(o.pitch)
-		b.put_u8(o.anim)
+		b.put_u8(o.anim | (SOFT if o.soft else 0))
 	b.put_u8(traps.size())
 	for t in traps:
 		b.put_u16(t.id)
@@ -60,7 +63,9 @@ static func unpack(data: PackedByteArray) -> Snapshot:
 		o.position = Vector3(b.get_float(), b.get_float(), b.get_float())
 		o.yaw = b.get_half()
 		o.pitch = b.get_half()
-		o.anim = b.get_u8()
+		var look := b.get_u8()
+		o.anim = look & ~SOFT
+		o.soft = look & SOFT != 0
 		s.others.append(o)
 	for i in b.get_u8():
 		var t := Trap.new()

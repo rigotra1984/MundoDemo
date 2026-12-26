@@ -214,6 +214,8 @@ func _travel(input: PlayerInput, m: PlayerMotor, goal: Vector3) -> void:
 	input.move_z = 1 if absf(angle_difference(_yaw, atan2(-way.x, -way.z))) < 1.0 else 0
 	if input.move_z != 0 and _trap_ahead(_here, _facing(_yaw)):
 		input.move_x = 1 if (_ticks / 40) % 2 else -1
+	if input.move_z != 0 and _hazard_ahead(m, _facing(_yaw)):
+		input.move_z = 0
 	_unstick(input, m)
 
 

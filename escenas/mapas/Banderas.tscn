@@ -29,6 +29,7 @@
 [ext_resource type="PackedScene" path="res://escenas/props/MontanaA.tscn" id="MontanaA"]
 [ext_resource type="PackedScene" path="res://escenas/props/MontanaB.tscn" id="MontanaB"]
 [ext_resource type="PackedScene" path="res://escenas/props/MontanaC.tscn" id="MontanaC"]
+[ext_resource type="Script" path="res://src/Shared/Hazard.gd" id="trampa"]
 
 [sub_resource type="BoxShape3D" id="largo"]
 size = Vector3(2, 80, 200)
@@ -917,3 +918,22 @@ transform = Transform3D(1.9040, 0, 0.6068, 0, 1.9984, 0, -0.6068, 0, 1.9040, 144
 
 [node name="Montana16" parent="Horizonte" instance=ExtResource("MontanaA")]
 transform = Transform3D(0.5738, 0, 1.5287, 0, 1.6329, 0, -1.5287, 0, 0.5738, 181.61, -1, -54.73)
+
+[node name="Trampas" type="Node3D" parent="."]
+
+[node name="PezDelPuente" type="StaticBody3D" parent="Trampas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+script = ExtResource("trampa")
+kind = 4
+area = Vector2(1, 8)
+above_water = 3.2
+type = 4
+period = 3.0
+
+[node name="LaserDelTunel" type="StaticBody3D" parent="Trampas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 39)
+script = ExtResource("trampa")
+kind = 2
+area = Vector2(1, 3.3)
+type = 4
+period = 3.4

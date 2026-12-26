@@ -84,11 +84,14 @@ func _step(tick: int) -> int:
 	var seen: Array[FightBrain.Rival] = []
 	for p in _pair:
 		seen.append(FightBrain.Rival.of(p.id, str(p.id), p.motor))
+	var bodies: Array[Crowd.Body] = []
+	for p in _pair:
+		bodies.append(Crowd.Body.at(p.id, p.motor.global_position))
 	for p in _pair:
 		var brain: FightBrain = p.brain
 		brain.rivals = seen
 		brain.traps = _combat.traps_for(p, str(p.id))
-		p.motor.simulate(brain.think(p.motor))
+		GameServer.think_and_move(p, bodies)
 		_combat.add(p)
 	_combat.step(tick, _pair, func(p: ServerPlayer) -> String: return str(p.id))
 	var fallen := _pair.map(func(p: ServerPlayer) -> bool: return p.motor.swimming or _arena.is_out(p.motor.global_position))

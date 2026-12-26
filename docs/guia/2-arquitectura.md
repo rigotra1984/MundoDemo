@@ -35,9 +35,10 @@ flowchart TB
     subgraph Shared["src/Shared: las reglas comunes"]
         NA["NetApi<br/>mensajes"]
         PM["PlayerMotor<br/>física"]
-        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, RaceTrack, Arena, FlagField, HenYard, DominionField, ControlZone, CaveField, PracticeZone, Podium, Portal, Door: mapa"]
+        TE["Terrain, Cave, WaterVolume, Prop,<br/>Obstacle, Hazard, SeaRocks, RaceTrack, Arena, FlagField, HenYard, DominionField, ControlZone, CaveField, PracticeZone, Podium, Portal, Door: mapa"]
         BO["BotBrain, RaceBrain, FightBrain, FlagBrain, HenBrain, DominionBrain, CaveBrain<br/>lo que pulsa un bot"]
         DA["PlayerInput, Snapshot, Fauna, CharacterData<br/>datos que viajan"]
+        CR["Crowd<br/>contra quién se choca"]
         AW["Awards<br/>la tabla de premios"]
     end
     Main --> GC

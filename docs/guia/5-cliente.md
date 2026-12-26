@@ -84,7 +84,7 @@ Los obstáculos hacen lo mismo: el modelo va aparte de la colisión y `Obstacle.
 
 ## El barquero
 
-`Ferryman` va montado en el dibujo de la balsa. Es solo decorado: no choca ni pasa por el servidor, y todos lo ven casi igual porque se guía por el mismo reloj. Rema con dos clips hechos por código (`gestos/remar_der` y `remar_izq`) y el remo se coloca cada fotograma entre sus dos manos. Es un buen modelo para otros personajes de adorno: `CharacterVisual.play_clip` reproduce cualquier clip sin tocar las animaciones de los jugadores.
+`Ferryman` va montado en el dibujo de la balsa, pero no en el del columpio de la cueva. Es solo decorado: no choca ni pasa por el servidor, y todos lo ven casi igual porque se guía por el mismo reloj. Rema con dos clips hechos por código (`gestos/remar_der` y `remar_izq`) y el remo se coloca cada fotograma entre sus dos manos. Es un buen modelo para otros personajes de adorno: `CharacterVisual.play_clip` reproduce cualquier clip sin tocar las animaciones de los jugadores.
 
 ## Viajar a otro mapa
 
@@ -92,7 +92,17 @@ Los obstáculos hacen lo mismo: el modelo va aparte de la colisión y `Obstacle.
 
 En la Copa se va de un mapa a otro sin pasar por el valle: `Journey.go` cambia uno por otro cuando la pantalla ya lo tapa todo (`covered`), y no la quita hasta que se acaba el tiempo de ver la clasificación.
 
+Al volver, la cámara empieza de frente al portal y te ve salir de un salto, con un estallido de su color (`PortalView.burst` y `FollowCamera.swing`). Los que estén cerca también lo ven. Si mueves la cámara, deja de girar sola.
+
 El valle no se descarga nunca. `Ambience` y los pasos preguntan `Terrain.contains()` para no buscar hierba o cueva donde no las hay.
+
+## Hierba, algas y peces
+
+- **`Greenery`** siembra hierba, flores, arbustos, algas y guijarros en cada mapa de su tabla `MAPS`. Lanza rayos al suelo para saber dónde: nada sale en caminos, tarimas ni piedra. Se dibuja por trozos con `MultiMesh`, y los lejanos no se pintan. En consola siembra menos.
+- **`shaders/hierba.gdshader`** la mueve con el viento y la hace desaparecer poco a poco con la distancia.
+- **`Shoals`** son bancos de peces que huyen de ti. Los que saltan y hacen tropezar son otra cosa: `Hazard`.
+
+Nada de esto choca ni pasa por el servidor.
 
 ## El fantasma
 
@@ -144,7 +154,7 @@ En contrarreloj, `Ghost` graba tu vuelta 10 veces por segundo y la guarda si es 
 
 `CaveView` guarda lo que dice el servidor y dibuja los cristales de los caídos, las columnas rotas y las marcas en el suelo de cada ataque. Las arañas son de `AnimalVisual`.
 
-- **Cada ataque se anuncia de tres formas:** la postura de la araña, un sonido y una marca que se llena hasta el golpe. No depende solo del color: la tela es un círculo y la embestida, una franja.
+- **Cada ataque se anuncia de tres formas:** la postura de la araña, un sonido y una marca que se llena hasta el golpe. No depende solo del color: la tela es un círculo, la embestida una franja y el pisotón un anillo que se abre por el suelo.
 - **`CaveCompass`** señala el cristal de cada compañero caído, con la distancia, aunque no se vea.
 - **Marcador y resumen:** en `Hud`, como los demás modos.
 - **`Ambience.deep`** oscurece esta cueva, que está fuera del valle.
