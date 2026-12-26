@@ -351,6 +351,10 @@ func show_chat(line: String) -> void:
 
 Para un chat completo faltan un campo donde escribir (el juego no debe moverse mientras escribes), varias líneas, un límite de mensajes por segundo y un botón del mando.
 
+## Exportar para Windows
+
+`./scripts/windows.sh` deja `build/windows/ValleDelLago.exe`. Si falla, mira `build/windows/exportar.log`. Lo que se exporta está en `export_presets.cfg`.
+
 ## Empaquetar para PS4
 
 Con Docker en marcha, `./scripts/ps4-godot.sh`. Detalles en [ps4-viabilidad.md](../ps4-viabilidad.md).

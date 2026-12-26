@@ -8,6 +8,7 @@ Demo de MMO en Godot 4.7.2 con GDScript, para PC y PS4 homebrew. Cliente y servi
 - Equilibrio entre clases, si tocas habilidades, empujones o los bots que pelean (menos de un minuto): `./scripts/torneo.sh`
 - Equilibrio de Dominio, si tocas su mapa, sus puntos o el reparto de sus bots (algo más de un minuto): `./scripts/dominio.sh`
 - Servidor: `godot --headless --path . -- --server` · Bot: `godot --headless --path . -- --bot`
+- Ejecutable de Windows (sin Docker; la primera vez descarga 1,2 GB): `./scripts/windows.sh`
 - Paquete de PS4 (Docker; la primera vez, unos 20 min): `./scripts/ps4-godot.sh`
 - `godot` puede no estar en el PATH. En este Mac está en `~/.cache/mundodemo-ps4/godot472/Godot.app/Contents/MacOS/Godot`.
 - Al ejecutar el juego a mano, pasa `--data=<carpeta temporal>`: si no, escribes en los personajes reales del usuario.

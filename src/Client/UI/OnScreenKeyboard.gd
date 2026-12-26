@@ -43,7 +43,7 @@ func _ready() -> void:
 	_key(last, "Listo", _close)
 	_link_focus(rows)
 
-	box.add_child(Ui.label("Cruz escribir   Cuadrado borrar   %sOptions listo" % ("" if _is_address else "Triángulo mayúsculas   "), 14, Ui.MUTED))
+	box.add_child(Ui.label(Gamepad.text("{a} escribir   {x} borrar   %s{start} listo" % ("" if _is_address else "{y} mayúsculas   ")), 14, Ui.MUTED))
 	_refresh()
 	_letters[0].grab_focus()
 
