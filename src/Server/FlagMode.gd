@@ -245,6 +245,11 @@ func _on_result() -> void:
 	_tell()
 
 
+func _deeds(p: ServerPlayer) -> Dictionary:
+	var team := _seats[p.id].team
+	return {bandera = _seats[p.id].captures, banderas_cero = int(winner() == team and score[FlagField.rival_of(team)] == 0)}
+
+
 func winner() -> int:
 	return 0 if score[1] == score[2] else 1 if score[1] > score[2] else 2
 

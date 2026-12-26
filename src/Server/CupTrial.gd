@@ -44,6 +44,7 @@ func _person(finished: Array[String] = ["circuito", "gallinero", "arena"]) -> Se
 	p.character = CharacterData.random("Prueba%d" % p.id)
 	p.character.id = str(p.id)
 	p.character.finished = finished
+	p.account = p.character.id
 	_enter(p)
 	return p
 
@@ -396,6 +397,9 @@ func _again() -> void:
 		_maker._on_rematch(a.id)
 		_to_next(cup)
 	_check(cup._again.is_empty(), "entre rondas no hay revancha")
+	var prizes: Array = _maker._store.awards(a.account)
+	_check(prizes.has("aspirante") and _maker._store.counts(a.account).copa == [1, 1], "terminar la Copa se apunta, una sola vez")
+	_check(prizes.has("capa_copa") == (a.character.records.get(CupPlan.RECORD, 0) > 0), "y ganarla, solo a quien la gana")
 	_tick(Cup.PODIUM_SECONDS * 60 + 2)
 	_maker._on_rematch(a.id)
 	_tick(Cup.AGAIN_SECONDS * 60 + 2)

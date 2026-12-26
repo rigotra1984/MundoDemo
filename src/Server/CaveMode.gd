@@ -139,6 +139,10 @@ func _completed(_p: ServerPlayer) -> bool:
 	return won
 
 
+func _deeds(_p: ServerPlayer) -> Dictionary:
+	return {cueva = int(won), cueva_solo = int(won and _most == 1)}
+
+
 func _playing(p: ServerPlayer) -> bool:
 	return not _seats[p.id].down and not _seats[p.id].loading
 

@@ -117,6 +117,12 @@ func ranking() -> Array[ServerPlayer]:
 	return _order()
 
 
+func _deeds(p: ServerPlayer) -> Dictionary:
+	if alone:
+		return {oleada = _bout}
+	return {arena_ganada = int(_winner != "" and _winner == _side(p))} # en el resultado, quien gana el combate
+
+
 func stand() -> Transform3D:
 	return arena.seat(0)
 

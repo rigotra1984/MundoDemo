@@ -12,6 +12,7 @@ enum Join { SOLO, BOTS, SEEK }
 signal login_received(peer: int, version: int, token: String)
 signal create_received(peer: int, character: CharacterData)
 signal delete_received(peer: int, id: String)
+signal restyle_received(peer: int, character: CharacterData)
 signal enter_received(peer: int, id: String)
 signal leave_received(peer: int)
 signal input_received(peer: int, data: PackedByteArray)
@@ -31,6 +32,9 @@ signal follow_received(peer: int)
 	if _serves(): create_received.emit(_sender(), CharacterData.from_dict(character))
 @rpc("any_peer") func ToServerDelete(id: String) -> void:
 	if _serves(): delete_received.emit(_sender(), id)
+## Otro aspecto para un personaje que ya existe. El nombre y la clase no se miran.
+@rpc("any_peer") func ToServerRestyle(character: Dictionary) -> void:
+	if _serves(): restyle_received.emit(_sender(), CharacterData.from_dict(character))
 @rpc("any_peer") func ToServerEnter(id: String) -> void:
 	if _serves(): enter_received.emit(_sender(), id)
 @rpc("any_peer") func ToServerLeave() -> void:
@@ -69,6 +73,7 @@ signal follow_received(peer: int)
 func send_login(token: String) -> void: _send(1, ToServerLogin, [Protocol.VERSION, token])
 func send_create(c: CharacterData) -> void: _send(1, ToServerCreate, [c.to_dict()])
 func send_delete(id: String) -> void: _send(1, ToServerDelete, [id])
+func send_restyle(c: CharacterData) -> void: _send(1, ToServerRestyle, [c.to_dict()])
 func send_enter(id: String) -> void: _send(1, ToServerEnter, [id])
 func send_leave() -> void: _send(1, ToServerLeave, [])
 func send_call_out(what: int) -> void: _send(1, ToServerCall, [what])
@@ -85,6 +90,7 @@ func send_ping() -> void: _delayed(_send.bind(1, ToServerPing, [Time.get_ticks_m
 
 # ---------- Servidor -> Cliente ----------
 signal characters_received(list: Array)
+signal awards_received(owned: Array, counts: Dictionary, fresh: Array)
 signal error_received(message: String)
 signal entered_world(id: int, position: Vector3, yaw: float, tick: int)
 signal left_world
@@ -123,6 +129,7 @@ signal cave_news_received(what: int, who: String)
 signal cave_mark_received(kind: int, at: Vector3, yaw: float, ticks: int)
 
 @rpc func ToClientCharacters(list: Array) -> void: characters_received.emit(list)
+@rpc func ToClientAwards(owned: Array, counts: Dictionary, fresh: Array) -> void: awards_received.emit(owned, counts, fresh)
 @rpc func ToClientError(message: String) -> void: error_received.emit(message)
 @rpc func ToClientEntered(id: int, pos: Vector3, yaw: float, tick: int) -> void: entered_world.emit(id, pos, yaw, tick)
 @rpc func ToClientLeft() -> void: left_world.emit()
@@ -170,6 +177,8 @@ signal cave_mark_received(kind: int, at: Vector3, yaw: float, ticks: int)
 	_delayed(func() -> void: pong_received.emit(Time.get_ticks_msec() - sent_at))
 
 func send_characters(peer: int, list: Array[Dictionary]) -> void: _send(peer, ToClientCharacters, [list])
+## Los premios de tu cuenta: los ids que tienes; lo que llevas hecho, hecho -> [suma, lo mas de una vez]; y los nuevos.
+func send_awards(peer: int, owned: Array, counts: Dictionary, fresh: Array) -> void: _send(peer, ToClientAwards, [owned, counts, fresh])
 func send_error(peer: int, message: String) -> void: _send(peer, ToClientError, [message])
 func send_entered(peer: int, pos: Vector3, yaw: float, tick: int) -> void: _send(peer, ToClientEntered, [peer, pos, yaw, tick])
 func send_left(peer: int) -> void: _send(peer, ToClientLeft, [])

@@ -90,6 +90,7 @@ func _begin(net: NetApi, data_dir: String) -> void:
 	net.login_received.connect(_on_login)
 	net.create_received.connect(_on_create)
 	net.delete_received.connect(_on_delete)
+	net.restyle_received.connect(_on_restyle)
 	net.enter_received.connect(_on_enter)
 	net.leave_received.connect(_on_leave)
 	net.input_received.connect(_on_input)
@@ -124,6 +125,7 @@ func _on_login(peer: int, version: int, token: String) -> void:
 	if token.length() < 16 or token.length() > 128 or s.player:
 		return
 	s.account = CharacterStore.account_from_token(token)
+	_matches.awards.look_back(s.account)
 	_send_list(peer)
 
 
@@ -134,6 +136,7 @@ func _send_list(peer: int) -> void:
 	var list: Array[Dictionary] = []
 	for c in _store.list(account):
 		list.append(c.to_dict())
+	_matches.awards.tell(peer, account)
 	_net.send_characters(peer, list)
 
 
@@ -150,11 +153,33 @@ func _on_create(peer: int, c: CharacterData) -> void:
 		_net.send_error(peer, error)
 		return
 
+	Awards.strip(c, CharacterData.new(), _store.awards(account))
 	c.id = Platform.random_hex(16)
 	c.name = c.name[0].to_upper() + c.name.substr(1).to_lower()
 	_store.add(account, c)
 	print("[servidor] Personaje creado: %s (%s)" % [c.name, CharacterOptions.CLASSES[c.kind].name])
 	_send_list(peer)
+
+
+## Cambiar el aspecto de un personaje. Lo que no sea de su cuenta se queda como estaba.
+func _on_restyle(peer: int, wanted: CharacterData) -> void:
+	var account := _account(peer)
+	if account == "":
+		return
+	if _in_world(wanted.id):
+		_net.send_error(peer, "Ese personaje está dentro del mundo.")
+		return
+	for c in _store.list(account):
+		if c.id != wanted.id:
+			continue
+		var refused := Awards.strip(wanted, c, _store.awards(account))
+		for field: String in ["skin", "hair", "cloth", "cape", "cape_style", "head_gear", "height", "title", "emotes"]:
+			c.set(field, wanted.get(field))
+		_store.save()
+		_send_list(peer)
+		if refused:
+			_net.send_error(peer, "Eso aún no lo has ganado.")
+		return
 
 
 func _on_delete(peer: int, id: String) -> void:
@@ -205,6 +230,7 @@ func _on_enter(peer: int, id: String) -> void:
 	var p := ServerPlayer.new()
 	p.id = peer
 	p.character = c
+	p.account = account
 	var pos := c.position if c.has_position else _spawn + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
 	_add_motor(p, Transform3D(Basis(Vector3.UP, c.yaw if c.has_position else _spawn_yaw), pos))
 
@@ -298,6 +324,8 @@ func _on_input(peer: int, data: PackedByteArray) -> void:
 		if input.seq <= p.last_received:
 			continue # repetido o viejo
 		p.last_received = input.seq
+		if input.emote > 0 and not Awards.can_use(Awards.Type.EMOTE, input.emote - 1, _store.awards(p.account)):
+			input.emote = 0 # un cliente manipulado
 		p.pending.append(input)
 		if p.pending.size() > MAX_PENDING:
 			p.pending.pop_front()

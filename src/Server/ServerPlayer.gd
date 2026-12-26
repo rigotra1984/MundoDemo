@@ -5,6 +5,7 @@ class_name ServerPlayer
 ## El peer de su dueño o, si es un bot, un numero negativo.
 var id := 0
 var character: CharacterData
+var account := "" # de quien es; los bots no tienen
 var motor: PlayerMotor
 var brain: BotBrain # solo los bots
 

@@ -136,7 +136,7 @@ func think(m: PlayerMotor) -> PlayerInput:
 	if _wait > 0:
 		_wait -= 1
 		if _party and _wait == 0:
-			input.emote = 1 + randi() % Emotes.ALL.size()
+			input.emote = 1 + randi() % Emotes.FREE
 		return input
 	if _trips >= 0: # ha pedido volver: quieto hasta que lo muevan
 		if m.trips == _trips and _since < Protocol.TICK_RATE * 2:

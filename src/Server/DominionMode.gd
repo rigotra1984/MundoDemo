@@ -14,6 +14,7 @@ const N := DominionField.News
 ## Lo de cada jugador, ademas de lo de TeamMatch.
 class Seat extends TeamMatch.TeamSeat:
 	var captures := 0
+	var all_three := false # su equipo ha tenido las tres zonas a la vez
 	var ticks := 0     # dentro de alguna zona
 	var zone := -1     # si es un bot, a cual va...
 	var until := 0     # ...y hasta cuando no cambia de idea
@@ -131,6 +132,9 @@ func _step_zone(i: int, people_in: Array) -> void:
 		for p: ServerPlayer in people_in: # si ha cambiado de manos, todos los de dentro son del mismo equipo
 			(_seats[p.id] as Seat).captures += 1
 		_announce(N.TAKEN, i, z.owner, people_in[0] if people_in.size() == 1 else null)
+		if status.all(func(o: ControlZone.Status) -> bool: return o.owner == z.owner):
+			for s: Seat in _seats.values():
+				s.all_three = s.all_three or s.team == z.owner
 		if extra:
 			earned[z.owner] = (points(z.owner) + 1) * Protocol.TICK_RATE
 			finish()
@@ -167,6 +171,10 @@ func winner() -> int:
 
 func _on_extra() -> void:
 	_announce(N.SUDDEN, 0, 0, null)
+
+
+func _deeds(p: ServerPlayer) -> Dictionary:
+	return {tres_zonas = int(_seats[p.id].all_three)}
 
 
 func _on_result() -> void:
